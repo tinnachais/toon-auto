@@ -431,8 +431,8 @@ async function loadThaiStations() {
   const grid = $("#thaiGrid");
   grid.innerHTML = '<div class="ep-empty">กำลังโหลดสถานีไทย…</div>';
   try {
-    const r = await fetch(`${RADIO_API}?tag=thai&limit=24&hidebroken=true&order=clickcount&reverse=true`,
-      { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "ToonAuto/1.0" } });
+    const r = await fetch(`${RADIO_API}?countrycode=TH&limit=30&hidebroken=true&order=clickcount&reverse=true`,
+      { signal: AbortSignal.timeout(8000) });
     const data = await r.json();
     const list = data.filter((s) => s.url_resolved).slice(0, 18);
     grid.innerHTML = "";
