@@ -3,10 +3,12 @@ package com.toonauto.car
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.os.Message
 import android.view.Gravity
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -14,11 +16,16 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.browser.customtabs.CustomTabsIntent
 
 /**
- * Phone entry point. Opens straight into a fullscreen WebView of the LOCKED url —
- * no setup/config screen. A small corner button lets the user grant a media folder
- * (optional, for the car "ไฟล์" tab); it does not block entry.
+ * Phone entry point. Opens straight into a fullscreen WebView of the LOCKED url.
+ *
+ * Login persistence:
+ *  - the in-app WebView keeps cookies + DOM storage across restarts (flushed on pause)
+ *  - streaming tiles (window.open) are opened in a Chrome Custom Tab, which shares the real
+ *    Chrome session — so Netflix/YouTube logins persist and Google OAuth works (it refuses
+ *    to run inside a plain WebView).
  */
 class MainActivity : Activity() {
 
@@ -27,11 +34,14 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        CookieManager.getInstance().setAcceptCookie(true)
+
         val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#070A10")) }
 
         web = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.databaseEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
@@ -39,14 +49,15 @@ class MainActivity : Activity() {
             settings.javaScriptCanOpenWindowsAutomatically = true
             webViewClient = WebViewClient()
             webChromeClient = object : WebChromeClient() {
-                // Keep window.open()/_blank links inside this WebView instead of spawning dialogs.
+                // window.open()/_blank (the streaming tiles) -> open in a Chrome Custom Tab
+                // so the login is remembered and DRM playback works.
                 override fun onCreateWindow(
                     view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message
                 ): Boolean {
                     val proxy = WebView(view.context)
                     proxy.webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
-                            view.loadUrl(req.url.toString())
+                            openInCustomTab(req.url)
                             return true
                         }
                     }
@@ -55,11 +66,12 @@ class MainActivity : Activity() {
                     return true
                 }
             }
-            loadUrl(Config.WEB_URL)
         }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        web.loadUrl(Config.WEB_URL)
         root.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
 
-        // Small, unobtrusive media-folder button (optional setup, no blocking screen)
+        // Small, unobtrusive media-folder button
         val folderBtn = Button(this).apply {
             text = "📁"
             textSize = 16f
@@ -75,6 +87,18 @@ class MainActivity : Activity() {
         })
 
         setContentView(root)
+    }
+
+    private fun openInCustomTab(uri: Uri) {
+        try {
+            CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .build()
+                .launchUrl(this, uri)
+        } catch (e: Exception) {
+            // Fallback: no browser that supports Custom Tabs -> plain view intent
+            try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
+        }
     }
 
     private fun pickFolder() {
@@ -95,10 +119,15 @@ class MainActivity : Activity() {
                 contentResolver.takePersistableUriPermission(
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
-            } catch (_: SecurityException) { /* best effort */ }
+            } catch (_: SecurityException) { }
             Config.setMediaTreeUri(this, uri.toString())
             Toast.makeText(this, "เลือกโฟลเดอร์สื่อแล้ว", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        CookieManager.getInstance().flush() // persist login cookies to disk
     }
 
     @Deprecated("Deprecated in Java")

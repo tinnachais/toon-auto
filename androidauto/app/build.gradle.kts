@@ -41,6 +41,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("androidx.browser:browser:1.8.0")
 
     // Local media playback (video + audio) — TextureView composites onto the car VirtualDisplay
     implementation("androidx.media3:media3-exoplayer:1.3.1")

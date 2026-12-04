@@ -9,6 +9,7 @@ import android.view.Display
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -57,9 +58,11 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         content = FrameLayout(ctx)
         root.addView(content, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
+        CookieManager.getInstance().setAcceptCookie(true)
         webView = WebView(ctx).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.databaseEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
@@ -67,6 +70,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             webViewClient = WebViewClient()
             loadUrl(Config.webUrl(ctx))
         }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         fileList = ListView(ctx).apply { setBackgroundColor(Color.parseColor("#070A10")) }
 
@@ -158,6 +162,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
     override fun onStop() {
         super.onStop()
         releasePlayer()
+        CookieManager.getInstance().flush()
     }
 
     companion object {
