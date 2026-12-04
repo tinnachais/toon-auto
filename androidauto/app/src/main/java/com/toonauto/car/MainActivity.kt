@@ -7,8 +7,11 @@ import android.os.Bundle
 import android.os.Message
 import android.view.Gravity
 import android.view.ViewGroup
+import android.util.Log
 import android.webkit.CookieManager
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -44,7 +47,14 @@ class MainActivity : Activity() {
             settings.loadWithOverviewMode = true
             settings.setSupportMultipleWindows(true)
             settings.javaScriptCanOpenWindowsAutomatically = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onReceivedError(view: WebView, req: WebResourceRequest, err: WebResourceError) {
+                    Log.e("ToonAutoWeb", "err ${err.errorCode} ${err.description} @ ${req.url} (mainFrame=${req.isForMainFrame})")
+                }
+                override fun onReceivedHttpError(view: WebView, req: WebResourceRequest, resp: WebResourceResponse) {
+                    Log.e("ToonAutoWeb", "http ${resp.statusCode} @ ${req.url}")
+                }
+            }
             webChromeClient = object : FsChromeClient(root) {
                 // window.open()/_blank (the streaming tiles) -> open in the in-app browser
                 // so the login is remembered and DRM playback works.

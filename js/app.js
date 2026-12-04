@@ -202,8 +202,8 @@ function playYouTube(id, meta) {
   if (blockedByDriving()) return;
   playerBox.innerHTML = "";
   playerBox.append(el("iframe", {
-    src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
-    allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
+    src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
+    allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen",
     allowfullscreen: "true", referrerpolicy: "strict-origin-when-cross-origin",
   }));
   playerWrap.hidden = false;
@@ -349,7 +349,7 @@ $("#fsBtn").addEventListener("click", () => {
 
 function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   const img = el("img", { alt: v.name, loading: "lazy", referrerpolicy: "no-referrer" });
-  if (v.src === "yt") img.src = `https://i.ytimg.com/vi/${v.ref}/hqdefault.jpg`;
+  if (v.src === "yt") img.src = `https://i.ytimg.com/vi/${v.ref}/mqdefault.jpg`;
   else { img.remove(); }
   img.addEventListener?.("error", () => img.remove());
 
