@@ -208,17 +208,44 @@ function blockedByDriving() {
   if (state.driving) { alert("โหมดขับขี่เปิดอยู่ — วิดีโอถูกปิดเพื่อความปลอดภัย"); return true; }
   return false;
 }
+// --- YouTube IFrame Player API (reliable playback) ---
+let ytApiState = 0; // 0 = not loaded, 1 = loading, 2 = ready
+let ytPlayer = null;
+let pendingYtId = null;
+
+function loadYtApi() {
+  if (ytApiState !== 0) return;
+  ytApiState = 1;
+  const s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady = function () {
+  ytApiState = 2;
+  if (pendingYtId) { const id = pendingYtId; pendingYtId = null; createYtPlayer(id); }
+};
+
+function createYtPlayer(id) {
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
+  playerBox.innerHTML = '<div id="ytplayer"></div>';
+  ytPlayer = new YT.Player("ytplayer", {
+    width: "100%", height: "100%", videoId: id,
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 1 },
+    events: {
+      onReady: (e) => { try { e.target.playVideo(); } catch (_) {} },
+      onError: (e) => { console.log("YT player error", e && e.data); },
+    },
+  });
+}
+
 function playYouTube(id, meta) {
   if (blockedByDriving()) return;
-  playerBox.innerHTML = "";
-  playerBox.append(el("iframe", {
-    src: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
-    allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen",
-    allowfullscreen: "true", referrerpolicy: "strict-origin-when-cross-origin",
-  }));
+  playerBox.innerHTML = '<div id="ytplayer"></div>';
   playerWrap.hidden = false;
   playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
   pushRecent({ t: "video", src: "yt", ref: id, name: meta?.name || "YouTube", sub: meta?.sub || "" });
+  if (ytApiState === 2 && window.YT && window.YT.Player) createYtPlayer(id);
+  else { pendingYtId = id; loadYtApi(); }
 }
 function playVideoUrl(url, meta) {
   if (blockedByDriving()) return;
@@ -231,7 +258,10 @@ function playVideoUrl(url, meta) {
 function playVideoItem(v) {
   if (v.src === "yt") playYouTube(v.ref, v); else playVideoUrl(v.ref, v);
 }
-$("#closePlayer").addEventListener("click", () => { playerBox.innerHTML = ""; playerWrap.hidden = true; });
+$("#closePlayer").addEventListener("click", () => {
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
+  playerBox.innerHTML = ""; playerWrap.hidden = true;
+});
 
 /* ---------- Search input ---------- */
 

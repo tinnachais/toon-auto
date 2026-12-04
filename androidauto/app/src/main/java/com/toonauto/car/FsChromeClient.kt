@@ -1,7 +1,9 @@
 package com.toonauto.car
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
 
@@ -22,6 +24,11 @@ open class FsChromeClient(private val host: FrameLayout) : WebChromeClient() {
         host.addView(view, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         host.keepScreenOn = true
+    }
+
+    override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+        Log.d("ToonAutoWeb", "[${m.messageLevel()}] ${m.message()} (${m.sourceId()}:${m.lineNumber()})")
+        return true
     }
 
     override fun onHideCustomView() {
