@@ -3,7 +3,6 @@ package com.toonauto.car
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
-import android.net.Uri
 import android.os.Bundle
 import android.os.Message
 import android.view.Gravity
@@ -16,7 +15,6 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 
 /**
  * Phone entry point. Opens straight into a fullscreen WebView of the LOCKED url.
@@ -57,7 +55,7 @@ class MainActivity : Activity() {
                     val proxy = WebView(view.context)
                     proxy.webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
-                            openInCustomTab(req.url)
+                            openInBrowser(req.url.toString())
                             return true
                         }
                     }
@@ -89,16 +87,8 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun openInCustomTab(uri: Uri) {
-        try {
-            CustomTabsIntent.Builder()
-                .setShowTitle(true)
-                .build()
-                .launchUrl(this, uri)
-        } catch (e: Exception) {
-            // Fallback: no browser that supports Custom Tabs -> plain view intent
-            try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) {}
-        }
+    private fun openInBrowser(url: String) {
+        startActivity(Intent(this, BrowserActivity::class.java).putExtra(BrowserActivity.EXTRA_URL, url))
     }
 
     private fun pickFolder() {

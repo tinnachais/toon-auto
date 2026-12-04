@@ -1,5 +1,5 @@
 /* Toon Auto — service worker (network-first shell, offline fallback) */
-const CACHE = "toon-auto-v2";
+const CACHE = "toon-auto-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -28,9 +28,9 @@ self.addEventListener("fetch", (e) => {
   // Only handle our own same-origin GET requests; never touch media/streams or cross-origin.
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
-  // Network-first: always try fresh, fall back to cache when offline.
+  // Network-first, bypassing the HTTP cache so updates are never stale; fall back to cache offline.
   e.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-store" })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
