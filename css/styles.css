@@ -553,3 +553,10 @@ body.driving .player-wrap { display: none !important; }
 
 /* now-playing fav */
 #npFav.is-fav { color: #ffd14a; }
+
+/* card SVG icons */
+.s-ic svg { width: 30px; height: 30px; display: block; }
+.v-play svg { width: 24px; height: 24px; margin-left: 2px; }
+.del-btn svg { width: 17px; height: 17px; }
+.add-tile .plus svg { width: 30px; height: 30px; }
+.ep-play svg { width: 18px; height: 18px; display: block; }

@@ -43,6 +43,14 @@ const GRADS = [
 ];
 const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
 
+/* ---------- Inline SVG icons (monochrome, currentColor) ---------- */
+const ICON = {
+  radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 5.5 7 8.5"/><rect x="2.5" y="8.5" width="19" height="11" rx="2.5"/><circle cx="8" cy="14" r="2.7" fill="currentColor" stroke="none"/><path d="M15 12.5h4.2M15 15.5h4.2"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+};
+
 const VIEW_META = {
   watch: { title: "ดู", sub: "ค้นหา วางลิงก์ หรือเลือกจากคลัง" },
   listen: { title: "ฟัง", sub: "วิทยุไทย ต่างประเทศ และพอดแคสต์" },
@@ -357,15 +365,15 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
     onclick: (e) => { e.stopPropagation(); toggleFavVideo(v); } }, isFavVideo(v) ? "★" : "☆");
 
   const children = [
-    el("div", { class: "v-thumb" }, [ v.src === "yt" ? img : null, el("div", { class: "v-play" }, "▶") ]),
+    el("div", { class: "v-thumb" }, [ v.src === "yt" ? img : null, el("div", { class: "v-play", html: ICON.play }) ]),
     fav,
     el("div", { class: "v-body" }, [
       el("div", { class: "v-name" }, v.name),
       el("div", { class: "v-sub" }, v.sub || ""),
     ]),
   ];
-  if (removable) children.push(el("button", { class: "del-btn", title: "ลบ",
-    onclick: (e) => { e.stopPropagation(); onRemove(); } }, "🗑"));
+  if (removable) children.push(el("button", { class: "del-btn", title: "ลบ", html: ICON.trash,
+    onclick: (e) => { e.stopPropagation(); onRemove(); } }));
 
   grid.append(el("button", { class: "v-card", onclick: () => playVideoItem(v) }, children));
 }
@@ -374,11 +382,11 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
   const fav = el("button", { class: "fav-btn", title: "รายการโปรด",
     onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } }, isFavStation(s) ? "★" : "☆");
   const children = [
-    el("div", { class: "s-ic" }, "📻"),
+    el("div", { class: "s-ic", html: ICON.radio }),
     el("div", {}, [ el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "") ]),
     fav,
   ];
-  if (removable) children.push(el("button", { class: "del-btn", onclick: (e) => { e.stopPropagation(); onRemove(); } }, "🗑"));
+  if (removable) children.push(el("button", { class: "del-btn", html: ICON.trash, onclick: (e) => { e.stopPropagation(); onRemove(); } }));
   const card = el("button", { class: "s-card", "data-url": s.url, onclick: () => playAudio(s.url, s.name, s.sub) }, children);
   card.style.setProperty("--sc", s.grad || gradFor(idx));
   grid.append(card);
@@ -386,7 +394,7 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
 
 function addTile(label, grid, onClick) {
   grid.append(el("button", { class: "add-tile", onclick: onClick }, [
-    el("div", { class: "plus" }, "+"), el("div", {}, label),
+    el("div", { class: "plus", html: ICON.plus }), el("div", {}, label),
   ]));
 }
 
@@ -524,7 +532,7 @@ function showEpisodes(eps) {
   if (!eps.length) { box.append(el("div", { class: "ep-empty" }, "ไม่พบตอน")); return; }
   eps.forEach((e) => {
     box.append(el("button", { class: "ep-item", onclick: () => playAudio(e.url, e.title, "พอดแคสต์") }, [
-      el("span", { class: "ep-play" }, "▶"),
+      el("span", { class: "ep-play", html: ICON.play }),
       el("span", { class: "ep-name" }, e.title),
       el("span", { class: "ep-date" }, e.date),
     ]));
@@ -543,9 +551,9 @@ function renderApps() {
     const children = [badge, el("div", { class: "a-name" }, a.name), el("div", { class: "a-open" }, "เปิดเว็บ ↗")];
     if (custom) {
       const ci = i - APPS.length;
-      children.push(el("button", { class: "del-btn", onclick: (e) => {
+      children.push(el("button", { class: "del-btn", html: ICON.trash, onclick: (e) => {
         e.stopPropagation(); db.customApps.splice(ci, 1); save("customApps"); renderApps();
-      } }, "🗑"));
+      } }));
     }
     grid.append(el("button", { class: "a-tile", onclick: () => window.open(a.url, "_blank", "noopener") }, children));
   });
