@@ -287,7 +287,11 @@ const npFav = $("#npFav");
 function markPlayingCard() {
   $$(".s-card").forEach((c) => c.classList.toggle("is-playing", c.dataset.url === state.playingUrl));
 }
-function setPaused(p) { nowPlaying.classList.toggle("paused", p); npToggle.textContent = p ? "▶" : "⏸"; }
+function setPaused(p) {
+  nowPlaying.classList.toggle("paused", p);
+  document.body.classList.toggle("audio-paused", p);
+  npToggle.textContent = p ? "▶" : "⏸";
+}
 function updateNpFav() {
   if (!state.nowItem || state.nowItem.t !== "station") { npFav.hidden = true; return; }
   npFav.hidden = false;
@@ -383,6 +387,10 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
     onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } }, isFavStation(s) ? "★" : "☆");
   const children = [
     el("div", { class: "s-ic", html: ICON.radio }),
+    el("div", { class: "s-now" }, [
+      el("span", { class: "eq" }, [el("i"), el("i"), el("i"), el("i")]),
+      el("span", { class: "s-now-lbl" }, "กำลังเล่น"),
+    ]),
     el("div", {}, [ el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "") ]),
     fav,
   ];

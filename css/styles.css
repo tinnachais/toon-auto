@@ -329,7 +329,19 @@ body {
 .s-ic { font-size: 30px; }
 .s-name { font-size: 18px; font-weight: 800; }
 .s-sub { font-size: 13px; opacity: .85; font-weight: 600; margin-top: 2px; }
-.s-card.is-playing { outline: 2px solid #fff; outline-offset: -2px; }
+.s-card.is-playing {
+  outline: 3px solid rgba(255,255,255,.95);
+  outline-offset: -3px;
+  box-shadow: 0 0 0 5px rgba(255,255,255,.22), 0 18px 44px rgba(0,0,0,.5);
+  transform: translateY(-2px);
+}
+.s-now { display: none; align-items: center; gap: 10px; }
+.s-card.is-playing .s-now { display: inline-flex; }
+.s-card.is-playing .s-ic { display: none; }
+.s-now .eq { height: 24px; }
+.s-now .eq i { background: #fff; }
+.s-now-lbl { font-size: 14px; font-weight: 800; letter-spacing: .3px; color: #fff; }
+body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
 
 /* ===================== App tiles ===================== */
 .app-grid {
