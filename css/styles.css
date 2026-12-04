@@ -431,7 +431,7 @@ body.driving .player-wrap { display: none !important; }
   .rail-foot { flex-direction: row; margin-top: 0; width: auto; }
   .rail-btn { padding: 8px 4px; font-size: 11px; }
   .rail-btn .ri { font-size: 21px; }
-  .main { grid-row: 1; }
+  .main { grid-row: 1; grid-column: 1; }
   .now-playing { grid-row: 2; grid-column: 1; }
   .main-head { padding: 16px 18px 10px; }
   .head-text h1 { font-size: 24px; }
