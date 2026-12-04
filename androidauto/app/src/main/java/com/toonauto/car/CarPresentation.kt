@@ -10,7 +10,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.webkit.CookieManager
-import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ArrayAdapter
@@ -66,7 +65,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             settings.mediaPlaybackRequiresUserGesture = false
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
-            webChromeClient = WebChromeClient()
+            webChromeClient = FsChromeClient(content)
             webViewClient = WebViewClient()
             loadUrl(Config.webUrl(ctx))
         }

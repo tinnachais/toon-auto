@@ -8,7 +8,6 @@ import android.os.Message
 import android.view.Gravity
 import android.view.ViewGroup
 import android.webkit.CookieManager
-import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -46,8 +45,8 @@ class MainActivity : Activity() {
             settings.setSupportMultipleWindows(true)
             settings.javaScriptCanOpenWindowsAutomatically = true
             webViewClient = WebViewClient()
-            webChromeClient = object : WebChromeClient() {
-                // window.open()/_blank (the streaming tiles) -> open in a Chrome Custom Tab
+            webChromeClient = object : FsChromeClient(root) {
+                // window.open()/_blank (the streaming tiles) -> open in the in-app browser
                 // so the login is remembered and DRM playback works.
                 override fun onCreateWindow(
                     view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message
