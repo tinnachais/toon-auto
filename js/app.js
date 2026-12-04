@@ -47,6 +47,8 @@ const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
 const ICON = {
   radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 5.5 7 8.5"/><rect x="2.5" y="8.5" width="19" height="11" rx="2.5"/><circle cx="8" cy="14" r="2.7" fill="currentColor" stroke="none"/><path d="M15 12.5h4.2M15 15.5h4.2"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.7" height="14" rx="1.85"/><rect x="13.8" y="5" width="3.7" height="14" rx="1.85"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
@@ -290,7 +292,7 @@ function markPlayingCard() {
 function setPaused(p) {
   nowPlaying.classList.toggle("paused", p);
   document.body.classList.toggle("audio-paused", p);
-  npToggle.textContent = p ? "▶" : "⏸";
+  npToggle.innerHTML = p ? ICON.play : ICON.pause;
 }
 function updateNpFav() {
   if (!state.nowItem || state.nowItem.t !== "station") { npFav.hidden = true; return; }
@@ -583,6 +585,8 @@ function renderApps() {
 function init() {
   tickClock();
   setInterval(tickClock, 15000);
+  npToggle.innerHTML = ICON.pause;
+  $("#npStop").innerHTML = ICON.stop;
   if (store.get("driving", false)) driveBtn.click();
   renderWatch();
   renderListen();

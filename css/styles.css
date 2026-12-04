@@ -582,3 +582,5 @@ body.driving .player-wrap { display: none !important; }
 .del-btn svg { width: 17px; height: 17px; }
 .add-tile .plus svg { width: 30px; height: 30px; }
 .ep-play svg { width: 18px; height: 18px; display: block; }
+.np-btn svg { width: 21px; height: 21px; }
+.np-btn--main svg { width: 24px; height: 24px; }
