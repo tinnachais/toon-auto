@@ -584,3 +584,12 @@ body.driving .player-wrap { display: none !important; }
 .ep-play svg { width: 18px; height: 18px; display: block; }
 .np-btn svg { width: 21px; height: 21px; }
 .np-btn--main svg { width: 24px; height: 24px; }
+
+/* YouTube embed-blocked fallback */
+.yt-error {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; padding: 24px; text-align: center; background: var(--surface);
+}
+.yt-error-ic { font-size: 44px; opacity: .5; }
+.yt-error-msg { font-size: 17px; font-weight: 700; color: var(--text); }

@@ -233,9 +233,23 @@ function createYtPlayer(id) {
     playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 1 },
     events: {
       onReady: (e) => { try { e.target.playVideo(); } catch (_) {} },
-      onError: (e) => { console.log("YT player error", e && e.data); },
+      onError: (e) => showYtError(id, e && e.data),
     },
   });
+}
+
+function showYtError(id, code) {
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
+  const embedBlocked = code === 101 || code === 150;
+  playerBox.innerHTML = "";
+  playerBox.append(el("div", { class: "yt-error" }, [
+    el("div", { class: "yt-error-ic" }, "🎬"),
+    el("div", { class: "yt-error-msg" },
+      embedBlocked ? "วิดีโอนี้เจ้าของปิดการฝังในแอป" : "เล่นวิดีโอนี้ในแอปไม่ได้"),
+    el("button", { class: "btn-primary",
+      onclick: () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener") },
+      "เปิดใน YouTube ↗"),
+  ]));
 }
 
 function playYouTube(id, meta) {
