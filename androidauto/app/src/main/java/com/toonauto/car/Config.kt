@@ -2,18 +2,16 @@ package com.toonauto.car
 
 import android.content.Context
 
-/** Simple persisted settings shared between the phone activity and the car screen. */
+/** Settings shared between the phone activity and the car screen. The web URL is LOCKED. */
 object Config {
     private const val PREF = "toonauto"
-    private const val DEFAULT_URL = "https://tinnachais.github.io/toon-auto/"
+
+    /** Locked web URL — the app always opens this, no in-app configuration. */
+    const val WEB_URL = "https://tinnachais.github.io/toon-auto/"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
-    fun webUrl(ctx: Context): String =
-        prefs(ctx).getString("webUrl", DEFAULT_URL) ?: DEFAULT_URL
-
-    fun setWebUrl(ctx: Context, url: String) =
-        prefs(ctx).edit().putString("webUrl", url.ifBlank { DEFAULT_URL }).apply()
+    fun webUrl(@Suppress("UNUSED_PARAMETER") ctx: Context): String = WEB_URL
 
     fun mediaTreeUri(ctx: Context): String? =
         prefs(ctx).getString("mediaTree", null)

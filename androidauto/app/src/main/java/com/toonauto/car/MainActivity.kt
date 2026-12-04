@@ -2,73 +2,79 @@ package com.toonauto.car
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.os.Message
+import android.view.Gravity
 import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
+import android.widget.FrameLayout
 import android.widget.Toast
 
 /**
- * Phone-side launcher. The real UI lives on the car screen; this screen is only for setup:
- *  - set the web URL the car browser opens
- *  - grant access to a local media folder (SAF) so the car "ไฟล์" tab can list it
+ * Phone entry point. Opens straight into a fullscreen WebView of the LOCKED url —
+ * no setup/config screen. A small corner button lets the user grant a media folder
+ * (optional, for the car "ไฟล์" tab); it does not block entry.
  */
 class MainActivity : Activity() {
 
-    private lateinit var status: TextView
+    private lateinit var web: WebView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad * 2, pad, pad)
-        }
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#070A10")) }
 
-        root.addView(TextView(this).apply { text = "Toon Auto"; textSize = 28f })
-        root.addView(TextView(this).apply {
-            text = "แอปนี้แสดงบนจอ Android Auto ในรถ\n\n" +
-                "วิธีเปิดใช้:\n" +
-                "1) แอป Android Auto → แตะเวอร์ชัน 10 ครั้งเพื่อเปิด Developer settings\n" +
-                "2) เปิด \"Unknown sources\"\n" +
-                "3) เสียบรถ หรือรัน Desktop Head Unit (DHU)\n" +
-                "4) เลือกแอป Toon Auto จากจอรถ\n\n" +
-                "ตั้งค่าด้านล่าง:"
-            textSize = 15f
-            setPadding(0, pad, 0, pad)
-        })
-
-        val urlInput = EditText(this).apply {
-            setText(Config.webUrl(this@MainActivity))
-            hint = "URL เว็บที่จะเปิดบนจอรถ"
-        }
-        root.addView(urlInput)
-        root.addView(Button(this).apply {
-            text = "บันทึก URL"
-            setOnClickListener {
-                Config.setWebUrl(this@MainActivity, urlInput.text.toString().trim())
-                toast("บันทึก URL แล้ว")
-                refresh()
+        web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.setSupportMultipleWindows(true)
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            webViewClient = WebViewClient()
+            webChromeClient = object : WebChromeClient() {
+                // Keep window.open()/_blank links inside this WebView instead of spawning dialogs.
+                override fun onCreateWindow(
+                    view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message
+                ): Boolean {
+                    val proxy = WebView(view.context)
+                    proxy.webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
+                            view.loadUrl(req.url.toString())
+                            return true
+                        }
+                    }
+                    (resultMsg.obj as WebView.WebViewTransport).webView = proxy
+                    resultMsg.sendToTarget()
+                    return true
+                }
             }
-        })
+            loadUrl(Config.WEB_URL)
+        }
+        root.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
 
-        root.addView(Button(this).apply {
-            text = "เลือกโฟลเดอร์วิดีโอ/เพลง"
+        // Small, unobtrusive media-folder button (optional setup, no blocking screen)
+        val folderBtn = Button(this).apply {
+            text = "📁"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#661F2C3E"))
+            alpha = 0.6f
             setOnClickListener { pickFolder() }
+        }
+        root.addView(folderBtn, FrameLayout.LayoutParams(WRAP, WRAP).apply {
+            gravity = Gravity.TOP or Gravity.END
+            val m = (12 * resources.displayMetrics.density).toInt()
+            topMargin = m; rightMargin = m
         })
 
-        status = TextView(this).apply { textSize = 14f; setPadding(0, pad, 0, 0) }
-        root.addView(status)
-
-        val scroll = ScrollView(this)
-        scroll.addView(root, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        setContentView(scroll)
-        refresh()
+        setContentView(root)
     }
 
     private fun pickFolder() {
@@ -91,19 +97,18 @@ class MainActivity : Activity() {
                 )
             } catch (_: SecurityException) { /* best effort */ }
             Config.setMediaTreeUri(this, uri.toString())
-            toast("เลือกโฟลเดอร์แล้ว")
-            refresh()
+            Toast.makeText(this, "เลือกโฟลเดอร์สื่อแล้ว", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun refresh() {
-        status.text = "เว็บ: ${Config.webUrl(this)}\n" +
-            "โฟลเดอร์สื่อ: ${Config.mediaTreeUri(this) ?: "ยังไม่ได้เลือก"}"
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (web.canGoBack()) web.goBack() else super.onBackPressed()
     }
-
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
     companion object {
         private const val REQ_PICK = 101
+        private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
     }
 }
