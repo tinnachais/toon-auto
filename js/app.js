@@ -230,7 +230,7 @@ function createYtPlayer(id) {
   playerBox.innerHTML = '<div id="ytplayer"></div>';
   ytPlayer = new YT.Player("ytplayer", {
     width: "100%", height: "100%", videoId: id,
-    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 1 },
+    playerVars: { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 1, origin: location.origin, enablejsapi: 1 },
     events: {
       onReady: (e) => { try { e.target.playVideo(); } catch (_) {} },
       onError: (e) => showYtError(id, e && e.data),
