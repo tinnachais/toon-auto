@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#070a10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Toon Auto</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Thai:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Side nav rail ===== -->
+    <aside class="rail">
+      <div class="rail-logo" title="Toon Auto">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </div>
+
+      <nav class="rail-nav" id="tabs">
+        <button class="rail-btn is-active" data-view="watch">
+          <span class="ri">🎬</span><span class="rl">ดู</span>
+        </button>
+        <button class="rail-btn" data-view="listen">
+          <span class="ri">🎵</span><span class="rl">ฟัง</span>
+        </button>
+        <button class="rail-btn" data-view="apps">
+          <span class="ri">📱</span><span class="rl">แอป</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <button id="driveBtn" class="rail-btn drive" title="โหมดขับขี่: ซ่อนวิดีโอ เล่นแต่เสียง">
+          <span class="ri">🚗</span><span class="rl">ขับขี่</span>
+        </button>
+        <button id="fsBtn" class="rail-btn" title="เต็มจอ">
+          <span class="ri">⛶</span><span class="rl">เต็มจอ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <main class="main">
+      <header class="main-head">
+        <div class="head-text">
+          <h1 id="viewTitle">ดู</h1>
+          <p id="viewSub">วางลิงก์ หรือเลือกจากคลังด้านล่าง</p>
+        </div>
+        <div class="head-right">
+          <div class="clock" id="clock">--:--</div>
+        </div>
+      </header>
+
+      <div id="driveBanner" class="drive-banner" hidden>
+        <span>⚠️ โหมดขับขี่เปิดอยู่ — วิดีโอถูกซ่อนเพื่อความปลอดภัย เล่นเฉพาะเสียง</span>
+      </div>
+
+      <div class="scroll">
+        <!-- WATCH -->
+        <section class="view is-active" data-view="watch">
+          <div class="url-bar">
+            <span class="url-ic">🔗</span>
+            <input id="ytInput" type="text" inputmode="url"
+                   placeholder="วางลิงก์ YouTube หรือลิงก์วิดีโอ/เสียงโดยตรง" />
+            <button id="ytPlay" class="btn-primary">เล่น ▶</button>
+          </div>
+
+          <div id="playerWrap" class="player-wrap" hidden>
+            <div id="playerBox" class="player-box"></div>
+            <button id="closePlayer" class="close-player" title="ปิด">✕</button>
+          </div>
+
+          <h2 class="section-title">คลังวิดีโอ</h2>
+          <div id="quickWatch" class="card-grid"></div>
+        </section>
+
+        <!-- LISTEN -->
+        <section class="view" data-view="listen">
+          <div class="url-bar">
+            <span class="url-ic">📻</span>
+            <input id="audioInput" type="text" inputmode="url"
+                   placeholder="วางลิงก์สตรีมเสียง / วิทยุออนไลน์" />
+            <button id="audioPlay" class="btn-primary">เล่น ▶</button>
+          </div>
+          <h2 class="section-title">วิทยุออนไลน์</h2>
+          <div id="stationGrid" class="station-grid"></div>
+        </section>
+
+        <!-- APPS -->
+        <section class="view" data-view="apps">
+          <p class="hint">บริการที่มี DRM (Netflix ฯลฯ) ฝังในแอปไม่ได้ — แตะเพื่อเปิดเว็บจริงในเบราว์เซอร์</p>
+          <div id="appGrid" class="app-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ===== Now playing ===== -->
+    <footer id="nowPlaying" class="now-playing" hidden>
+      <div class="np-art">
+        <div class="eq"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="np-meta">
+        <div id="npTitle" class="np-title">—</div>
+        <div class="np-sub">กำลังเล่น • Toon Auto</div>
+      </div>
+      <div class="np-controls">
+        <button id="npToggle" class="np-btn np-btn--main" title="เล่น/หยุด">⏸</button>
+        <button id="npStop" class="np-btn" title="หยุด">⏹</button>
+      </div>
+      <audio id="audioEl" preload="none"></audio>
+    </footer>
+  </div>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>
