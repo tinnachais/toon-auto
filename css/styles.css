@@ -376,16 +376,22 @@ body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
 
 /* ===================== Now playing ===================== */
 .now-playing {
-  grid-column: 1 / -1;
-  grid-row: 2;
+  position: fixed;
+  z-index: 60;
+  left: calc(var(--rail-w) + 20px);
+  right: 20px;
+  bottom: 16px;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 24px;
-  background: linear-gradient(0deg, rgba(10,14,20,.96), rgba(18,26,39,.92));
-  border-top: 1px solid var(--line);
-  backdrop-filter: blur(12px);
+  padding: 12px 18px;
+  background: linear-gradient(0deg, rgba(10,14,20,.98), rgba(24,33,46,.97));
+  border: 1px solid #2b3a4d;
+  border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(0,0,0,.6);
+  backdrop-filter: blur(16px);
 }
+body.np-open .scroll { padding-bottom: 108px; }
 .np-art {
   width: 54px; height: 54px;
   border-radius: 14px;
@@ -445,7 +451,11 @@ body.driving .player-wrap { display: none !important; }
   .rail-btn { padding: 8px 4px; font-size: 11px; }
   .rail-btn .ri { font-size: 21px; }
   .main { grid-row: 1; grid-column: 1; }
-  .now-playing { grid-row: 2; grid-column: 1; }
+  .now-playing {
+    left: 12px; right: 12px;
+    bottom: calc(env(safe-area-inset-bottom) + 86px);
+  }
+  body.np-open .scroll { padding-bottom: 96px; }
   .main-head { padding: 16px 18px 10px; }
   .head-text h1 { font-size: 24px; }
   .scroll { padding: 8px 18px 18px; }

@@ -307,12 +307,14 @@ function playAudio(url, title, sub) {
   audioEl.play().then(() => {
     npTitle.textContent = title || url;
     nowPlaying.hidden = false;
+    document.body.classList.add("np-open");
     setPaused(false); markPlayingCard(); updateNpFav();
     updateMediaSession(title || "Toon Auto");
     pushRecent(state.nowItem);
   }).catch((err) => {
     npTitle.textContent = "เล่นไม่ได้: " + (err?.message || "error");
     nowPlaying.hidden = false;
+    document.body.classList.add("np-open");
   });
 }
 npToggle.addEventListener("click", () => {
@@ -321,6 +323,7 @@ npToggle.addEventListener("click", () => {
 $("#npStop").addEventListener("click", () => {
   audioEl.pause(); audioEl.removeAttribute("src"); audioEl.load();
   state.playingUrl = null; nowPlaying.hidden = true; markPlayingCard();
+  document.body.classList.remove("np-open");
 });
 npFav.addEventListener("click", () => { if (state.nowItem?.t === "station") toggleFavStation(state.nowItem); });
 audioEl.addEventListener("pause", () => setPaused(true));
