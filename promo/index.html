@@ -57,6 +57,11 @@
     .hero{position:relative;padding:56px 0 0;text-align:center;overflow:hidden}
     .hero::before{content:"";position:absolute;inset:-20% -10% auto;height:620px;z-index:-1;
       background:radial-gradient(50% 60% at 50% 30%,rgba(255,59,59,.16),transparent 70%),radial-gradient(30% 40% at 85% 10%,rgba(255,140,90,.14),transparent 70%)}
+    .app-logo{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:26px}
+    .app-logo img{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 40px rgba(213,8,12,.28),0 4px 12px rgba(60,10,10,.12)}
+    .app-name{font-size:22px;font-weight:800;letter-spacing:-.02em}
+    .app-name small{font-size:16px;font-weight:600;color:var(--ink-3);margin-left:4px}
+    @media (max-width:560px){.app-logo img{width:88px;height:88px;border-radius:21px}.app-name{font-size:20px}}
     .tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--ink-2);box-shadow:var(--shadow)}
     .tag b{background:var(--red-soft);color:var(--red-d);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800}
     h1{margin:22px auto 0;max-width:900px;font-size:clamp(40px,7.4vw,80px);line-height:1.12;font-weight:800;letter-spacing:-.03em}
@@ -187,6 +192,10 @@
   <main id="top">
     <section class="hero">
       <div class="wrap">
+        <div class="app-logo">
+          <img src="../icons/icon.svg" width="112" height="112" alt="ไอคอนแอป GooDoo" />
+          <span class="app-name">GooDoo <small>กูดู</small></span>
+        </div>
         <span class="tag"><b>ฟรี</b> ไม่มีแพ็กเกจ ไม่มีค่าสมาชิก</span>
         <h1>ดูทีวี ฟังวิทยุ<br><span class="g">บนจอรถ</span></h1>
         <p class="lede">GooDoo รวมบริการสตรีมมิ่งที่คุณใช้ ทีวีออนไลน์ และวิทยุไทยไว้ในแอปเดียว — ปุ่มใหญ่ ตัวอักษรชัด ออกแบบมาให้แตะง่ายบนจอรถ</p>
