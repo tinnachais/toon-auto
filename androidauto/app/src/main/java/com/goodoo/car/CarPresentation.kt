@@ -1,4 +1,4 @@
-package com.toonauto.car
+package com.goodoo.car
 
 import android.app.Presentation
 import android.content.Context
@@ -104,7 +104,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         val files = loadMediaFiles()
         if (files.isEmpty()) {
             content.addView(TextView(ctx).apply {
-                text = "ยังไม่ได้เลือกโฟลเดอร์สื่อ\n\nเปิดแอป Toon Auto บนมือถือ แล้วเลือกโฟลเดอร์วิดีโอ/เพลงก่อน"
+                text = "ยังไม่ได้เลือกโฟลเดอร์สื่อ\n\nเปิดแอป GooDoo บนมือถือ แล้วเลือกโฟลเดอร์วิดีโอ/เพลงก่อน"
                 setTextColor(Color.parseColor("#8EA2B8"))
                 textSize = 18f
                 gravity = Gravity.CENTER

@@ -1,4 +1,4 @@
-package com.toonauto.car
+package com.goodoo.car
 
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext

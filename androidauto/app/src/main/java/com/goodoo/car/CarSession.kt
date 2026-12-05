@@ -1,4 +1,4 @@
-package com.toonauto.car
+package com.goodoo.car
 
 import android.content.Intent
 import androidx.car.app.Screen

@@ -7,7 +7,7 @@
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_app"
-        android:label="Toon Auto"
+        android:label="GooDoo"
         android:supportsRtl="true"
         android:theme="@style/Theme.ToonAuto">
 

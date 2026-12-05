@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.toonauto.car"
+    namespace = "com.goodoo.car"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.toonauto.car"
+        applicationId = "com.goodoo.car"
         minSdk = 29
         targetSdk = 34
         versionCode = 1

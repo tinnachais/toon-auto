@@ -1,4 +1,4 @@
-package com.toonauto.car
+package com.goodoo.car
 
 import androidx.car.app.CarAppService
 import androidx.car.app.Session
