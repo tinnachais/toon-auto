@@ -18,6 +18,10 @@ function Read-Hidden([string]$label) {
 function Read-Checked([string]$label, [string]$pattern, [string]$hint, [switch]$Hidden) {
   while ($true) {
     $v = if ($Hidden) { Read-Hidden $label } else { Read-Plain $label }
+    if ($Hidden) {
+      if ($v) { Write-Host "  received $($v.Length) characters" -ForegroundColor DarkGray }
+      else { Write-Host '  (nothing entered - keeping the current value on the server)' -ForegroundColor DarkGray }
+    }
     if (-not $v -or $v -match $pattern) { return $v }
     Write-Host "  ! $hint (got $($v.Length) characters). Try again, or press Enter to keep the current value." -ForegroundColor Yellow
   }
