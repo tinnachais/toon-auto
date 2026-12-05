@@ -319,6 +319,15 @@ body.np-open .scroll { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inse
 }
 .svc:hover { background: var(--surface-hi); }
 .svc:active { opacity: .8; }
+/* drag-to-reorder */
+.svc { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.service-grid.is-sorting .svc { cursor: grabbing; }
+.service-grid.is-sorting .svc:not(.is-dragging) { opacity: .7; }
+.svc.is-dragging {
+  opacity: 1; z-index: 3; border-color: var(--brand-a); background: var(--surface-hi);
+  transform: scale(1.05); box-shadow: 0 10px 28px rgba(0,0,0,.35);
+}
+.sort-hint { margin: 8px 2px 0; font-size: 12px; color: var(--faint); }
 .svc-ic {
   width: 38px; height: 38px; flex-shrink: 0;
   border-radius: 9px;
@@ -458,33 +467,42 @@ body.np-open .scroll { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inse
 .v-sub { font-size: 13px; color: var(--muted); font-weight: 600; margin-top: 4px; }
 
 /* ===================== Station cards ===================== */
+/* Same compact row as the Browse service tiles: small icon chip, colour edge, star in the corner */
 .station-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 10px;
 }
 .s-card {
   position: relative; text-align: left;
-  border: none; border-radius: var(--r-lg);
-  padding: 18px; min-height: 124px; cursor: pointer; color: #fff;
-  display: flex; flex-direction: column; justify-content: space-between;
-  overflow: hidden;
-  transition: transform .16s var(--ease), box-shadow .2s var(--ease);
+  display: flex; flex-direction: row; align-items: center; gap: 10px;
+  min-height: 62px; padding: 10px 24px 10px 12px;
+  background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-sm);
+  cursor: pointer; color: var(--text); font-family: inherit;
+  transition: background .2s var(--ease), border-color .2s var(--ease);
 }
-.s-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-pop); }
-.s-card:active { transform: scale(.98); }
-.s-card::before { content: ""; position: absolute; inset: 0; background: var(--sc, linear-gradient(135deg,#334,#223)); opacity: .92; z-index: 0; }
-.s-card > * { position: relative; z-index: 1; }
-.s-ic svg { width: 28px; height: 28px; display: block; }
-.s-name { font-size: calc(17px * var(--ui-scale)); font-weight: 800; }
-.s-sub { font-size: 13px; opacity: .85; font-weight: 600; margin-top: 2px; }
-.s-card.is-playing { outline: 3px solid rgba(255,255,255,.95); outline-offset: -3px; box-shadow: 0 0 0 5px rgba(255,255,255,.2), 0 18px 44px rgba(0,0,0,.5); transform: translateY(-2px); }
-.s-now { display: none; align-items: center; gap: 10px; }
-.s-card.is-playing .s-now { display: inline-flex; }
-.s-card.is-playing .s-ic { display: none; }
-.s-now .eq { height: 22px; }
-.s-now .eq i { background: #fff; }
-.s-now-lbl { font-size: 14px; font-weight: 800; color: #fff; }
+.s-card::before {   /* colour edge, like the service tiles' brand edge */
+  content: ""; position: absolute; left: -1px; top: -1px; bottom: -1px; width: 4px;
+  border-radius: var(--r-sm) 0 0 var(--r-sm); background: var(--sc, var(--brand-a));
+}
+.s-card:hover { background: var(--surface-hi); }
+.s-card:active { opacity: .8; }
+.s-ic {
+  width: 38px; height: 38px; flex-shrink: 0; border-radius: 9px;
+  display: grid; place-items: center; color: #fff; background: var(--sc, var(--surface-2));
+}
+.s-ic svg { width: 22px; height: 22px; display: block; }
+.s-ic .eq { display: none; height: 16px; }
+.s-ic .eq i { background: #fff; }
+.s-txt { flex: 1; min-width: 0; }
+.s-name {
+  font-size: calc(14px * var(--ui-scale)); font-weight: 800; line-height: 1.2; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.s-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-card.is-playing { border-color: var(--brand-a); background: var(--accent-soft); }
+.s-card.is-playing .s-ic-svg { display: none; }
+.s-card.is-playing .s-ic .eq { display: inline-flex; }
 body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
 
 .fav-btn {
@@ -497,7 +515,14 @@ body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
 .fav-btn svg { width: 19px; height: 19px; }
 .fav-btn.is-fav { color: var(--star); }
 .fav-btn:hover { background: rgba(7,10,16,.8); }
-.s-card .fav-btn { top: 12px; left: auto; right: 12px; }
+.s-card .fav-btn {
+  top: 3px; left: auto; right: 1px; width: 26px; height: 26px;
+  background: none; border: none; backdrop-filter: none; color: var(--faint);
+}
+.s-card .fav-btn svg { width: 15px; height: 15px; }
+.s-card .fav-btn.is-fav { color: var(--star); }
+.s-card .del-btn { top: -7px; right: -7px; width: 24px; height: 24px; border: 2px solid var(--bg-0); }
+.s-card .del-btn svg { width: 12px; height: 12px; }
 .del-btn {
   position: absolute; top: 10px; right: 10px;
   width: 32px; height: 32px; display: grid; place-items: center;
@@ -507,13 +532,14 @@ body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
 
 /* add tile */
 .add-tile {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 8px; min-height: 110px;
-  border: 2px dashed #2f445d; border-radius: var(--r-lg);
-  background: transparent; color: var(--muted);
-  font-size: 15px; font-weight: 700; cursor: pointer;
+  display: flex; flex-direction: row; align-items: center; gap: 10px;
+  min-height: 62px; padding: 10px 12px;
+  border: 1px dashed var(--line); border-radius: var(--r-sm);
+  background: transparent; color: var(--muted); font-family: inherit;
+  font-size: calc(14px * var(--ui-scale)); font-weight: 800; cursor: pointer;
 }
-.add-tile .plus svg { width: 28px; height: 28px; }
+.add-tile .plus { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; background: var(--surface-2); }
+.add-tile .plus svg { width: 20px; height: 20px; }
 .add-tile:hover { border-color: var(--brand-a); color: var(--text); }
 
 /* ===================== Settings ===================== */
@@ -863,7 +889,6 @@ body.driving .player-wrap { display: none !important; }
   .scroll { padding-left: 32px; padding-right: 32px; }
   .topbar { padding: 18px 32px 10px; }
   .drive-banner { margin: 0 32px 2px; }
-  .service-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .tabbar { padding-left: 22%; padding-right: 22%; }
   .now-playing { left: 32px; right: 32px; }
 }

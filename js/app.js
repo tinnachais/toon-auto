@@ -143,6 +143,7 @@ const db = {
   customApps: store.get("customApps", []),
   podFeeds: store.get("podFeeds", []),
   iptvPlaylists: store.get("iptvPlaylists", []),
+  svcOrder: store.get("svcOrder", []),   // user's drag-and-drop order of service tiles (keys)
 };
 const save = (k) => store.set(k, db[k]);
 
@@ -287,11 +288,20 @@ function toggleFavSvc(name) {
   save("favServices"); renderServices();
 }
 
-function renderServices() {
-  const grid = $("#serviceGrid"); grid.innerHTML = "";
+const svcKey = (s) => (s.custom ? "c:" : "s:") + s.name + "|" + s.url;
+/* All services in the user's saved order; anything not in the saved order keeps its natural place at the end. */
+function orderedServices() {
   const list = SERVICES.concat(db.customApps.map((a, ci) => ({
     name: a.name, url: a.url, bg: a.bg || "#3a3a44", custom: true, ci,
   })));
+  const pos = new Map(db.svcOrder.map((k, i) => [k, i]));
+  return list.map((s, i) => ({ s, r: pos.has(svcKey(s)) ? pos.get(svcKey(s)) : 10000 + i }))
+    .sort((a, b) => a.r - b.r).map((x) => x.s);
+}
+
+function renderServices() {
+  const grid = $("#serviceGrid"); grid.innerHTML = "";
+  const list = orderedServices();
   list.forEach((s) => {
     if (svcFavOnly && !isFavSvc(s.name)) return;
     const ic = el("div", { class: "svc-ic" });
@@ -304,13 +314,89 @@ function renderServices() {
     const children = [ic, el("div", { class: "svc-name" }, s.name), star];
     if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: t("delete"),
       onclick: (e) => { e.stopPropagation(); db.customApps.splice(s.ci, 1); save("customApps"); renderServices(); } }));
-    grid.append(el("button", { class: "svc", style: `--brand:${s.bg}`, onclick: () => openService(s.url, { name: s.name, bg: s.bg, icon: s.icon }) }, children));
+    const tile = el("button", { class: "svc", style: `--brand:${s.bg}`, onclick: () => openService(s.url, { name: s.name, bg: s.bg, icon: s.icon }) }, children);
+    tile.dataset.key = svcKey(s);
+    grid.append(tile);
   });
   const addIc = el("div", { class: "svc-ic", html: ICON.plus });
   addIc.style.background = "var(--surface-2)";
   addIc.style.color = "var(--muted)";
   grid.append(el("button", { class: "svc", onclick: addServiceModal }, [addIc, el("div", { class: "svc-name" }, t("add_link"))]));
 }
+/* Drag & drop to reorder service tiles.
+   Touch: press and hold ~0.35 s, then drag (a quick swipe still scrolls). Mouse: press and drag.
+   Built on pointer events because HTML5 drag-and-drop does not work with touch (car screens, WebView). */
+(function initServiceDrag() {
+  const grid = $("#serviceGrid");
+  if (!grid) return;
+  const HOLD_MS = 350, SLOP = 8;
+  let cand = null;      // { tile, id, x, y, type, timer }
+  let drag = null;      // { tile, id }
+  let swallowClick = false;
+
+  const tileAt = (x, y) => {
+    const t = document.elementFromPoint(x, y);
+    const tile = t && t.closest && t.closest(".svc[data-key]");
+    return tile && grid.contains(tile) ? tile : null;
+  };
+  function begin() {
+    if (!cand) return;
+    clearTimeout(cand.timer);
+    drag = { tile: cand.tile, id: cand.id };
+    cand = null;
+    drag.tile.classList.add("is-dragging");
+    grid.classList.add("is-sorting");
+    try { drag.tile.setPointerCapture(drag.id); } catch (_) {}
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+  function cancelCand() { if (cand) { clearTimeout(cand.timer); cand = null; } }
+  function finish(commit) {
+    cancelCand();
+    if (!drag) return;
+    drag.tile.classList.remove("is-dragging");
+    grid.classList.remove("is-sorting");
+    drag = null;
+    swallowClick = true; setTimeout(() => { swallowClick = false; }, 300);
+    if (!commit) return;
+    // Merge the visible order back into the full order (the favourites-only filter may hide tiles).
+    const visible = [...grid.querySelectorAll(".svc[data-key]")].map((n) => n.dataset.key);
+    const vis = new Set(visible);
+    const full = orderedServices().map(svcKey);
+    let j = 0;
+    db.svcOrder = full.map((k) => (vis.has(k) ? visible[j++] : k));
+    save("svcOrder");
+  }
+
+  grid.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || drag) return;
+    if (e.target.closest(".svc-star, .svc-del")) return;
+    const tile = e.target.closest(".svc[data-key]");
+    if (!tile) return;
+    cand = { tile, id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType };
+    if (e.pointerType !== "mouse") cand.timer = setTimeout(begin, HOLD_MS);
+  });
+  grid.addEventListener("pointermove", (e) => {
+    if (cand && e.pointerId === cand.id) {
+      const moved = Math.hypot(e.clientX - cand.x, e.clientY - cand.y) > SLOP;
+      if (moved) { if (cand.type === "mouse") begin(); else cancelCand(); }   // touch moved early = scrolling
+    }
+    if (!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const over = tileAt(e.clientX, e.clientY);
+    if (!over || over === drag.tile) return;
+    const tiles = [...grid.querySelectorAll(".svc[data-key]")];
+    const after = tiles.indexOf(over) > tiles.indexOf(drag.tile);
+    over.insertAdjacentElement(after ? "afterend" : "beforebegin", drag.tile);
+  });
+  grid.addEventListener("pointerup", () => finish(true));
+  grid.addEventListener("pointercancel", () => finish(true));
+  // Once a drag has started, stop the page from scrolling under the finger.
+  grid.addEventListener("touchmove", (e) => { if (drag) e.preventDefault(); }, { passive: false });
+  grid.addEventListener("contextmenu", (e) => { if (cand || drag) e.preventDefault(); });
+  // A drag must not also open the service.
+  grid.addEventListener("click", (e) => { if (swallowClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
 function addServiceModal() {
   openModal(t("add_service_title"), [
     { key: "name", label: t("f_name"), placeholder: t("f_service_name_ph") },
@@ -751,12 +837,11 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
     html: starSvg(isFavStation(s)),
     onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } });
   const children = [
-    el("div", { class: "s-ic", html: ICON.radio }),
-    el("div", { class: "s-now" }, [
-      el("span", { class: "eq" }, [el("i"), el("i"), el("i"), el("i")]),
-      el("span", { class: "s-now-lbl" }, t("playing")),
+    el("div", { class: "s-ic" }, [
+      el("span", { class: "s-ic-svg", html: ICON.radio }),
+      el("span", { class: "eq", title: t("playing") }, [el("i"), el("i"), el("i"), el("i")]),
     ]),
-    el("div", {}, [el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "")]),
+    el("div", { class: "s-txt" }, [el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "")]),
     fav,
   ];
   if (removable) children.push(el("button", { class: "del-btn", html: ICON.trash, onclick: (e) => { e.stopPropagation(); onRemove(); } }));
