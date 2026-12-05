@@ -50,9 +50,12 @@ targets:
         UIBackgroundModes:
           - audio
         NSAppTransportSecurity:
-          # many radio streams are plain http
-          NSAllowsArbitraryLoadsForMedia: true
-          NSAllowsArbitraryLoadsInWebContent: true
+          # Many radio streams (most Thai stations from radio-browser) are plain http,
+          # often to a bare IP + Shoutcast port, which NSAllowsArbitraryLoadsForMedia
+          # does not let AVPlayer load (-1022). Don't add the ...ForMedia /
+          # ...InWebContent keys back: iOS ignores NSAllowsArbitraryLoads when they're set.
+          # App Review: justify as "streams user-selected internet radio over http".
+          NSAllowsArbitraryLoads: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
           UISceneConfigurations:
