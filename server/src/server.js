@@ -7,7 +7,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as DB from "./db.js";
-import { sendSms, smsProvider } from "./sms.js";
+import { sendSms, smsProvider, providerManagedOtp, providerOtpRequest, providerOtpVerify } from "./sms.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", ".."); // repo root (the PWA)
@@ -231,30 +231,51 @@ app.post("/api/phone/request", requireAuth, async (req, res) => {
     if (prev.sends >= OTP_MAX_SENDS_PER_HOUR) return res.status(429).json({ error: "too_many", retryIn: 3600 });
     windowStart = prev.window_start; sends = prev.sends + 1;
   }
-  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  let codeHash, refno = "", code = null;
   try {
-    await sendSms(phone, `รหัส OTP GooDoo ของคุณคือ ${code} (ใช้ได้ 5 นาที) ห้ามบอกรหัสนี้กับผู้อื่น`);
+    if (providerManagedOtp) {
+      // ThaiBulkSMS generates + texts the code; we keep only its token.
+      const r = await providerOtpRequest(phone);
+      codeHash = "tbs:" + r.token; refno = r.refno;
+    } else {
+      code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+      await sendSms(phone, `รหัส OTP GooDoo ของคุณคือ ${code} (ใช้ได้ 5 นาที) ห้ามบอกรหัสนี้กับผู้อื่น`);
+      codeHash = hashOtp(req.userId, code);
+    }
   } catch (e) {
     console.error("SMS error:", e.message);
     return res.status(502).json({ error: "sms_failed" });
   }
-  DB.saveOtp({ userId: req.userId, phone, codeHash: hashOtp(req.userId, code), expiresAt: now + OTP_TTL, lastSentAt: now, windowStart, sends });
+  DB.saveOtp({ userId: req.userId, phone, codeHash, expiresAt: now + OTP_TTL, lastSentAt: now, windowStart, sends });
   DB.logEvent(req.userId, "otp_requested", null);
-  const out = { ok: true, phone: maskPhone(phone), cooldown: OTP_COOLDOWN / 1000 };
+  const out = { ok: true, phone: maskPhone(phone), refno, cooldown: OTP_COOLDOWN / 1000 };
   if (DEV_LOGIN && smsProvider === "console") out.devCode = code; // local testing only
   res.json(out);
 });
 
-app.post("/api/phone/verify", requireAuth, (req, res) => {
+app.post("/api/phone/verify", requireAuth, async (req, res) => {
   const code = String(req.body?.code || "").replace(/\D/g, "");
   const otp = DB.getOtp(req.userId);
   if (!otp) return res.status(400).json({ error: "no_code" });
   if (Date.now() > otp.expires_at) { DB.deleteOtp(req.userId); return res.status(400).json({ error: "expired" }); }
   if (otp.attempts >= OTP_MAX_ATTEMPTS) { DB.deleteOtp(req.userId); return res.status(429).json({ error: "too_many_attempts" }); }
-  const a = Buffer.from(hashOtp(req.userId, code)), b = Buffer.from(otp.code_hash);
-  if (code.length !== 6 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  const wrong = () => {
     DB.bumpOtpAttempts(req.userId);
     return res.status(400).json({ error: "wrong_code", attemptsLeft: OTP_MAX_ATTEMPTS - otp.attempts - 1 });
+  };
+  if (otp.code_hash.startsWith("tbs:")) {
+    if (code.length < 4 || code.length > 8) return wrong();
+    let v;
+    try { v = await providerOtpVerify(otp.code_hash.slice(4), code); }
+    catch (e) { console.error("OTP verify error:", e.message); return res.status(502).json({ error: "sms_failed" }); }
+    if (!v.ok) {
+      console.error("OTP verify rejected:", v.detail);
+      if (v.expired) { DB.deleteOtp(req.userId); return res.status(400).json({ error: "expired" }); }
+      return wrong();
+    }
+  } else {
+    const a = Buffer.from(hashOtp(req.userId, code)), b = Buffer.from(otp.code_hash);
+    if (code.length !== 6 || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return wrong();
   }
   DB.setPhoneVerified(req.userId, otp.phone);
   DB.deleteOtp(req.userId);

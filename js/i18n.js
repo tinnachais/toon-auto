@@ -47,7 +47,7 @@
       fullscreen: "เต็มจอ",
       login_prompt: "เข้าสู่ระบบด้วย LINE เพื่อเริ่มใช้งาน", login_btn: "เข้าสู่ระบบด้วย LINE", dev_login: "Dev login (ทดสอบในเครื่อง)",
       pg_title: "ยืนยันเบอร์มือถือ", pg_sub: "กรอกเบอร์มือถือเพื่อรับรหัส OTP ทาง SMS", pg_send: "ขอรหัส OTP",
-      pg_otp_ph: "รหัส 6 หลัก", pg_verify: "ยืนยัน", pg_change: "เปลี่ยนเบอร์", pg_resend: "ส่งรหัสอีกครั้ง",
+      pg_otp_ph: "รหัส OTP", pg_verify: "ยืนยัน", pg_change: "เปลี่ยนเบอร์", pg_resend: "ส่งรหัสอีกครั้ง",
       pg_resend_n: "ส่งรหัสอีกครั้ง ({s})", pg_note: "เบอร์มือถือใช้ยืนยันตัวตนและให้ทีมงานติดต่อเท่านั้น",
       otp_invalid_phone: "เบอร์มือถือไม่ถูกต้อง (ต้องขึ้นต้น 06/08/09 และมี 10 หลัก)",
       otp_cooldown: "ขอรหัสถี่เกินไป กรุณารอสักครู่", otp_too_many: "ขอรหัสเกินจำนวนที่กำหนด กรุณาลองใหม่ใน 1 ชั่วโมง",
@@ -55,7 +55,7 @@
       otp_expired: "รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่", otp_too_many_attempts: "กรอกผิดเกินกำหนด กรุณาขอรหัสใหม่",
       otp_wrong_code: "รหัสไม่ถูกต้อง", otp_sending: "กำลังส่งรหัส…", otp_error: "เกิดข้อผิดพลาด",
       otp_wait: " (รอ {s} วินาที)", otp_sent_to: "ส่งรหัสไปที่ {p} แล้ว", otp_dev: "โหมดทดสอบ: รหัสคือ {c}",
-      otp_need6: "กรุณากรอกรหัส 6 หลัก", otp_fail: "ยืนยันไม่สำเร็จ", otp_left: " (เหลือ {n} ครั้ง)",
+      otp_need6: "กรุณากรอกรหัส OTP ให้ครบ", otp_ref: " (รหัสอ้างอิง {r})", otp_fail: "ยืนยันไม่สำเร็จ", otp_left: " (เหลือ {n} ครั้ง)",
     },
     en: {
       tab_browser: "Browse", tab_watch: "Watch", tab_listen: "Listen", tab_settings: "Settings",
@@ -103,7 +103,7 @@
       fullscreen: "Full screen",
       login_prompt: "Sign in with LINE to get started", login_btn: "Sign in with LINE", dev_login: "Dev login (local testing)",
       pg_title: "Verify your mobile number", pg_sub: "Enter your mobile number to get a one-time code by SMS", pg_send: "Send code",
-      pg_otp_ph: "6-digit code", pg_verify: "Verify", pg_change: "Change number", pg_resend: "Resend code",
+      pg_otp_ph: "OTP code", pg_verify: "Verify", pg_change: "Change number", pg_resend: "Resend code",
       pg_resend_n: "Resend code ({s})", pg_note: "Your number is only used to verify you and for the team to contact you",
       otp_invalid_phone: "That mobile number isn't valid (10 digits starting with 06/08/09)",
       otp_cooldown: "Too many requests — please wait a moment", otp_too_many: "Code limit reached — try again in an hour",
@@ -111,7 +111,7 @@
       otp_expired: "The code has expired — request a new one", otp_too_many_attempts: "Too many wrong tries — request a new code",
       otp_wrong_code: "Wrong code", otp_sending: "Sending code…", otp_error: "Something went wrong",
       otp_wait: " (wait {s}s)", otp_sent_to: "Code sent to {p}", otp_dev: "Test mode: the code is {c}",
-      otp_need6: "Enter the 6-digit code", otp_fail: "Couldn't verify", otp_left: " ({n} tries left)",
+      otp_need6: "Enter the full OTP code", otp_ref: " (ref. {r})", otp_fail: "Couldn't verify", otp_left: " ({n} tries left)",
     },
     zh: {
       tab_browser: "浏览", tab_watch: "观看", tab_listen: "收听", tab_settings: "设置",
@@ -159,7 +159,7 @@
       fullscreen: "全屏",
       login_prompt: "使用 LINE 登录以开始使用", login_btn: "使用 LINE 登录", dev_login: "开发登录（本地测试）",
       pg_title: "验证手机号码", pg_sub: "输入手机号码，通过短信接收验证码", pg_send: "获取验证码",
-      pg_otp_ph: "6 位验证码", pg_verify: "验证", pg_change: "更换号码", pg_resend: "重新发送",
+      pg_otp_ph: "验证码", pg_verify: "验证", pg_change: "更换号码", pg_resend: "重新发送",
       pg_resend_n: "重新发送 ({s})", pg_note: "手机号码仅用于身份验证和团队联系",
       otp_invalid_phone: "手机号码无效（须为 06/08/09 开头的 10 位数字）",
       otp_cooldown: "请求过于频繁，请稍候", otp_too_many: "已达验证码上限，请一小时后再试",
@@ -167,7 +167,7 @@
       otp_expired: "验证码已过期，请重新获取", otp_too_many_attempts: "错误次数过多，请重新获取验证码",
       otp_wrong_code: "验证码错误", otp_sending: "正在发送验证码…", otp_error: "出错了",
       otp_wait: "（请等待 {s} 秒）", otp_sent_to: "验证码已发送至 {p}", otp_dev: "测试模式：验证码为 {c}",
-      otp_need6: "请输入 6 位验证码", otp_fail: "验证失败", otp_left: "（还剩 {n} 次）",
+      otp_need6: "请输入完整的验证码", otp_ref: "（参考码 {r}）", otp_fail: "验证失败", otp_left: "（还剩 {n} 次）",
     },
   };
 

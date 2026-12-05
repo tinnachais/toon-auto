@@ -975,14 +975,14 @@ async function pgRequest() {
     return;
   }
   $("#pgPhoneForm").hidden = true; $("#pgOtpForm").hidden = false;
-  $("#pgSub").textContent = t("otp_sent_to", { p: r.phone });
+  $("#pgSub").textContent = t("otp_sent_to", { p: r.phone }) + (r.refno ? t("otp_ref", { r: r.refno }) : "");
   pgMsg(r.devCode ? t("otp_dev", { c: r.devCode }) : "", true);
   $("#pgOtp").value = ""; setTimeout(() => $("#pgOtp").focus(), 50);
   pgCountdown(r.cooldown || 60);
 }
 async function pgVerify() {
   const code = $("#pgOtp").value.replace(/\D/g, "");
-  if (code.length !== 6) { pgMsg(t("otp_need6")); return; }
+  if (code.length < 4) { pgMsg(t("otp_need6")); return; }
   const btn = $("#pgVerify"); btn.disabled = true;
   const r = await pgPost("/api/phone/verify", { code });
   btn.disabled = false;
@@ -1002,7 +1002,8 @@ $("#pgPhoneForm").addEventListener("submit", (e) => { e.preventDefault(); pgRequ
 $("#pgOtpForm").addEventListener("submit", (e) => { e.preventDefault(); pgVerify(); });
 $("#pgResend").addEventListener("click", pgRequest);
 $("#pgChange").addEventListener("click", () => { clearInterval(pgTimer); showPhoneGate(); pgMsg(""); });
-$("#pgOtp").addEventListener("input", (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); e.target.value = v; if (v.length === 6) pgVerify(); });
+// Codes are usually 6 digits (auto-submit); 4–8 are accepted for providers configured otherwise.
+$("#pgOtp").addEventListener("input", (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 8); e.target.value = v; if (v.length === 6) pgVerify(); });
 
 function renderAccount() {
   const u = AUTH.user; if (!u) return;

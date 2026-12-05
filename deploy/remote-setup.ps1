@@ -59,7 +59,8 @@ ADMIN_LINE_IDS=
 
 # Mobile number + SMS OTP required before using the app
 REQUIRE_PHONE=1
-SMS_PROVIDER=thaibulksms
+# thaibulksms-otp = ThaiBulkSMS OTP app (App Key / App Secret) - they send & check the code
+SMS_PROVIDER=thaibulksms-otp
 SMS_SENDER=GooDoo
 THAIBULKSMS_API_KEY=
 THAIBULKSMS_API_SECRET=
