@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
-   GooDoo — car media hub (JN-PLAY style)
+   GooDoo — car media hub
    ============================================================ */
 
 /* ---------- UI icons (monochrome, currentColor) ---------- */
@@ -69,14 +69,6 @@ const SERVICES = [
 ];
 
 /* ---------- Media defaults ---------- */
-const QUICK_WATCH = [
-  { src: "yt", ref: "jfKfPfyJRdk", name: "lofi hip hop radio", sub: "ชิล 24 ชม." },
-  { src: "yt", ref: "5qap5aO4i9A", name: "lofi beats", sub: "เพลงทำงาน" },
-  { src: "yt", ref: "DWcJFNfaw9c", name: "Thailand in 4K", sub: "วิวสวย ๆ" },
-  { src: "yt", ref: "21X5lGlDOfg", name: "Nature Relaxation", sub: "ธรรมชาติ 4K" },
-  { src: "yt", ref: "1La4QzGeaaQ", name: "Relaxing Jazz", sub: "คาเฟ่แจ๊ส" },
-  { src: "yt", ref: "5yx6BWlEVcY", name: "Chillhop Essentials", sub: "บีตชิล" },
-];
 const INTL_STATIONS = [
   { url: "https://ice1.somafm.com/groovesalad-128-mp3", name: "Groove Salad", sub: "Chillout" },
   { url: "https://ice2.somafm.com/lush-128-mp3", name: "Lush", sub: "Vocal / Mellow" },
@@ -92,13 +84,6 @@ const GRADS = [
   "linear-gradient(135deg,#f7971e,#b5179e)", "linear-gradient(135deg,#0cebeb,#29539b)",
 ];
 const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
-
-const VIEW_META = {
-  browser: "ดูในแอพ",
-  watch: "ดูในรถ",
-  listen: "ฟังในรถ",
-  settings: "ตั้งค่า",
-};
 
 const PIPED_INSTANCES = [
   "https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de",
@@ -162,7 +147,7 @@ const db = {
 const save = (k) => store.set(k, db[k]);
 
 const settings = Object.assign(
-  { theme: "dark", autoTheme: false, uiSize: "std", desktopWeb: true, driving: false },
+  { theme: "dark", autoTheme: false, uiScale: null, desktopWeb: true, driving: false },
   store.get("settings", {})
 );
 const saveSettings = () => store.set("settings", settings);
@@ -200,6 +185,7 @@ const audioEl = $("#audioEl");
 function tickClock() {
   const d = new Date();
   $("#clock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  updateHello();
   if (settings.autoTheme) applyTheme();
 }
 
@@ -219,7 +205,10 @@ function injectIcons() {
 function switchView(name) {
   $$(".tab-btn[data-view]").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
   $$(".view").forEach((v) => v.classList.toggle("is-active", v.dataset.view === name));
-  $("#viewTitle").textContent = VIEW_META[name] || "";
+  const vt = $("#viewTitle");
+  vt.dataset.i18n = "tab_" + name;          // keeps the title right after a language switch
+  vt.textContent = t("tab_" + name);
+  state.view = name;
   $(".scroll").scrollTop = 0;
   if (name === "listen" && !thaiLoaded) loadThaiStations();
   track("view", { view: name });
@@ -260,7 +249,7 @@ function renderRecentSites() {
     ic.style.background = s.bg || "var(--surface-2)";
     ic.innerHTML = s.icon ||
       `<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="38" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">${(s.name[0] || "W").toUpperCase()}</text></svg>`;
-    grid.append(el("button", { class: "svc", onclick: () => openService(s.url, s) },
+    grid.append(el("button", { class: "svc", style: `--brand:${s.bg || "#3a3a44"}`, onclick: () => openService(s.url, s) },
       [ic, el("div", { class: "svc-name" }, s.name)]));
   });
 }
@@ -282,16 +271,14 @@ $("#favFilter").addEventListener("click", () => {
   $("#favFilter").classList.toggle("is-on", svcFavOnly);
   renderServices();
 });
-$("#navRow").addEventListener("click", (e) => {
-  const b = e.target.closest(".nav-btn"); if (!b) return;
-  switch (b.dataset.nav) {
-    case "back": history.back(); break;
-    case "fwd": history.forward(); break;
-    case "home": switchView("browser"); break;
-    case "tabs": $(".scroll").scrollTop = 0; break;
-    case "more": switchView("settings"); break;
-  }
-});
+/* Greeting on the home tab, by time of day (+ first name when signed in). */
+function updateHello() {
+  const h = new Date().getHours();
+  const greet = h < 5 ? t("hello_late") : h < 12 ? t("hello_morning") : h < 17 ? t("hello_afternoon")
+    : h < 21 ? t("hello_evening") : t("hello_late");
+  const name = (typeof AUTH !== "undefined" && AUTH.user && AUTH.user.name) ? AUTH.user.name.split(" ")[0] : "";
+  const elx = $("#helloTime"); if (elx) elx.textContent = name ? `${greet}, ${name}` : greet;
+}
 
 function isFavSvc(name) { return db.favServices.includes(name); }
 function toggleFavSvc(name) {
@@ -303,7 +290,7 @@ function toggleFavSvc(name) {
 function renderServices() {
   const grid = $("#serviceGrid"); grid.innerHTML = "";
   const list = SERVICES.concat(db.customApps.map((a, ci) => ({
-    name: a.name, url: a.url, bg: a.bg || "#1e2b43", custom: true, ci,
+    name: a.name, url: a.url, bg: a.bg || "#3a3a44", custom: true, ci,
   })));
   list.forEach((s) => {
     if (svcFavOnly && !isFavSvc(s.name)) return;
@@ -311,26 +298,26 @@ function renderServices() {
     ic.style.background = s.bg;
     ic.innerHTML = s.icon ||
       `<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="38" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">${(s.name[0] || "W").toUpperCase()}</text></svg>`;
-    const star = el("button", { class: "svc-star" + (isFavSvc(s.name) ? " is-fav" : ""), title: "รายการโปรด",
+    const star = el("button", { class: "svc-star" + (isFavSvc(s.name) ? " is-fav" : ""), title: t("favourite"),
       html: starSvg(isFavSvc(s.name)),
       onclick: (e) => { e.stopPropagation(); toggleFavSvc(s.name); } });
     const children = [ic, el("div", { class: "svc-name" }, s.name), star];
-    if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: "ลบ",
+    if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: t("delete"),
       onclick: (e) => { e.stopPropagation(); db.customApps.splice(s.ci, 1); save("customApps"); renderServices(); } }));
-    grid.append(el("button", { class: "svc", onclick: () => openService(s.url, { name: s.name, bg: s.bg, icon: s.icon }) }, children));
+    grid.append(el("button", { class: "svc", style: `--brand:${s.bg}`, onclick: () => openService(s.url, { name: s.name, bg: s.bg, icon: s.icon }) }, children));
   });
   const addIc = el("div", { class: "svc-ic", html: ICON.plus });
   addIc.style.background = "var(--surface-2)";
   addIc.style.color = "var(--muted)";
-  grid.append(el("button", { class: "svc", onclick: addServiceModal }, [addIc, el("div", { class: "svc-name" }, "เพิ่มลิงก์")]));
+  grid.append(el("button", { class: "svc", onclick: addServiceModal }, [addIc, el("div", { class: "svc-name" }, t("add_link"))]));
 }
 function addServiceModal() {
-  openModal("เพิ่มลิงก์บริการ", [
-    { key: "name", label: "ชื่อ", placeholder: "ชื่อบริการ" },
-    { key: "url", label: "ลิงก์", placeholder: "https://..." },
+  openModal(t("add_service_title"), [
+    { key: "name", label: t("f_name"), placeholder: t("f_service_name_ph") },
+    { key: "url", label: t("f_link"), placeholder: "https://..." },
   ], (v) => {
-    if (!/^https?:/i.test(v.url)) { alert("ลิงก์ไม่ถูกต้อง"); return false; }
-    db.customApps.push({ name: v.name || "เว็บ", url: v.url });
+    if (!/^https?:/i.test(v.url)) { alert(t("invalid_link")); return false; }
+    db.customApps.push({ name: v.name || t("web_default"), url: v.url });
     save("customApps"); renderServices();
   });
 }
@@ -347,10 +334,16 @@ function applyTheme() {
   const meta = $('meta[name="theme-color"]');
   if (meta) meta.content = t === "light" ? "#eef2f8" : "#08080a";
 }
+// UI scale for the car screen, 90–140 %. (Older builds stored uiSize std/lg/xl.)
+if (settings.uiScale == null) settings.uiScale = { lg: 110, xl: 120 }[settings.uiSize] || 100;
+delete settings.uiSize;
 function applyUiSize() {
-  if (settings.uiSize === "std") document.documentElement.removeAttribute("data-ui");
-  else document.documentElement.setAttribute("data-ui", settings.uiSize);
-  segSet("segSize", settings.uiSize);
+  const pct = Math.min(140, Math.max(90, Number(settings.uiScale) || 100));
+  const root = document.documentElement;
+  root.removeAttribute("data-ui");
+  root.style.setProperty("--ui-scale", String(pct / 100));
+  const r = $("#uiScale"); if (r) r.value = pct;
+  const o = $("#uiScaleVal"); if (o) o.textContent = pct + "%";
 }
 function segSet(id, val) {
   const seg = $("#" + id); if (!seg) return;
@@ -362,9 +355,32 @@ function setSwitch(id, on) {
   s.setAttribute("aria-checked", on ? "true" : "false");
 }
 
+/* ---------- Language ---------- */
+function markLang(l) {
+  segSet("segLang", l);
+  $$("#gateLang button").forEach((b) => b.classList.toggle("is-on", b.dataset.val === l));
+}
+function changeLang(l) {
+  setLang(l);                      // re-labels every [data-i18n] element
+  markLang(l);
+  // re-draw the parts that are built in JS
+  updateHello();
+  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists();
+  if (typeof iptvChannels !== "undefined" && iptvChannels.length) renderChannels($("#m3uSearch").value);
+  if (AUTH.user) renderAccount();
+  if (!pgTimer) $("#pgResend").textContent = t("pg_resend");
+}
+$("#gateLang").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-val]"); if (b) changeLang(b.dataset.val);
+});
+
 function initSettings() {
   applyTheme();
   applyUiSize();
+  markLang(getLang());
+  $("#segLang").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-val]"); if (b) changeLang(b.dataset.val);
+  });
   setSwitch("swAutoTheme", settings.autoTheme);
   setSwitch("swDesktop", settings.desktopWeb);
   setSwitch("swDrive", settings.driving);
@@ -374,10 +390,9 @@ function initSettings() {
     settings.autoTheme = false; setSwitch("swAutoTheme", false);
     settings.theme = b.dataset.val; saveSettings(); applyTheme();
   });
-  $("#segSize").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-val]"); if (!b) return;
-    settings.uiSize = b.dataset.val; saveSettings(); applyUiSize();
-  });
+  const scale = $("#uiScale");
+  scale.addEventListener("input", () => { settings.uiScale = Number(scale.value); applyUiSize(); });
+  scale.addEventListener("change", saveSettings);
   $("#swAutoTheme").addEventListener("click", () => {
     settings.autoTheme = !settings.autoTheme; setSwitch("swAutoTheme", settings.autoTheme);
     saveSettings(); applyTheme();
@@ -395,40 +410,6 @@ function initSettings() {
     mf.hidden = false;
     mf.addEventListener("click", () => { try { window.GooDooNative.pickMediaFolder(); } catch (_) {} });
   }
-  $("#rowExport")?.addEventListener("click", exportData);
-  const imp = $("#importFile");
-  $("#rowImport")?.addEventListener("click", () => imp && imp.click());
-  imp?.addEventListener("change", () => { if (imp.files && imp.files[0]) importData(imp.files[0]); imp.value = ""; });
-}
-
-function exportData() {
-  const data = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("ta.")) data[k] = localStorage.getItem(k);
-    }
-  } catch (_) {}
-  const payload = { app: "GooDoo", version: 1, exportedAt: new Date().toISOString(), data };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = el("a", { href: url, download: "goodoo-backup.json" });
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-function importData(file) {
-  const r = new FileReader();
-  r.onload = () => {
-    try {
-      const parsed = JSON.parse(r.result);
-      const d = parsed && parsed.data ? parsed.data : parsed;
-      if (!d || typeof d !== "object") throw new Error("bad");
-      Object.keys(d).forEach((k) => { if (k.startsWith("ta.")) localStorage.setItem(k, d[k]); });
-      alert("นำเข้าข้อมูลสำเร็จ กำลังโหลดใหม่…");
-      location.reload();
-    } catch (_) { alert("ไฟล์สำรองไม่ถูกต้อง"); }
-  };
-  r.readAsText(file);
 }
 
 /* ---------- Driving mode ---------- */
@@ -469,7 +450,7 @@ $("#modalOk").addEventListener("click", () => {
 const playerWrap = $("#playerWrap");
 const playerBox = $("#playerBox");
 function blockedByDriving() {
-  if (state.driving) { alert("โหมดขับขี่เปิดอยู่ — วิดีโอถูกปิดเพื่อความปลอดภัย"); return true; }
+  if (state.driving) { alert(t("drive_blocked")); return true; }
   return false;
 }
 let ytApiState = 0, ytPlayer = null, pendingYtId = null;
@@ -505,8 +486,8 @@ function showYtError(id, code) {
   playerBox.innerHTML = "";
   playerBox.append(el("div", { class: "yt-error" }, [
     el("div", { class: "yt-error-ic" }, "🎬"),
-    el("div", { class: "yt-error-msg" }, embedBlocked ? "วิดีโอนี้เจ้าของปิดการฝังในแอป" : "เล่นวิดีโอนี้ในแอปไม่ได้"),
-    el("button", { class: "btn-primary", onclick: () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener") }, "เปิดใน YouTube ↗"),
+    el("div", { class: "yt-error-msg" }, embedBlocked ? t("yt_embed_off") : t("yt_cant_play")),
+    el("button", { class: "btn-primary", onclick: () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener") }, t("open_in_yt")),
   ]));
 }
 function playYouTube(id, meta) {
@@ -521,13 +502,13 @@ function playYouTube(id, meta) {
 }
 function playVideoUrl(url, meta) {
   if (blockedByDriving()) return;
-  track("play_video", { name: (meta && meta.name) || "วิดีโอ" });
+  track("play_video", { name: (meta && meta.name) || t("video") });
   destroyHls();
   playerBox.innerHTML = "";
   playerBox.append(el("video", { src: url, controls: "true", autoplay: "true", playsinline: "true" }));
   playerWrap.hidden = false;
   playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
-  pushRecent({ t: "video", src: "url", ref: url, name: meta?.name || "วิดีโอ", sub: meta?.sub || "" });
+  pushRecent({ t: "video", src: "url", ref: url, name: meta?.name || t("video"), sub: meta?.sub || "" });
 }
 function playVideoItem(v) {
   if (v.src === "yt") playYouTube(v.ref, v);
@@ -553,7 +534,7 @@ function parseM3U(text) {
       const name = ln.includes(",") ? ln.slice(ln.lastIndexOf(",") + 1).trim() : "";
       const logo = (ln.match(/tvg-logo="([^"]*)"/i) || [])[1] || "";
       const group = (ln.match(/group-title="([^"]*)"/i) || [])[1] || "";
-      cur = { name: name || "ช่อง", logo, group };
+      cur = { name: name || t("channel"), logo, group };
     } else if (ln && !ln.startsWith("#")) {
       if (cur) { cur.url = ln; out.push(cur); cur = null; }
     }
@@ -575,7 +556,7 @@ function renderPlaylists() {
   db.iptvPlaylists.forEach((p, i) => {
     const chip = el("div", { class: "chip", onclick: () => { selectChip(chip); loadPlaylist(p.url); } }, [
       el("span", {}, "📺 " + p.name),
-      el("button", { class: "chip-x", title: "ลบ", onclick: (e) => {
+      el("button", { class: "chip-x", title: t("delete"), onclick: (e) => {
         e.stopPropagation(); db.iptvPlaylists.splice(i, 1); save("iptvPlaylists"); renderPlaylists();
         if (!db.iptvPlaylists.length) { $("#m3uChannels").innerHTML = ""; $("#m3uBar").hidden = true; }
       } }, "✕"),
@@ -589,16 +570,16 @@ function selectChip(chip) {
 }
 async function loadPlaylist(url) {
   const box = $("#m3uChannels");
-  box.innerHTML = '<div class="ep-empty">กำลังโหลดเพลย์ลิสต์…</div>';
+  box.innerHTML = '<div class="ep-empty">' + t("pl_loading") + '</div>';
   $("#m3uBar").hidden = true;
   try {
     let chans = iptvCache[url];
     if (!chans) { chans = parseM3U(await fetchText(url)); iptvCache[url] = chans; }
     iptvChannels = chans;
-    if (!chans.length) { box.innerHTML = '<div class="ep-empty">ไม่พบช่องในเพลย์ลิสต์นี้</div>'; return; }
+    if (!chans.length) { box.innerHTML = '<div class="ep-empty">' + t("pl_empty") + '</div>'; return; }
     $("#m3uSearch").value = ""; renderChannels(""); $("#m3uBar").hidden = false;
   } catch (_) {
-    box.innerHTML = '<div class="ep-empty">โหลดเพลย์ลิสต์ไม่ได้ (ลิงก์ผิด หรือถูกบล็อก CORS)</div>';
+    box.innerHTML = '<div class="ep-empty">' + t("pl_fail") + '</div>';
   }
 }
 function renderChannels(q) {
@@ -606,7 +587,7 @@ function renderChannels(q) {
   const ql = (q || "").trim().toLowerCase();
   let list = iptvChannels;
   if (ql) list = list.filter((c) => c.name.toLowerCase().includes(ql) || (c.group || "").toLowerCase().includes(ql));
-  $("#m3uCount").textContent = list.length + " ช่อง";
+  $("#m3uCount").textContent = t("n_channels", { n: list.length });
   list.slice(0, 150).forEach((c) => {
     const ic = el("div", { class: "ch-logo" });
     if (c.logo) {
@@ -620,7 +601,7 @@ function renderChannels(q) {
       c.group ? el("div", { class: "ch-grp" }, c.group) : null,
     ]));
   });
-  if (list.length > 150) box.append(el("div", { class: "ep-empty" }, `แสดง 150 จาก ${list.length} ช่อง — พิมพ์ค้นหาเพื่อกรอง`));
+  if (list.length > 150) box.append(el("div", { class: "ep-empty" }, t("pl_showing", { n: list.length })));
 }
 function playChannel(c) {
   if (blockedByDriving()) return;
@@ -644,34 +625,34 @@ function playChannel(c) {
     v.play().catch(() => {});
     v.addEventListener("error", () => showChannelError(c.url));
   }
-  pushRecent({ t: "video", src: "iptv", ref: c.url, name: c.name || "ช่อง", sub: c.group || "IPTV" });
+  pushRecent({ t: "video", src: "iptv", ref: c.url, name: c.name || t("channel"), sub: c.group || "IPTV" });
 }
 function showChannelError(url) {
   destroyHls();
   playerBox.innerHTML = "";
   playerBox.append(el("div", { class: "yt-error" }, [
     el("div", { class: "yt-error-ic" }, "📺"),
-    el("div", { class: "yt-error-msg" }, "เล่นช่องนี้ไม่ได้ (ช่องปิด หรือถูกบล็อก CORS)"),
-    el("button", { class: "btn-primary", onclick: () => window.open(url, "_blank", "noopener") }, "ลองเปิดในเบราว์เซอร์ ↗"),
+    el("div", { class: "yt-error-msg" }, t("ch_fail")),
+    el("button", { class: "btn-primary", onclick: () => window.open(url, "_blank", "noopener") }, t("open_in_browser")),
   ]));
 }
 async function addM3u() {
   const url = $("#m3uInput").value.trim();
-  if (!/^https?:/i.test(url)) { alert("วางลิงก์ .m3u / .m3u8 ที่ถูกต้อง"); return; }
+  if (!/^https?:/i.test(url)) { alert(t("m3u_invalid")); return; }
   const box = $("#m3uChannels");
-  box.innerHTML = '<div class="ep-empty">กำลังโหลดเพลย์ลิสต์…</div>';
+  box.innerHTML = '<div class="ep-empty">' + t("pl_loading") + '</div>';
   $("#m3uBar").hidden = true;
   try {
     const chans = parseM3U(await fetchText(url));
     iptvCache[url] = chans;
-    const name = (url.split("/").pop() || "").split("?")[0] || "เพลย์ลิสต์";
+    const name = (url.split("/").pop() || "").split("?")[0] || t("playlist");
     if (!db.iptvPlaylists.some((p) => p.url === url)) { db.iptvPlaylists.unshift({ url, name }); save("iptvPlaylists"); renderPlaylists(); }
     $("#m3uInput").value = "";
     iptvChannels = chans;
-    if (!chans.length) { box.innerHTML = '<div class="ep-empty">ไม่พบช่องในเพลย์ลิสต์นี้</div>'; return; }
+    if (!chans.length) { box.innerHTML = '<div class="ep-empty">' + t("pl_empty") + '</div>'; return; }
     $("#m3uSearch").value = ""; renderChannels(""); $("#m3uBar").hidden = false;
   } catch (_) {
-    box.innerHTML = '<div class="ep-empty">โหลดเพลย์ลิสต์ไม่ได้ (ลิงก์ผิด หรือถูกบล็อก CORS)</div>';
+    box.innerHTML = '<div class="ep-empty">' + t("pl_fail") + '</div>';
   }
 }
 $("#m3uAdd").addEventListener("click", addM3u);
@@ -712,7 +693,7 @@ function playAudio(url, title, sub) {
     updateMediaSession(title || "GooDoo");
     pushRecent(state.nowItem);
   }).catch((err) => {
-    npTitle.textContent = "เล่นไม่ได้: " + (err?.message || "error");
+    npTitle.textContent = t("cant_play") + (err?.message || "error");
     nowPlaying.hidden = false;
     document.body.classList.add("np-open");
   });
@@ -731,7 +712,7 @@ audioEl.addEventListener("play", () => setPaused(false));
 
 function handleAudioInput() {
   const v = $("#audioInput").value.trim();
-  if (v) playAudio(v, "สตรีมที่กำหนดเอง");
+  if (v) playAudio(v, t("custom_stream"));
 }
 $("#audioPlay").addEventListener("click", handleAudioInput);
 $("#audioInput").addEventListener("keydown", (e) => { if (e.key === "Enter") handleAudioInput(); });
@@ -750,7 +731,7 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   const img = el("img", { alt: v.name, loading: "lazy", referrerpolicy: "no-referrer" });
   if (v.src === "yt") img.src = `https://i.ytimg.com/vi/${v.ref}/mqdefault.jpg`;
   img.addEventListener?.("error", () => img.remove());
-  const fav = el("button", { class: "fav-btn" + (isFavVideo(v) ? " is-fav" : ""), title: "รายการโปรด",
+  const fav = el("button", { class: "fav-btn" + (isFavVideo(v) ? " is-fav" : ""), title: t("favourite"),
     html: starSvg(isFavVideo(v)),
     onclick: (e) => { e.stopPropagation(); toggleFavVideo(v); } });
   const children = [
@@ -761,19 +742,19 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
       el("div", { class: "v-sub" }, v.sub || ""),
     ]),
   ];
-  if (removable) children.push(el("button", { class: "del-btn", title: "ลบ", html: ICON.trash,
+  if (removable) children.push(el("button", { class: "del-btn", title: t("delete"), html: ICON.trash,
     onclick: (e) => { e.stopPropagation(); onRemove(); } }));
   grid.append(el("button", { class: "v-card", onclick: () => playVideoItem(v) }, children));
 }
 function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
-  const fav = el("button", { class: "fav-btn" + (isFavStation(s) ? " is-fav" : ""), title: "รายการโปรด",
+  const fav = el("button", { class: "fav-btn" + (isFavStation(s) ? " is-fav" : ""), title: t("favourite"),
     html: starSvg(isFavStation(s)),
     onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } });
   const children = [
     el("div", { class: "s-ic", html: ICON.radio }),
     el("div", { class: "s-now" }, [
       el("span", { class: "eq" }, [el("i"), el("i"), el("i"), el("i")]),
-      el("span", { class: "s-now-lbl" }, "กำลังเล่น"),
+      el("span", { class: "s-now-lbl" }, t("playing")),
     ]),
     el("div", {}, [el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "")]),
     fav,
@@ -809,18 +790,18 @@ let thaiLoaded = false;
 async function loadThaiStations() {
   thaiLoaded = true;
   const grid = $("#thaiGrid");
-  grid.innerHTML = '<div class="ep-empty">กำลังโหลดสถานีไทย…</div>';
+  grid.innerHTML = '<div class="ep-empty">' + t("th_loading") + '</div>';
   try {
     const r = await fetch(`${RADIO_API}?countrycode=TH&limit=30&hidebroken=true&order=clickcount&reverse=true`, { signal: AbortSignal.timeout(8000) });
     const data = await r.json();
     const list = data.filter((s) => s.url_resolved).slice(0, 18);
     grid.innerHTML = "";
-    if (!list.length) { grid.append(el("div", { class: "ep-empty" }, "ไม่พบสถานีไทย — เพิ่มเองได้ที่ 'สถานีของฉัน'")); return; }
+    if (!list.length) { grid.append(el("div", { class: "ep-empty" }, t("th_none"))); return; }
     list.forEach((s, i) => renderStationCard(
-      { url: s.url_resolved, name: s.name.trim() || "สถานี", sub: (s.bitrate ? s.bitrate + "kbps" : "วิทยุไทย") }, grid, i, {}));
+      { url: s.url_resolved, name: s.name.trim() || t("station"), sub: (s.bitrate ? s.bitrate + "kbps" : t("thai_radio")) }, grid, i, {}));
   } catch (_) {
     grid.innerHTML = "";
-    grid.append(el("div", { class: "ep-empty" }, "โหลดสถานีไทยไม่ได้ (ออฟไลน์?) — เพิ่มเองได้ที่ 'สถานีของฉัน'"));
+    grid.append(el("div", { class: "ep-empty" }, t("th_fail")));
   }
 }
 function renderListen() {
@@ -832,16 +813,16 @@ function renderListen() {
   db.customStations.forEach((s, i) => renderStationCard(s, mg, i, {
     removable: true, onRemove: () => { db.customStations.splice(i, 1); save("customStations"); renderListen(); },
   }));
-  addTile("เพิ่มสถานี", mg, addStationModal);
+  addTile(t("add_station"), mg, addStationModal);
   renderPodFeeds();
 }
 function addStationModal() {
-  openModal("เพิ่มสถานี", [
-    { key: "name", label: "ชื่อสถานี", placeholder: "ชื่อ" },
-    { key: "url", label: "ลิงก์สตรีม", placeholder: "https://..." },
+  openModal(t("add_station"), [
+    { key: "name", label: t("f_station_name"), placeholder: t("f_name") },
+    { key: "url", label: t("f_stream_link"), placeholder: "https://..." },
   ], (v) => {
-    if (!/^https?:/i.test(v.url)) { alert("ลิงก์ไม่ถูกต้อง"); return false; }
-    db.customStations.unshift({ url: v.url, name: v.name || "สถานี", sub: "เพิ่มเอง" });
+    if (!/^https?:/i.test(v.url)) { alert(t("invalid_link")); return false; }
+    db.customStations.unshift({ url: v.url, name: v.name || t("station"), sub: t("added_by_me") });
     save("customStations"); renderListen();
   });
 }
@@ -853,7 +834,7 @@ function renderPodFeeds() {
   db.podFeeds.forEach((f, i) => {
     const chip = el("div", { class: "chip", onclick: () => loadEpisodes(f.url) }, [
       el("span", {}, "🎙️ " + f.title),
-      el("button", { class: "chip-x", title: "ลบ", onclick: (e) => {
+      el("button", { class: "chip-x", title: t("delete"), onclick: (e) => {
         e.stopPropagation(); db.podFeeds.splice(i, 1); save("podFeeds"); renderPodFeeds(); $("#podEpisodes").innerHTML = "";
       } }, "✕"),
     ]);
@@ -864,9 +845,9 @@ async function fetchFeed(url) {
   const r = await fetch(CORS_PROXY + encodeURIComponent(url), { signal: AbortSignal.timeout(10000) });
   const text = await r.text();
   const xml = new DOMParser().parseFromString(text, "text/xml");
-  const title = xml.querySelector("channel > title, title")?.textContent?.trim() || "พอดแคสต์";
+  const title = xml.querySelector("channel > title, title")?.textContent?.trim() || t("podcasts");
   const eps = Array.from(xml.querySelectorAll("item")).slice(0, 30).map((it) => ({
-    title: it.querySelector("title")?.textContent?.trim() || "ตอน",
+    title: it.querySelector("title")?.textContent?.trim() || t("episode"),
     url: it.querySelector("enclosure")?.getAttribute("url") || "",
     date: (it.querySelector("pubDate")?.textContent || "").slice(0, 16),
   })).filter((e) => e.url);
@@ -876,28 +857,28 @@ $("#podAdd").addEventListener("click", addPodcast);
 $("#podInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addPodcast(); });
 async function addPodcast() {
   const url = $("#podInput").value.trim();
-  if (!/^https?:/i.test(url)) { alert("วางลิงก์ RSS ที่ถูกต้อง"); return; }
-  $("#podEpisodes").innerHTML = '<div class="ep-empty">กำลังโหลดฟีด…</div>';
+  if (!/^https?:/i.test(url)) { alert(t("rss_invalid")); return; }
+  $("#podEpisodes").innerHTML = '<div class="ep-empty">' + t("feed_loading") + '</div>';
   try {
     const feed = await fetchFeed(url);
     if (!db.podFeeds.some((f) => f.url === url)) { db.podFeeds.unshift({ url, title: feed.title }); save("podFeeds"); renderPodFeeds(); }
     $("#podInput").value = "";
     showEpisodes(feed.eps);
   } catch (_) {
-    $("#podEpisodes").innerHTML = '<div class="ep-empty">โหลดฟีดไม่ได้ (บางฟีดบล็อก CORS)</div>';
+    $("#podEpisodes").innerHTML = '<div class="ep-empty">' + t("feed_fail_cors") + '</div>';
   }
 }
 async function loadEpisodes(url) {
   $$("#podFeeds .chip").forEach((c) => c.classList.remove("is-active"));
-  $("#podEpisodes").innerHTML = '<div class="ep-empty">กำลังโหลด…</div>';
+  $("#podEpisodes").innerHTML = '<div class="ep-empty">' + t("loading") + '</div>';
   try { showEpisodes((await fetchFeed(url)).eps); }
-  catch (_) { $("#podEpisodes").innerHTML = '<div class="ep-empty">โหลดฟีดไม่ได้</div>'; }
+  catch (_) { $("#podEpisodes").innerHTML = '<div class="ep-empty">' + t("feed_fail") + '</div>'; }
 }
 function showEpisodes(eps) {
   const box = $("#podEpisodes"); box.innerHTML = "";
-  if (!eps.length) { box.append(el("div", { class: "ep-empty" }, "ไม่พบตอน")); return; }
+  if (!eps.length) { box.append(el("div", { class: "ep-empty" }, t("no_episodes"))); return; }
   eps.forEach((e) => {
-    box.append(el("button", { class: "ep-item", onclick: () => playAudio(e.url, e.title, "พอดแคสต์") }, [
+    box.append(el("button", { class: "ep-item", onclick: () => playAudio(e.url, e.title, t("podcasts")) }, [
       el("span", { class: "ep-play", html: ICON.play }),
       el("span", { class: "ep-name" }, e.title),
       el("span", { class: "ep-date" }, e.date),
@@ -937,6 +918,7 @@ async function authInit() {
 
 function startSession() {
   renderAccount();
+  updateHello();
   $("#bellBtn").hidden = false;
   track("app_open", null);
   loadInbox();
@@ -952,31 +934,27 @@ async function showLoginGate() {
 }
 
 /* ---------- Mobile number + SMS OTP gate ---------- */
-const PG_ERR = {
-  invalid_phone: "เบอร์มือถือไม่ถูกต้อง (ต้องขึ้นต้น 06/08/09 และมี 10 หลัก)",
-  cooldown: "ขอรหัสถี่เกินไป กรุณารอสักครู่",
-  too_many: "ขอรหัสเกินจำนวนที่กำหนด กรุณาลองใหม่ใน 1 ชั่วโมง",
-  sms_failed: "ส่ง SMS ไม่สำเร็จ กรุณาลองใหม่",
-  no_code: "กรุณาขอรหัส OTP ก่อน",
-  expired: "รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่",
-  too_many_attempts: "กรอกผิดเกินกำหนด กรุณาขอรหัสใหม่",
-  wrong_code: "รหัสไม่ถูกต้อง",
-};
+// Server error code -> translated message (null when unknown).
+function pgErr(code) {
+  if (!code) return null;
+  const key = "otp_" + code, msg = t(key);
+  return msg === key ? null : msg;
+}
 let pgTimer = null;
 function pgMsg(text, ok) { const m = $("#pgMsg"); m.textContent = text || ""; m.classList.toggle("is-ok", !!ok); }
 function showPhoneGate() {
   $("#phoneGate").hidden = false;
   $("#pgPhoneForm").hidden = false; $("#pgOtpForm").hidden = true;
-  $("#pgSub").textContent = "กรอกเบอร์มือถือเพื่อรับรหัส OTP ทาง SMS";
+  $("#pgSub").textContent = t("pg_sub");
   setTimeout(() => $("#pgPhone").focus(), 50);
 }
 function pgCountdown(sec) {
   const btn = $("#pgResend"); clearInterval(pgTimer);
-  let s = sec; btn.disabled = true; btn.textContent = `ส่งรหัสอีกครั้ง (${s})`;
+  let s = sec; btn.disabled = true; btn.textContent = t("pg_resend_n", { s });
   pgTimer = setInterval(() => {
     s -= 1;
-    if (s <= 0) { clearInterval(pgTimer); btn.disabled = false; btn.textContent = "ส่งรหัสอีกครั้ง"; }
-    else btn.textContent = `ส่งรหัสอีกครั้ง (${s})`;
+    if (s <= 0) { clearInterval(pgTimer); btn.disabled = false; btn.textContent = t("pg_resend"); }
+    else btn.textContent = t("pg_resend_n", { s });
   }, 1000);
 }
 async function pgPost(path, body) {
@@ -987,31 +965,31 @@ async function pgPost(path, body) {
 }
 async function pgRequest() {
   const phone = $("#pgPhone").value.trim();
-  if (!phone) { pgMsg(PG_ERR.invalid_phone); return; }
-  const btn = $("#pgSend"); btn.disabled = true; pgMsg("กำลังส่งรหัส…", true);
+  if (!phone) { pgMsg(t("otp_invalid_phone")); return; }
+  const btn = $("#pgSend"); btn.disabled = true; pgMsg(t("otp_sending"), true);
   const r = await pgPost("/api/phone/request", { phone });
   btn.disabled = false;
   if (!r.ok) {
-    pgMsg(PG_ERR[r.error] || "เกิดข้อผิดพลาด" + (r.retryIn ? ` (รอ ${r.retryIn} วินาที)` : ""));
+    pgMsg(pgErr(r.error) || t("otp_error") + (r.retryIn ? t("otp_wait", { s: r.retryIn }) : ""));
     if (r.error === "cooldown" && !$("#pgOtpForm").hidden) pgCountdown(r.retryIn || 60);
     return;
   }
   $("#pgPhoneForm").hidden = true; $("#pgOtpForm").hidden = false;
-  $("#pgSub").textContent = `ส่งรหัสไปที่ ${r.phone} แล้ว`;
-  pgMsg(r.devCode ? `โหมดทดสอบ: รหัสคือ ${r.devCode}` : "", true);
+  $("#pgSub").textContent = t("otp_sent_to", { p: r.phone });
+  pgMsg(r.devCode ? t("otp_dev", { c: r.devCode }) : "", true);
   $("#pgOtp").value = ""; setTimeout(() => $("#pgOtp").focus(), 50);
   pgCountdown(r.cooldown || 60);
 }
 async function pgVerify() {
   const code = $("#pgOtp").value.replace(/\D/g, "");
-  if (code.length !== 6) { pgMsg("กรุณากรอกรหัส 6 หลัก"); return; }
+  if (code.length !== 6) { pgMsg(t("otp_need6")); return; }
   const btn = $("#pgVerify"); btn.disabled = true;
   const r = await pgPost("/api/phone/verify", { code });
   btn.disabled = false;
   if (!r.ok) {
-    let t = PG_ERR[r.error] || "ยืนยันไม่สำเร็จ";
-    if (r.error === "wrong_code" && r.attemptsLeft != null) t += ` (เหลือ ${r.attemptsLeft} ครั้ง)`;
-    pgMsg(t);
+    let msg = pgErr(r.error) || t("otp_fail");
+    if (r.error === "wrong_code" && r.attemptsLeft != null) msg += t("otp_left", { n: r.attemptsLeft });
+    pgMsg(msg);
     if (r.error === "expired" || r.error === "too_many_attempts") { $("#pgOtpForm").hidden = true; $("#pgPhoneForm").hidden = false; }
     return;
   }
@@ -1029,8 +1007,8 @@ $("#pgOtp").addEventListener("input", (e) => { const v = e.target.value.replace(
 function renderAccount() {
   const u = AUTH.user; if (!u) return;
   $("#accountCard").hidden = false;
-  $("#accName").textContent = u.name || "ผู้ใช้ LINE";
-  $("#accSub").textContent = u.phone ? `LINE · ${u.phone}` : "เข้าสู่ระบบด้วย LINE";
+  $("#accName").textContent = u.name || t("line_user");
+  $("#accSub").textContent = u.phone ? `LINE · ${u.phone}` : t("acc_line");
   const av = $("#accAvatar");
   if (u.picture) av.src = u.picture; else av.removeAttribute("src");
 }
@@ -1057,7 +1035,7 @@ function fmtStamp(s) {
 }
 function openInbox() {
   const list = $("#inboxList"); list.innerHTML = "";
-  if (!inboxItems.length) list.append(el("div", { class: "inbox-empty" }, "ยังไม่มีข่าวสาร"));
+  if (!inboxItems.length) list.append(el("div", { class: "inbox-empty" }, t("inbox_empty")));
   inboxItems.forEach((a) => list.append(el("div", { class: "inbox-item" + (a.is_read ? "" : " is-new") }, [
     el("div", { class: "ii-title" }, a.title),
     el("div", { class: "ii-body" }, a.body),
@@ -1077,6 +1055,8 @@ $("#inboxClose").addEventListener("click", () => { $("#inbox").hidden = true; })
 $("#inbox").addEventListener("click", (e) => { if (e.target.id === "inbox") $("#inbox").hidden = true; });
 
 function init() {
+  applyI18n(document);
+  $("#pgResend").textContent = t("pg_resend");
   injectIcons();
   $("#inboxClose").innerHTML = ICON.x;
   tickClock();

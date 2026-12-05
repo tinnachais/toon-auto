@@ -135,7 +135,7 @@
       <nav class="nav" aria-label="เมนู">
         <a class="lnk" href="#features">ฟีเจอร์</a>
         <a class="lnk" href="#download">ดาวน์โหลด</a>
-        <a class="btn btn-secondary btn-sm" href="../">เปิดแอป</a>
+        <a class="btn btn-secondary btn-sm" href="../app">เข้าสู่ระบบ</a>
       </nav>
     </div>
   </header>
@@ -152,7 +152,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"/></svg>
               ดาวน์โหลด Android
             </a>
-            <a class="btn btn-secondary" href="../">เปิดบนเว็บ</a>
+            <a class="btn btn-secondary" href="../app">เปิดบนเว็บ</a>
           </div>
           <p class="caption meta">APK ~14 MB · ANDROID 10+ · ติดตั้งเองได้ ไม่ต้องผ่าน STORE</p>
         </div>
@@ -243,7 +243,7 @@
             <h3 class="subhead">iOS</h3>
             <p class="desc">เวอร์ชัน iPhone พร้อมวิทยุบน CarPlay กำลังพัฒนา ระหว่างนี้ใช้ GooDoo บนเว็บได้เลย</p>
             <span class="chip">เร็ว ๆ นี้</span>
-            <div style="margin-top:24px"><a class="btn btn-secondary" href="../">เปิดบนเว็บ</a></div>
+            <div style="margin-top:24px"><a class="btn btn-secondary" href="../app">เปิดบนเว็บ</a></div>
           </div>
         </div>
       </div>
@@ -256,11 +256,24 @@
       <nav aria-label="ลิงก์ท้ายหน้า">
         <a href="#features">ฟีเจอร์</a>
         <a href="#download">ดาวน์โหลด</a>
-        <a href="../">เปิดแอป</a>
+        <a href="../app">เข้าสู่ระบบ</a>
       </nav>
       <p class="caption">© 2026 GOODOO · กูดู · ใช้งานฟรี</p>
     </div>
   </footer>
 
+  <script>
+    // In-page links scroll here even when the page is served at "/" with <base href="/promo/">.
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a) return;
+      const id = a.getAttribute("href");
+      const target = id === "#top" ? document.body : document.querySelector(id);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: "smooth" });
+      history.replaceState(null, "", location.pathname + (id === "#top" ? "" : id));
+    });
+  </script>
 </body>
 </html>

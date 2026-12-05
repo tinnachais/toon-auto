@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
 import crypto from "node:crypto";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as DB from "./db.js";
 import { sendSms, smsProvider } from "./sms.js";
@@ -284,8 +285,29 @@ app.use((req, res, next) => {
   next();
 });
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "..", "public", "admin.html")));
+
+// "/"   -> the app for signed-in users, otherwise the landing page
+// "/app" -> always the app (shows the LINE login gate when signed out)
+const APP_HTML = path.join(ROOT, "index.html");
+const LANDING_HTML = path.join(ROOT, "promo", "index.html");
+app.get("/", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const s = readSession(req);
+  if (s && DB.getUser(s.sub)) return res.sendFile(APP_HTML);
+  // The landing lives in /promo/; a <base> keeps its relative links working at "/".
+  const html = fs.readFileSync(LANDING_HTML, "utf8").replace("<head>", '<head>\n  <base href="/promo/">');
+  res.type("html").send(html);
+});
+app.get("/app", (req, res) => {
+  // Express matches "/app/" here too; the app's relative asset paths need "/app" (no slash).
+  if (req.path.endsWith("/")) {
+    const q = req.originalUrl.indexOf("?");
+    return res.redirect(301, "/app" + (q >= 0 ? req.originalUrl.slice(q) : ""));
+  }
+  res.set("Cache-Control", "no-store");
+  res.sendFile(APP_HTML);
+});
 app.use(express.static(ROOT, { index: false, dotfiles: "ignore" }));
-app.get("/", (req, res) => res.sendFile(path.join(ROOT, "index.html")));
 
 app.listen(PORT, () => {
   console.log(`GooDoo server on :${PORT}  (LINE ${lineConfigured ? "configured" : "NOT configured"}${DEV_LOGIN ? ", DEV_LOGIN on" : ""})`);
