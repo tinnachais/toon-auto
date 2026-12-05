@@ -1,50 +1,29 @@
 "use strict";
 
 /* ============================================================
-   Toon Auto — car-friendly web media hub
+   Toon Auto — car media hub (JN-PLAY style)
    ============================================================ */
 
-/* ---------- Defaults ---------- */
-
-const QUICK_WATCH = [
-  { src: "yt", ref: "jfKfPfyJRdk", name: "lofi hip hop radio", sub: "ชิล 24 ชม." },
-  { src: "yt", ref: "5qap5aO4i9A", name: "lofi beats", sub: "เพลงทำงาน" },
-  { src: "yt", ref: "DWcJFNfaw9c", name: "Thailand in 4K", sub: "วิวสวย ๆ" },
-  { src: "yt", ref: "21X5lGlDOfg", name: "Nature Relaxation", sub: "ธรรมชาติ 4K" },
-  { src: "yt", ref: "1La4QzGeaaQ", name: "Relaxing Jazz", sub: "คาเฟ่แจ๊ส" },
-  { src: "yt", ref: "5yx6BWlEVcY", name: "Chillhop Essentials", sub: "บีตชิล" },
-];
-
-const INTL_STATIONS = [
-  { url: "https://ice1.somafm.com/groovesalad-128-mp3", name: "Groove Salad", sub: "Chillout" },
-  { url: "https://ice2.somafm.com/lush-128-mp3", name: "Lush", sub: "Vocal / Mellow" },
-  { url: "https://ice1.somafm.com/dronezone-128-mp3", name: "Drone Zone", sub: "Ambient" },
-  { url: "https://ice1.somafm.com/indiepop-128-mp3", name: "Indie Pop", sub: "Indie Pop Rocks!" },
-  { url: "https://ice1.somafm.com/beatblender-128-mp3", name: "Beat Blender", sub: "Deep House" },
-  { url: "https://ice1.somafm.com/secretagent-128-mp3", name: "Secret Agent", sub: "Spy jazz" },
-];
-
-const APPS = [
-  { name: "YouTube", icon: "▶", grad: "linear-gradient(135deg,#ff4e45,#d4001a)", url: "https://www.youtube.com" },
-  { name: "Netflix", icon: "N", grad: "linear-gradient(135deg,#e50914,#8b0007)", url: "https://www.netflix.com" },
-  { name: "Disney+", icon: "D", grad: "linear-gradient(135deg,#1f6cff,#0b2a8f)", url: "https://www.disneyplus.com" },
-  { name: "Prime Video", icon: "P", grad: "linear-gradient(135deg,#19b9ff,#0a7bd0)", url: "https://www.primevideo.com" },
-  { name: "YT Music", icon: "♪", grad: "linear-gradient(135deg,#ff4e45,#b00018)", url: "https://music.youtube.com" },
-  { name: "Spotify", icon: "♫", grad: "linear-gradient(135deg,#1ed760,#13a04a)", url: "https://open.spotify.com" },
-  { name: "Twitch", icon: "T", grad: "linear-gradient(135deg,#a970ff,#6441a5)", url: "https://www.twitch.tv" },
-  { name: "TikTok", icon: "♪", grad: "linear-gradient(135deg,#25f4ee,#fe2c55)", url: "https://www.tiktok.com" },
-];
-
-const GRADS = [
-  "linear-gradient(135deg,#1f8a70,#0f5c6e)", "linear-gradient(135deg,#b24592,#5b247a)",
-  "linear-gradient(135deg,#283e51,#4b79a1)", "linear-gradient(135deg,#ee5a6f,#f29263)",
-  "linear-gradient(135deg,#654ea3,#3a7bd5)", "linear-gradient(135deg,#355c7d,#c06c84)",
-  "linear-gradient(135deg,#f7971e,#b5179e)", "linear-gradient(135deg,#0cebeb,#29539b)",
-];
-const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
-
-/* ---------- Inline SVG icons (monochrome, currentColor) ---------- */
+/* ---------- UI icons (monochrome, currentColor) ---------- */
 const ICON = {
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+  car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5l1.6-4.3A3 3 0 0 1 8 6.3h8a3 3 0 0 1 2.9 1.9l1.6 4.3V17a1 1 0 0 1-1 1H18a1 1 0 0 1-1-1v-.6H7V17a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.8 12.5h16.4"/><circle cx="7.6" cy="14.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.4" cy="14.4" r="1.15" fill="currentColor" stroke="none"/></svg>',
+  music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.8l10-2v10"/><circle cx="6.3" cy="17.5" r="2.7" fill="currentColor" stroke="none"/><circle cx="16.3" cy="15.3" r="2.7" fill="currentColor" stroke="none"/></svg>',
+  sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2.1" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="14" cy="17" r="2.1" fill="currentColor" stroke="none"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>',
+  go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+  reload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-1.3 5.5"/><path d="M20 5v6h-6"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6 10.5V19h12v-8.5"/></svg>',
+  tabs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="13" height="13" rx="2.5"/><path d="M4 16V5.5A1.5 1.5 0 0 1 5.5 4H16"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  contrast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>',
+  theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></svg>',
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V5.5h14V7M12 5.5V19M9 19h6"/></svg>',
+  desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M20 9V5.5A1.5 1.5 0 0 0 18.5 4H15M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   radio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 5.5 7 8.5"/><rect x="2.5" y="8.5" width="19" height="11" rx="2.5"/><circle cx="8" cy="14" r="2.7" fill="currentColor" stroke="none"/><path d="M15 12.5h4.2M15 15.5h4.2"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="3.7" height="14" rx="1.85"/><rect x="13.8" y="5" width="3.7" height="14" rx="1.85"/></svg>',
@@ -53,10 +32,63 @@ const ICON = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
 };
 
+/* ---------- Brand service tiles (open in in-app browser) ---------- */
+const svcSvg = {
+  youtube: '<svg viewBox="0 0 100 100"><path d="M39 32 L70 50 L39 68 Z" fill="#fff"/></svg>',
+  ytmusic: '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="25" fill="none" stroke="#fff" stroke-width="5"/><path d="M43 38 L65 50 L43 62 Z" fill="#fff"/></svg>',
+  spotify: '<svg viewBox="0 0 100 100"><g fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"><path d="M31 42q19-7 39 3"/><path d="M33 53q16-5 32 3"/><path d="M35 63q13-4 26 3"/></g></svg>',
+  tiktok: '<svg viewBox="0 0 100 100"><path d="M58 26c1 10 7 14 14 15v9c-6 0-11-2-15-5v19a18 18 0 1 1-14-17.6v9.2a9 9 0 1 0 6 8.4V26z" fill="#fff"/><path d="M56 26c1 10 7 14 14 15v9c-6 0-11-2-15-5v19a18 18 0 1 1-14-17.6v9.2a9 9 0 1 0 6 8.4V26z" fill="#25f4ee" opacity=".7"/><path d="M58 26c1 10 7 14 14 15v9c-6 0-11-2-15-5v19a18 18 0 1 1-14-17.6v9.2a9 9 0 1 0 6 8.4V26z" fill="#fff"/></svg>',
+  twitch: '<svg viewBox="0 0 100 100"><path d="M34 28h34v23l-10 10h-9l-7 7v-7h-8z" fill="#fff"/><rect x="47" y="37" width="5.5" height="12" fill="#9146ff"/><rect x="58" y="37" width="5.5" height="12" fill="#9146ff"/></svg>',
+  netflix: '<svg viewBox="0 0 100 100"><g fill="#e50914"><rect x="37" y="26" width="8.5" height="48"/><rect x="54.5" y="26" width="8.5" height="48"/><path d="M37 26h8.5l17.5 48h-8.5z"/></g></svg>',
+  disney: '<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="30" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">D+</text></svg>',
+  appletv: '<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="26" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">tv+</text></svg>',
+  prime: '<svg viewBox="0 0 100 100"><text x="50" y="52" font-size="19" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">prime</text><path d="M34 60q16 9 32 0" fill="none" stroke="#1ad6ff" stroke-width="4" stroke-linecap="round"/></svg>',
+  max: '<svg viewBox="0 0 100 100"><text x="50" y="60" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">max</text></svg>',
+};
+
+const SERVICES = [
+  { name: "YouTube", url: "https://m.youtube.com", bg: "#ff0000", icon: svcSvg.youtube },
+  { name: "YouTube Music", url: "https://music.youtube.com", bg: "#ff0000", icon: svcSvg.ytmusic },
+  { name: "Spotify", url: "https://open.spotify.com", bg: "#1ed760", icon: svcSvg.spotify },
+  { name: "TikTok", url: "https://www.tiktok.com", bg: "#010101", icon: svcSvg.tiktok },
+  { name: "Twitch", url: "https://m.twitch.tv", bg: "#9146ff", icon: svcSvg.twitch },
+  { name: "Netflix", url: "https://www.netflix.com", bg: "#000000", icon: svcSvg.netflix },
+  { name: "Disney+", url: "https://www.disneyplus.com", bg: "#0c1a4b", icon: svcSvg.disney },
+  { name: "Apple TV+", url: "https://tv.apple.com", bg: "#000000", icon: svcSvg.appletv },
+  { name: "Prime Video", url: "https://www.primevideo.com", bg: "#0f79d0", icon: svcSvg.prime },
+  { name: "Max", url: "https://www.max.com", bg: "#0a0a0a", icon: svcSvg.max },
+];
+
+/* ---------- Media defaults ---------- */
+const QUICK_WATCH = [
+  { src: "yt", ref: "jfKfPfyJRdk", name: "lofi hip hop radio", sub: "ชิล 24 ชม." },
+  { src: "yt", ref: "5qap5aO4i9A", name: "lofi beats", sub: "เพลงทำงาน" },
+  { src: "yt", ref: "DWcJFNfaw9c", name: "Thailand in 4K", sub: "วิวสวย ๆ" },
+  { src: "yt", ref: "21X5lGlDOfg", name: "Nature Relaxation", sub: "ธรรมชาติ 4K" },
+  { src: "yt", ref: "1La4QzGeaaQ", name: "Relaxing Jazz", sub: "คาเฟ่แจ๊ส" },
+  { src: "yt", ref: "5yx6BWlEVcY", name: "Chillhop Essentials", sub: "บีตชิล" },
+];
+const INTL_STATIONS = [
+  { url: "https://ice1.somafm.com/groovesalad-128-mp3", name: "Groove Salad", sub: "Chillout" },
+  { url: "https://ice2.somafm.com/lush-128-mp3", name: "Lush", sub: "Vocal / Mellow" },
+  { url: "https://ice1.somafm.com/dronezone-128-mp3", name: "Drone Zone", sub: "Ambient" },
+  { url: "https://ice1.somafm.com/indiepop-128-mp3", name: "Indie Pop", sub: "Indie Pop Rocks!" },
+  { url: "https://ice1.somafm.com/beatblender-128-mp3", name: "Beat Blender", sub: "Deep House" },
+  { url: "https://ice1.somafm.com/secretagent-128-mp3", name: "Secret Agent", sub: "Spy jazz" },
+];
+const GRADS = [
+  "linear-gradient(135deg,#1f8a70,#0f5c6e)", "linear-gradient(135deg,#b24592,#5b247a)",
+  "linear-gradient(135deg,#283e51,#4b79a1)", "linear-gradient(135deg,#ee5a6f,#f29263)",
+  "linear-gradient(135deg,#654ea3,#3a7bd5)", "linear-gradient(135deg,#355c7d,#c06c84)",
+  "linear-gradient(135deg,#f7971e,#b5179e)", "linear-gradient(135deg,#0cebeb,#29539b)",
+];
+const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
+
 const VIEW_META = {
-  watch: { title: "ดู", sub: "ค้นหา วางลิงก์ หรือเลือกจากคลัง" },
-  listen: { title: "ฟัง", sub: "วิทยุไทย ต่างประเทศ และพอดแคสต์" },
-  apps: { title: "แอป", sub: "เปิดบริการสตรีมมิงในเบราว์เซอร์" },
+  browser: "เบราว์เซอร์",
+  watch: "ดูในรถ",
+  listen: "ฟัง",
+  settings: "ตั้งค่า",
 };
 
 const PIPED_INSTANCES = [
@@ -67,7 +99,6 @@ const CORS_PROXY = "https://api.allorigins.win/raw?url=";
 const RADIO_API = "https://de1.api.radio-browser.info/json/stations/search";
 
 /* ---------- Helpers ---------- */
-
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -102,7 +133,6 @@ const looksLikeMedia = (u) => /\.(mp4|webm|ogg|m4v|mov)(\?|$)/i.test(u);
 const looksLikeAudio = (u) => /\.(mp3|aac|m4a|ogg|opus|wav|flac)(\?|$)/i.test(u) || /\/(stream|listen|;?)$/i.test(u);
 
 /* ---------- Storage ---------- */
-
 const store = {
   get(key, fb) { try { const v = localStorage.getItem("ta." + key); return v ? JSON.parse(v) : fb; } catch (_) { return fb; } },
   set(key, val) { try { localStorage.setItem("ta." + key, JSON.stringify(val)); } catch (_) {} },
@@ -111,6 +141,7 @@ const store = {
 const db = {
   favVideos: store.get("favVideos", []),
   favStations: store.get("favStations", []),
+  favServices: store.get("favServices", SERVICES.map((s) => s.name)),
   recent: store.get("recent", []),
   customVideos: store.get("customVideos", []),
   customStations: store.get("customStations", []),
@@ -119,11 +150,15 @@ const db = {
 };
 const save = (k) => store.set(k, db[k]);
 
-/* ---------- Keys / favorites ---------- */
+const settings = Object.assign(
+  { theme: "dark", autoTheme: false, uiSize: "std", desktopWeb: true, driving: false },
+  store.get("settings", {})
+);
+const saveSettings = () => store.set("settings", settings);
 
+/* ---------- Keys / favorites ---------- */
 const vidKey = (v) => `v:${v.src}:${v.ref}`;
 const staKey = (s) => `s:${s.url}`;
-
 function isFavVideo(v) { return db.favVideos.some((x) => vidKey(x) === vidKey(v)); }
 function isFavStation(s) { return db.favStations.some((x) => staKey(x) === staKey(s)); }
 
@@ -139,7 +174,6 @@ function toggleFavStation(s) {
   if (i >= 0) db.favStations.splice(i, 1); else db.favStations.unshift({ url: s.url, name: s.name, sub: s.sub || "" });
   save("favStations"); renderListen(); updateNpFav();
 }
-
 function pushRecent(item) {
   const k = item.t === "video" ? vidKey(item) : staKey(item);
   db.recent = db.recent.filter((x) => (x.t === "video" ? vidKey(x) : staKey(x)) !== k);
@@ -149,31 +183,180 @@ function pushRecent(item) {
 }
 
 /* ---------- State / clock ---------- */
-
 const state = { driving: false, playingUrl: null, nowItem: null };
 const audioEl = $("#audioEl");
 
 function tickClock() {
   const d = new Date();
   $("#clock").textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  if (settings.autoTheme) applyTheme();
+}
+
+/* ---------- Icons injection ---------- */
+function injectIcons() {
+  $$("[data-ic]").forEach((e) => { e.innerHTML = ICON[e.dataset.ic] || ""; });
+  $$(".url-ic").forEach((e) => { e.innerHTML = ICON.search; });
+  const sr = $(".srp-ic"); if (sr) sr.innerHTML = ICON.globe;
+  $("#webReload").innerHTML = ICON.go;
+  $("#closePlayer").innerHTML = ICON.x;
+  $$(".nav-btn").forEach((b) => { b.innerHTML = ICON[b.dataset.nav] || ""; });
 }
 
 /* ---------- Views ---------- */
-
 function switchView(name) {
-  $$(".rail-btn[data-view]").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
+  $$(".tab-btn[data-view]").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
   $$(".view").forEach((v) => v.classList.toggle("is-active", v.dataset.view === name));
-  const m = VIEW_META[name];
-  if (m) { $("#viewTitle").textContent = m.title; $("#viewSub").textContent = m.sub; }
+  $("#viewTitle").textContent = VIEW_META[name] || "";
+  $(".scroll").scrollTop = 0;
   if (name === "listen" && !thaiLoaded) loadThaiStations();
 }
 $("#tabs").addEventListener("click", (e) => {
-  const b = e.target.closest(".rail-btn[data-view]");
+  const b = e.target.closest(".tab-btn[data-view]");
   if (b) switchView(b.dataset.view);
 });
 
-/* ---------- Modal ---------- */
+/* ---------- Browser tab ---------- */
+function openService(url) {
+  window.open(url, "_blank", "noopener");
+}
+function openWeb() {
+  const v = $("#webInput").value.trim();
+  if (!v) return;
+  let url;
+  if (/^https?:\/\//i.test(v)) url = v;
+  else if (/^[\w-]+(\.[\w-]+)+([\/?].*)?$/.test(v)) url = "https://" + v;
+  else url = "https://www.google.com/search?q=" + encodeURIComponent(v);
+  openService(url);
+}
+$("#webReload").addEventListener("click", openWeb);
+$("#webInput").addEventListener("keydown", (e) => { if (e.key === "Enter") openWeb(); });
 
+let svcFavOnly = false;
+$("#favFilter").addEventListener("click", () => {
+  svcFavOnly = !svcFavOnly;
+  $("#favFilter").classList.toggle("is-on", svcFavOnly);
+  renderServices();
+});
+$("#navRow").addEventListener("click", (e) => {
+  const b = e.target.closest(".nav-btn"); if (!b) return;
+  switch (b.dataset.nav) {
+    case "back": history.back(); break;
+    case "fwd": history.forward(); break;
+    case "home": switchView("browser"); break;
+    case "tabs": $(".scroll").scrollTop = 0; break;
+    case "more": switchView("settings"); break;
+  }
+});
+
+function isFavSvc(name) { return db.favServices.includes(name); }
+function toggleFavSvc(name) {
+  const i = db.favServices.indexOf(name);
+  if (i >= 0) db.favServices.splice(i, 1); else db.favServices.push(name);
+  save("favServices"); renderServices();
+}
+
+function renderServices() {
+  const grid = $("#serviceGrid"); grid.innerHTML = "";
+  const list = SERVICES.concat(db.customApps.map((a, ci) => ({
+    name: a.name, url: a.url, bg: a.bg || "#1e2b43", custom: true, ci,
+  })));
+  list.forEach((s) => {
+    if (svcFavOnly && !isFavSvc(s.name)) return;
+    const ic = el("div", { class: "svc-ic" });
+    ic.style.background = s.bg;
+    ic.innerHTML = s.icon ||
+      `<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="38" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">${(s.name[0] || "W").toUpperCase()}</text></svg>`;
+    const star = el("button", { class: "svc-star" + (isFavSvc(s.name) ? " is-fav" : ""), title: "รายการโปรด",
+      onclick: (e) => { e.stopPropagation(); toggleFavSvc(s.name); } }, isFavSvc(s.name) ? "★" : "☆");
+    const children = [ic, el("div", { class: "svc-name" }, s.name), star];
+    if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: "ลบ",
+      onclick: (e) => { e.stopPropagation(); db.customApps.splice(s.ci, 1); save("customApps"); renderServices(); } }));
+    grid.append(el("button", { class: "svc", onclick: () => openService(s.url) }, children));
+  });
+  const addIc = el("div", { class: "svc-ic", html: ICON.plus });
+  addIc.style.background = "var(--surface-2)";
+  addIc.style.color = "var(--muted)";
+  grid.append(el("button", { class: "svc", onclick: addServiceModal }, [addIc, el("div", { class: "svc-name" }, "เพิ่มลิงก์")]));
+}
+function addServiceModal() {
+  openModal("เพิ่มลิงก์บริการ", [
+    { key: "name", label: "ชื่อ", placeholder: "ชื่อบริการ" },
+    { key: "url", label: "ลิงก์", placeholder: "https://..." },
+  ], (v) => {
+    if (!/^https?:/i.test(v.url)) { alert("ลิงก์ไม่ถูกต้อง"); return false; }
+    db.customApps.push({ name: v.name || "เว็บ", url: v.url });
+    save("customApps"); renderServices();
+  });
+}
+
+/* ---------- Settings ---------- */
+function effectiveTheme() {
+  if (settings.autoTheme) { const h = new Date().getHours(); return (h >= 6 && h < 18) ? "light" : "dark"; }
+  return settings.theme;
+}
+function applyTheme() {
+  const t = effectiveTheme();
+  document.documentElement.dataset.theme = t;
+  segSet("segTheme", settings.autoTheme ? t : settings.theme);
+  const meta = $('meta[name="theme-color"]');
+  if (meta) meta.content = t === "light" ? "#eef2f8" : "#0a0f1c";
+}
+function applyUiSize() {
+  if (settings.uiSize === "std") document.documentElement.removeAttribute("data-ui");
+  else document.documentElement.setAttribute("data-ui", settings.uiSize);
+  segSet("segSize", settings.uiSize);
+}
+function segSet(id, val) {
+  const seg = $("#" + id); if (!seg) return;
+  $$("button", seg).forEach((b) => b.classList.toggle("is-on", b.dataset.val === val));
+}
+function setSwitch(id, on) {
+  const s = $("#" + id); if (!s) return;
+  s.classList.toggle("is-on", on);
+  s.setAttribute("aria-checked", on ? "true" : "false");
+}
+
+function initSettings() {
+  applyTheme();
+  applyUiSize();
+  setSwitch("swAutoTheme", settings.autoTheme);
+  setSwitch("swDesktop", settings.desktopWeb);
+  setSwitch("swDrive", settings.driving);
+
+  $("#segTheme").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-val]"); if (!b) return;
+    settings.autoTheme = false; setSwitch("swAutoTheme", false);
+    settings.theme = b.dataset.val; saveSettings(); applyTheme();
+  });
+  $("#segSize").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-val]"); if (!b) return;
+    settings.uiSize = b.dataset.val; saveSettings(); applyUiSize();
+  });
+  $("#swAutoTheme").addEventListener("click", () => {
+    settings.autoTheme = !settings.autoTheme; setSwitch("swAutoTheme", settings.autoTheme);
+    saveSettings(); applyTheme();
+  });
+  $("#swDesktop").addEventListener("click", () => {
+    settings.desktopWeb = !settings.desktopWeb; setSwitch("swDesktop", settings.desktopWeb); saveSettings();
+  });
+  $("#swDrive").addEventListener("click", () => setDriving(!state.driving));
+  $("#rowFs").addEventListener("click", () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  });
+  $("#proBanner").addEventListener("click", () => alert("Toon Auto Pro — เร็ว ๆ นี้ ✨"));
+}
+
+/* ---------- Driving mode ---------- */
+function setDriving(on) {
+  state.driving = on;
+  settings.driving = on; saveSettings();
+  document.body.classList.toggle("driving", on);
+  $("#driveBanner").hidden = !on;
+  setSwitch("swDrive", on);
+}
+
+/* ---------- Modal ---------- */
 const modal = $("#modal");
 let modalOk = null;
 function openModal(title, fields, onOk) {
@@ -185,8 +368,7 @@ function openModal(title, fields, onOk) {
       el("input", { type: "text", id: "mf_" + f.key, placeholder: f.placeholder || "", value: f.value || "" }),
     ]));
   });
-  modalOk = onOk;
-  modal.hidden = false;
+  modalOk = onOk; modal.hidden = false;
   setTimeout(() => $("#mf_" + fields[0].key)?.focus(), 50);
 }
 function closeModal() { modal.hidden = true; modalOk = null; }
@@ -200,19 +382,13 @@ $("#modalOk").addEventListener("click", () => {
 });
 
 /* ---------- Player (video) ---------- */
-
 const playerWrap = $("#playerWrap");
 const playerBox = $("#playerBox");
-
 function blockedByDriving() {
   if (state.driving) { alert("โหมดขับขี่เปิดอยู่ — วิดีโอถูกปิดเพื่อความปลอดภัย"); return true; }
   return false;
 }
-// --- YouTube IFrame Player API (reliable playback) ---
-let ytApiState = 0; // 0 = not loaded, 1 = loading, 2 = ready
-let ytPlayer = null;
-let pendingYtId = null;
-
+let ytApiState = 0, ytPlayer = null, pendingYtId = null;
 function loadYtApi() {
   if (ytApiState !== 0) return;
   ytApiState = 1;
@@ -224,7 +400,6 @@ window.onYouTubeIframeAPIReady = function () {
   ytApiState = 2;
   if (pendingYtId) { const id = pendingYtId; pendingYtId = null; createYtPlayer(id); }
 };
-
 function createYtPlayer(id) {
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   playerBox.innerHTML = '<div id="ytplayer"></div>';
@@ -237,21 +412,16 @@ function createYtPlayer(id) {
     },
   });
 }
-
 function showYtError(id, code) {
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   const embedBlocked = code === 101 || code === 150;
   playerBox.innerHTML = "";
   playerBox.append(el("div", { class: "yt-error" }, [
     el("div", { class: "yt-error-ic" }, "🎬"),
-    el("div", { class: "yt-error-msg" },
-      embedBlocked ? "วิดีโอนี้เจ้าของปิดการฝังในแอป" : "เล่นวิดีโอนี้ในแอปไม่ได้"),
-    el("button", { class: "btn-primary",
-      onclick: () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener") },
-      "เปิดใน YouTube ↗"),
+    el("div", { class: "yt-error-msg" }, embedBlocked ? "วิดีโอนี้เจ้าของปิดการฝังในแอป" : "เล่นวิดีโอนี้ในแอปไม่ได้"),
+    el("button", { class: "btn-primary", onclick: () => window.open(`https://www.youtube.com/watch?v=${id}`, "_blank", "noopener") }, "เปิดใน YouTube ↗"),
   ]));
 }
-
 function playYouTube(id, meta) {
   if (blockedByDriving()) return;
   playerBox.innerHTML = '<div id="ytplayer"></div>';
@@ -269,16 +439,13 @@ function playVideoUrl(url, meta) {
   playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
   pushRecent({ t: "video", src: "url", ref: url, name: meta?.name || "วิดีโอ", sub: meta?.sub || "" });
 }
-function playVideoItem(v) {
-  if (v.src === "yt") playYouTube(v.ref, v); else playVideoUrl(v.ref, v);
-}
+function playVideoItem(v) { if (v.src === "yt") playYouTube(v.ref, v); else playVideoUrl(v.ref, v); }
 $("#closePlayer").addEventListener("click", () => {
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   playerBox.innerHTML = ""; playerWrap.hidden = true;
 });
 
-/* ---------- Search input ---------- */
-
+/* ---------- Watch search ---------- */
 function handleWatchInput() {
   const val = $("#ytInput").value.trim();
   if (!val) return;
@@ -297,7 +464,6 @@ async function youtubeSearch(query) {
   sec.hidden = false;
   grid.innerHTML = '<div class="ep-empty">กำลังค้นหา…</div>';
   sec.scrollIntoView({ behavior: "smooth", block: "start" });
-
   for (const base of PIPED_INSTANCES) {
     try {
       const r = await fetch(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`, { signal: AbortSignal.timeout(6000) });
@@ -312,19 +478,16 @@ async function youtubeSearch(query) {
         renderVideoCard({ src: "yt", ref: id, name: it.title || "วิดีโอ", sub: it.uploaderName || "" }, grid, {});
       });
       return;
-    } catch (_) { /* try next instance */ }
+    } catch (_) { /* next */ }
   }
-  // Fallback: open YouTube search results in a new tab / Custom Tab
   grid.innerHTML = "";
   grid.append(el("div", { class: "ep-empty" }, "ค้นหาในแอปไม่ได้ตอนนี้ — เปิดผลใน YouTube แทน"));
   grid.append(el("button", { class: "btn-primary", onclick: () =>
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener") },
-    "เปิดใน YouTube ↗"));
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener") }, "เปิดใน YouTube ↗"));
 }
 $("#searchClear").addEventListener("click", () => { $("#searchSection").hidden = true; $("#searchResults").innerHTML = ""; });
 
 /* ---------- Audio ---------- */
-
 const nowPlaying = $("#nowPlaying");
 const npTitle = $("#npTitle");
 const npToggle = $("#npToggle");
@@ -345,7 +508,6 @@ function updateNpFav() {
   npFav.classList.toggle("is-fav", fav);
   npFav.textContent = fav ? "★" : "☆";
 }
-
 function playAudio(url, title, sub) {
   state.playingUrl = url;
   state.nowItem = { t: "station", url, name: title || url, sub: sub || "" };
@@ -391,34 +553,15 @@ function updateMediaSession(title) {
   } catch (_) {}
 }
 
-/* ---------- Driving mode / fullscreen ---------- */
-
-const driveBtn = $("#driveBtn"), driveBanner = $("#driveBanner");
-driveBtn.addEventListener("click", () => {
-  state.driving = !state.driving;
-  document.body.classList.toggle("driving", state.driving);
-  driveBtn.classList.toggle("is-on", state.driving);
-  driveBanner.hidden = !state.driving;
-  store.set("driving", state.driving);
-});
-$("#fsBtn").addEventListener("click", () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-  else document.exitFullscreen?.();
-});
-
 /* ---------- Card renderers ---------- */
-
 function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   const img = el("img", { alt: v.name, loading: "lazy", referrerpolicy: "no-referrer" });
   if (v.src === "yt") img.src = `https://i.ytimg.com/vi/${v.ref}/mqdefault.jpg`;
-  else { img.remove(); }
   img.addEventListener?.("error", () => img.remove());
-
   const fav = el("button", { class: "fav-btn", title: "รายการโปรด",
     onclick: (e) => { e.stopPropagation(); toggleFavVideo(v); } }, isFavVideo(v) ? "★" : "☆");
-
   const children = [
-    el("div", { class: "v-thumb" }, [ v.src === "yt" ? img : null, el("div", { class: "v-play", html: ICON.play }) ]),
+    el("div", { class: "v-thumb" }, [v.src === "yt" ? img : null, el("div", { class: "v-play", html: ICON.play })]),
     fav,
     el("div", { class: "v-body" }, [
       el("div", { class: "v-name" }, v.name),
@@ -427,10 +570,8 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   ];
   if (removable) children.push(el("button", { class: "del-btn", title: "ลบ", html: ICON.trash,
     onclick: (e) => { e.stopPropagation(); onRemove(); } }));
-
   grid.append(el("button", { class: "v-card", onclick: () => playVideoItem(v) }, children));
 }
-
 function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
   const fav = el("button", { class: "fav-btn", title: "รายการโปรด",
     onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } }, isFavStation(s) ? "★" : "☆");
@@ -440,7 +581,7 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
       el("span", { class: "eq" }, [el("i"), el("i"), el("i"), el("i")]),
       el("span", { class: "s-now-lbl" }, "กำลังเล่น"),
     ]),
-    el("div", {}, [ el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "") ]),
+    el("div", {}, [el("div", { class: "s-name" }, s.name), el("div", { class: "s-sub" }, s.sub || "")]),
     fav,
   ];
   if (removable) children.push(el("button", { class: "del-btn", html: ICON.trash, onclick: (e) => { e.stopPropagation(); onRemove(); } }));
@@ -448,7 +589,6 @@ function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
   card.style.setProperty("--sc", s.grad || gradFor(idx));
   grid.append(card);
 }
-
 function addTile(label, grid, onClick) {
   grid.append(el("button", { class: "add-tile", onclick: onClick }, [
     el("div", { class: "plus", html: ICON.plus }), el("div", {}, label),
@@ -456,7 +596,6 @@ function addTile(label, grid, onClick) {
 }
 
 /* ---------- Render: Watch ---------- */
-
 function renderRecent() {
   const sec = $("#recentSection"), grid = $("#recentGrid");
   const vids = db.recent.filter((x) => x.t === "video");
@@ -464,13 +603,10 @@ function renderRecent() {
   sec.hidden = false; grid.innerHTML = "";
   vids.forEach((v) => renderVideoCard(v, grid, {}));
 }
-
 function renderWatch() {
-  // favorites
   const fs = $("#favVideoSection"), fg = $("#favVideoGrid");
   if (db.favVideos.length) { fs.hidden = false; fg.innerHTML = ""; db.favVideos.forEach((v) => renderVideoCard(v, fg, {})); }
   else fs.hidden = true;
-  // library = defaults + custom + add
   const grid = $("#quickWatch"); grid.innerHTML = "";
   QUICK_WATCH.forEach((v) => renderVideoCard(v, grid, {}));
   db.customVideos.forEach((v, i) => renderVideoCard(v, grid, {
@@ -489,15 +625,13 @@ function renderWatch() {
 }
 
 /* ---------- Render: Listen ---------- */
-
 let thaiLoaded = false;
 async function loadThaiStations() {
   thaiLoaded = true;
   const grid = $("#thaiGrid");
   grid.innerHTML = '<div class="ep-empty">กำลังโหลดสถานีไทย…</div>';
   try {
-    const r = await fetch(`${RADIO_API}?countrycode=TH&limit=30&hidebroken=true&order=clickcount&reverse=true`,
-      { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`${RADIO_API}?countrycode=TH&limit=30&hidebroken=true&order=clickcount&reverse=true`, { signal: AbortSignal.timeout(8000) });
     const data = await r.json();
     const list = data.filter((s) => s.url_resolved).slice(0, 18);
     grid.innerHTML = "";
@@ -509,15 +643,11 @@ async function loadThaiStations() {
     grid.append(el("div", { class: "ep-empty" }, "โหลดสถานีไทยไม่ได้ (ออฟไลน์?) — เพิ่มเองได้ที่ 'สถานีของฉัน'"));
   }
 }
-
 function renderListen() {
-  // favorites
   const fs = $("#favStationSection"), fg = $("#favStationGrid");
   if (db.favStations.length) { fs.hidden = false; fg.innerHTML = ""; db.favStations.forEach((s, i) => renderStationCard(s, fg, i, {})); }
   else fs.hidden = true;
-  // intl
   const ig = $("#intlGrid"); ig.innerHTML = ""; INTL_STATIONS.forEach((s, i) => renderStationCard(s, ig, i, {}));
-  // my stations
   const mg = $("#myStationGrid"); mg.innerHTML = "";
   db.customStations.forEach((s, i) => renderStationCard(s, mg, i, {
     removable: true, onRemove: () => { db.customStations.splice(i, 1); save("customStations"); renderListen(); },
@@ -538,7 +668,6 @@ function addStationModal() {
 $("#addStationBtn").addEventListener("click", addStationModal);
 
 /* ---------- Podcasts ---------- */
-
 function renderPodFeeds() {
   const row = $("#podFeeds"); row.innerHTML = "";
   db.podFeeds.forEach((f, i) => {
@@ -596,45 +725,18 @@ function showEpisodes(eps) {
   });
 }
 
-/* ---------- Render: Apps ---------- */
-
-function renderApps() {
-  const grid = $("#appGrid"); grid.innerHTML = "";
-  const all = APPS.concat(db.customApps);
-  all.forEach((a, i) => {
-    const custom = i >= APPS.length;
-    const badge = el("div", { class: "a-badge" }, a.icon || a.name[0]);
-    badge.style.background = a.grad || gradFor(i);
-    const children = [badge, el("div", { class: "a-name" }, a.name), el("div", { class: "a-open" }, "เปิดเว็บ ↗")];
-    if (custom) {
-      const ci = i - APPS.length;
-      children.push(el("button", { class: "del-btn", html: ICON.trash, onclick: (e) => {
-        e.stopPropagation(); db.customApps.splice(ci, 1); save("customApps"); renderApps();
-      } }));
-    }
-    grid.append(el("button", { class: "a-tile", onclick: () => window.open(a.url, "_blank", "noopener") }, children));
-  });
-  addTile("เพิ่มลิงก์", grid, () => openModal("เพิ่มลิงก์แอป/เว็บ", [
-    { key: "name", label: "ชื่อ", placeholder: "ชื่อ" },
-    { key: "url", label: "ลิงก์", placeholder: "https://..." },
-  ], (v) => {
-    if (!/^https?:/i.test(v.url)) { alert("ลิงก์ไม่ถูกต้อง"); return false; }
-    db.customApps.push({ name: v.name || "เว็บ", url: v.url, icon: (v.name || "W")[0].toUpperCase() });
-    save("customApps"); renderApps();
-  }));
-}
-
 /* ---------- Init ---------- */
-
 function init() {
+  injectIcons();
   tickClock();
   setInterval(tickClock, 15000);
   npToggle.innerHTML = ICON.pause;
   $("#npStop").innerHTML = ICON.stop;
-  if (store.get("driving", false)) driveBtn.click();
+  initSettings();
+  setDriving(settings.driving);
+  renderServices();
   renderWatch();
   renderListen();
-  renderApps();
   updateNpFav();
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));

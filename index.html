@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#070a10" />
+  <meta name="theme-color" content="#0a0f1c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -18,125 +18,216 @@
 </head>
 <body>
   <div class="app">
-    <!-- ===== Side nav rail ===== -->
-    <aside class="rail">
-      <div class="rail-logo" title="Toon Auto">
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-      </div>
-      <nav class="rail-nav" id="tabs">
-        <button class="rail-btn is-active" data-view="watch">
-          <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="14" rx="3.2"/><path d="M10.4 9.1l4.3 2.9-4.3 2.9z" fill="currentColor" stroke="none"/></svg></span>
-          <span class="rl">ดู</span>
-        </button>
-        <button class="rail-btn" data-view="listen">
-          <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.5l10-2v10"/><circle cx="6.3" cy="17.5" r="2.7" fill="currentColor" stroke="none"/><circle cx="16.3" cy="15.5" r="2.7" fill="currentColor" stroke="none"/></svg></span>
-          <span class="rl">ฟัง</span>
-        </button>
-        <button class="rail-btn" data-view="apps">
-          <span class="ri"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg></span>
-          <span class="rl">แอป</span>
-        </button>
-      </nav>
-      <div class="rail-foot">
-        <button id="driveBtn" class="rail-btn drive" title="โหมดขับขี่">
-          <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12l1.7-4.4A3 3 0 0 1 8 5.6h8a3 3 0 0 1 2.8 2L20.5 12v4.6a1 1 0 0 1-1 1H18a1 1 0 0 1-1-1V16H7v.6a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.5 12h17"/><circle cx="7.6" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.4" cy="14" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-          <span class="rl">ขับขี่</span>
-        </button>
-        <button id="fsBtn" class="rail-btn" title="เต็มจอ">
-          <span class="ri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5.5a1.5 1.5 0 0 1 1.5-1.5H9M20 9V5.5A1.5 1.5 0 0 0 18.5 4H15M4 15v3.5A1.5 1.5 0 0 0 5.5 20H9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15"/></svg></span>
-          <span class="rl">เต็มจอ</span>
-        </button>
-      </div>
-    </aside>
 
-    <!-- ===== Main ===== -->
-    <main class="main">
-      <header class="main-head">
-        <div class="head-text">
-          <h1 id="viewTitle">ดู</h1>
-          <p id="viewSub">ค้นหา วางลิงก์ หรือเลือกจากคลัง</p>
+    <!-- ===== Top bar ===== -->
+    <header class="topbar">
+      <div class="tb-brand">
+        <div class="tb-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
         </div>
-        <div class="head-right"><div class="clock" id="clock">--:--</div></div>
-      </header>
-
-      <div id="driveBanner" class="drive-banner" hidden>
-        <span>⚠️ โหมดขับขี่เปิดอยู่ — วิดีโอถูกซ่อนเพื่อความปลอดภัย เล่นเฉพาะเสียง</span>
+        <div class="tb-titles">
+          <div class="tb-eyebrow">TOON AUTO</div>
+          <h1 id="viewTitle">เบราว์เซอร์</h1>
+        </div>
       </div>
+      <div class="clock" id="clock">--:--</div>
+    </header>
 
-      <div class="scroll">
-        <!-- WATCH -->
-        <section class="view is-active" data-view="watch">
-          <div class="url-bar">
-            <span class="url-ic">🔎</span>
-            <input id="ytInput" type="text" inputmode="search" placeholder="ค้นหา YouTube หรือวางลิงก์วิดีโอ" />
-            <button id="ytPlay" class="btn-primary">ค้นหา</button>
-          </div>
+    <div id="driveBanner" class="drive-banner" hidden>
+      <span>โหมดขับขี่เปิดอยู่ — วิดีโอถูกซ่อนเพื่อความปลอดภัย เล่นเฉพาะเสียง</span>
+    </div>
 
-          <div id="playerWrap" class="player-wrap" hidden>
-            <div id="playerBox" class="player-box"></div>
-            <button id="closePlayer" class="close-player" title="ปิด">✕</button>
-          </div>
+    <!-- ===== Scroll area ===== -->
+    <main class="scroll">
 
-          <section id="searchSection" hidden>
-            <h2 class="section-title"><span id="searchTitle">ผลการค้นหา</span>
-              <button class="link-btn" id="searchClear">ล้าง</button></h2>
-            <div id="searchResults" class="card-grid"></div>
-          </section>
+      <!-- ===== BROWSER ===== -->
+      <section class="view is-active" data-view="browser">
+        <div class="url-bar">
+          <span class="url-ic" id="urlIcon"></span>
+          <input id="webInput" type="text" inputmode="search" placeholder="ค้นหาเว็บ Google หรือป้อน URL" />
+          <button id="webReload" class="url-reload" title="ไปต่อ"></button>
+        </div>
 
-          <section id="recentSection" hidden>
-            <h2 class="section-title">เล่นล่าสุด <button class="link-btn" id="recentClear">ล้าง</button></h2>
-            <div id="recentGrid" class="card-grid"></div>
-          </section>
+        <div class="nav-row" id="navRow">
+          <button class="nav-btn" data-nav="back" title="ย้อนกลับ"></button>
+          <button class="nav-btn" data-nav="fwd" title="ถัดไป"></button>
+          <button class="nav-btn" data-nav="home" title="หน้าหลัก"></button>
+          <button class="nav-btn" data-nav="tabs" title="แท็บ"></button>
+          <button class="nav-btn" data-nav="more" title="เพิ่มเติม"></button>
+        </div>
 
-          <section id="favVideoSection" hidden>
-            <h2 class="section-title">วิดีโอโปรด ⭐</h2>
-            <div id="favVideoGrid" class="card-grid"></div>
-          </section>
+        <div class="sec-head">
+          <span>เปิดบริการโปรด</span>
+          <button class="sec-link" id="favFilter"><span class="sl-star">★</span> รายการโปรด</button>
+        </div>
+        <div id="serviceGrid" class="service-grid"></div>
+      </section>
 
-          <h2 class="section-title">คลังวิดีโอ</h2>
-          <div id="quickWatch" class="card-grid"></div>
+      <!-- ===== WATCH ===== -->
+      <section class="view" data-view="watch">
+        <div class="url-bar">
+          <span class="url-ic"></span>
+          <input id="ytInput" type="text" inputmode="search" placeholder="ค้นหา YouTube หรือวางลิงก์วิดีโอ" />
+          <button id="ytPlay" class="btn-primary">ค้นหา</button>
+        </div>
+
+        <div id="playerWrap" class="player-wrap" hidden>
+          <div id="playerBox" class="player-box"></div>
+          <button id="closePlayer" class="close-player" title="ปิด"></button>
+        </div>
+
+        <section id="searchSection" hidden>
+          <h2 class="section-title"><span id="searchTitle">ผลการค้นหา</span>
+            <button class="link-btn" id="searchClear">ล้าง</button></h2>
+          <div id="searchResults" class="card-grid"></div>
         </section>
 
-        <!-- LISTEN -->
-        <section class="view" data-view="listen">
-          <div class="url-bar">
-            <span class="url-ic">📻</span>
-            <input id="audioInput" type="text" inputmode="url" placeholder="วางลิงก์สตรีมเสียง / วิทยุออนไลน์" />
-            <button id="audioPlay" class="btn-primary">เล่น</button>
-          </div>
-
-          <section id="favStationSection" hidden>
-            <h2 class="section-title">สถานีโปรด ⭐</h2>
-            <div id="favStationGrid" class="station-grid"></div>
-          </section>
-
-          <h2 class="section-title">วิทยุไทย</h2>
-          <div id="thaiGrid" class="station-grid"></div>
-
-          <h2 class="section-title">วิทยุต่างประเทศ</h2>
-          <div id="intlGrid" class="station-grid"></div>
-
-          <h2 class="section-title">สถานีของฉัน
-            <button class="link-btn" id="addStationBtn">+ เพิ่มสถานี</button></h2>
-          <div id="myStationGrid" class="station-grid"></div>
-
-          <h2 class="section-title">พอดแคสต์</h2>
-          <div class="url-bar url-bar--sm">
-            <span class="url-ic">🎙️</span>
-            <input id="podInput" type="text" inputmode="url" placeholder="วางลิงก์ RSS พอดแคสต์" />
-            <button id="podAdd" class="btn-primary">เพิ่ม</button>
-          </div>
-          <div id="podFeeds" class="chip-row"></div>
-          <div id="podEpisodes" class="ep-list"></div>
+        <section id="recentSection" hidden>
+          <h2 class="section-title">เล่นล่าสุด <button class="link-btn" id="recentClear">ล้าง</button></h2>
+          <div id="recentGrid" class="card-grid"></div>
         </section>
 
-        <!-- APPS -->
-        <section class="view" data-view="apps">
-          <p class="hint">บริการที่มี DRM (Netflix ฯลฯ) ฝังในแอปไม่ได้ — แตะเพื่อเปิดเว็บจริง</p>
-          <div id="appGrid" class="app-grid"></div>
+        <section id="favVideoSection" hidden>
+          <h2 class="section-title">วิดีโอโปรด</h2>
+          <div id="favVideoGrid" class="card-grid"></div>
         </section>
-      </div>
+
+        <h2 class="section-title">คลังวิดีโอ</h2>
+        <div id="quickWatch" class="card-grid"></div>
+      </section>
+
+      <!-- ===== LISTEN ===== -->
+      <section class="view" data-view="listen">
+        <div class="url-bar">
+          <span class="url-ic"></span>
+          <input id="audioInput" type="text" inputmode="url" placeholder="วางลิงก์สตรีมเสียง / วิทยุออนไลน์" />
+          <button id="audioPlay" class="btn-primary">เล่น</button>
+        </div>
+
+        <section id="favStationSection" hidden>
+          <h2 class="section-title">สถานีโปรด</h2>
+          <div id="favStationGrid" class="station-grid"></div>
+        </section>
+
+        <h2 class="section-title">วิทยุไทย</h2>
+        <div id="thaiGrid" class="station-grid"></div>
+
+        <h2 class="section-title">วิทยุต่างประเทศ</h2>
+        <div id="intlGrid" class="station-grid"></div>
+
+        <h2 class="section-title">สถานีของฉัน
+          <button class="link-btn" id="addStationBtn">+ เพิ่มสถานี</button></h2>
+        <div id="myStationGrid" class="station-grid"></div>
+
+        <h2 class="section-title">พอดแคสต์</h2>
+        <div class="url-bar url-bar--sm">
+          <span class="url-ic"></span>
+          <input id="podInput" type="text" inputmode="url" placeholder="วางลิงก์ RSS พอดแคสต์" />
+          <button id="podAdd" class="btn-primary">เพิ่ม</button>
+        </div>
+        <div id="podFeeds" class="chip-row"></div>
+        <div id="podEpisodes" class="ep-list"></div>
+      </section>
+
+      <!-- ===== SETTINGS ===== -->
+      <section class="view" data-view="settings">
+        <button class="pro-banner" id="proBanner">
+          <div class="pb-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.3 5.3 5.7.5-4.3 3.8 1.3 5.6L12 20.8 7 17.7l1.3-5.6L4 8.3l5.7-.5z"/></svg>
+          </div>
+          <div class="pb-text">
+            <div class="pb-title">Toon Auto Pro</div>
+            <div class="pb-sub">ดูแพ็กเกจและสิทธิ์ทั้งหมด</div>
+          </div>
+          <div class="pb-arrow">›</div>
+        </button>
+
+        <div class="set-group">
+          <span class="sg-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="13" cy="17" r="2" fill="currentColor" stroke="none"/></svg>
+          </span>
+          การตั้งค่าทั่วไป
+        </div>
+
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-ic" data-ic="globe"></div>
+            <div class="sr-label">ภาษา</div>
+            <div class="sr-pill"><span class="srp-ic" data-ic="globe"></span> ไทย</div>
+          </div>
+          <div class="set-row">
+            <div class="sr-ic" data-ic="contrast"></div>
+            <div class="sr-main">
+              <div class="sr-label">เปลี่ยนธีมอัตโนมัติ</div>
+              <div class="sr-note">สว่าง 06:00–18:00 · มืด 18:00–06:00</div>
+            </div>
+            <button class="switch" id="swAutoTheme" role="switch" aria-checked="false"><span class="knob"></span></button>
+          </div>
+          <div class="set-row set-row--stack">
+            <div class="sr-ic" data-ic="theme"></div>
+            <div class="sr-label">ลักษณะหน้าจอ</div>
+            <div class="segment" id="segTheme" data-key="theme">
+              <button data-val="light">สว่าง</button>
+              <button data-val="dark" class="is-on">มืด</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="set-card">
+          <div class="set-row set-row--stack">
+            <div class="sr-ic" data-ic="text"></div>
+            <div class="sr-main">
+              <div class="sr-label">ขนาด UI บนจอรถ</div>
+              <div class="sr-note">ขยายข้อความ ไอคอน และพื้นที่แตะบนจอรถ</div>
+            </div>
+            <div class="segment" id="segSize" data-key="size">
+              <button data-val="std" class="is-on">มาตรฐาน</button>
+              <button data-val="lg">ใหญ่</button>
+              <button data-val="xl">ใหญ่พิเศษ</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="sr-ic" data-ic="desktop"></div>
+            <div class="sr-label">เปิดเว็บแบบเดสก์ท็อป</div>
+            <button class="switch is-on" id="swDesktop" role="switch" aria-checked="true"><span class="knob"></span></button>
+          </div>
+        </div>
+
+        <div class="set-group"><span class="sg-ic" data-ic="car"></span> โหมดในรถ</div>
+        <div class="set-card">
+          <div class="set-row">
+            <div class="sr-ic" data-ic="car"></div>
+            <div class="sr-main">
+              <div class="sr-label">โหมดขับขี่</div>
+              <div class="sr-note">ซ่อนวิดีโอ เล่นเฉพาะเสียงเพื่อความปลอดภัย</div>
+            </div>
+            <button class="switch" id="swDrive" role="switch" aria-checked="false"><span class="knob"></span></button>
+          </div>
+          <div class="set-row" id="rowFs">
+            <div class="sr-ic" data-ic="expand"></div>
+            <div class="sr-label">เต็มจอ</div>
+            <div class="sr-chev">›</div>
+          </div>
+        </div>
+      </section>
+
     </main>
+
+    <!-- ===== Bottom tab bar ===== -->
+    <nav class="tabbar" id="tabs">
+      <button class="tab-btn is-active" data-view="browser">
+        <span class="ti" data-ic="globe"></span><span class="tl">เบราว์เซอร์</span>
+      </button>
+      <button class="tab-btn" data-view="watch">
+        <span class="ti" data-ic="car"></span><span class="tl">ดูในรถ</span>
+      </button>
+      <button class="tab-btn" data-view="listen">
+        <span class="ti" data-ic="music"></span><span class="tl">ฟัง</span>
+      </button>
+      <button class="tab-btn" data-view="settings">
+        <span class="ti" data-ic="sliders"></span><span class="tl">ตั้งค่า</span>
+      </button>
+    </nav>
 
     <!-- ===== Now playing ===== -->
     <footer id="nowPlaying" class="now-playing" hidden>
@@ -147,8 +238,8 @@
       </div>
       <div class="np-controls">
         <button id="npFav" class="np-btn" title="รายการโปรด">☆</button>
-        <button id="npToggle" class="np-btn np-btn--main" title="เล่น/หยุด">⏸</button>
-        <button id="npStop" class="np-btn" title="หยุด">⏹</button>
+        <button id="npToggle" class="np-btn np-btn--main" title="เล่น/หยุด"></button>
+        <button id="npStop" class="np-btn" title="หยุด"></button>
       </div>
       <audio id="audioEl" preload="none"></audio>
     </footer>
