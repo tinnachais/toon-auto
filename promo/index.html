@@ -118,15 +118,12 @@
     .chip{display:inline-block;padding:4px 12px;border:2px solid var(--b-medium);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-2)}
     .steps--wide{margin-top:32px}
 
-    /* store buttons (text-only; swap in the official badges once the app is live) */
-    .btn-store{flex-direction:column;align-items:flex-start;gap:2px;padding:10px 24px 12px;min-width:220px;text-transform:none;letter-spacing:0}
-    .btn-store .bs-k{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
-    .btn-store .bs-v{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-synthesis-weight:none;font-size:22px;line-height:1.15;letter-spacing:-.01em}
-    .btn-store .bs-soon{font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border:2px solid currentColor;line-height:1.4}
-    .btn-store:not(.is-soon) .bs-soon{display:none}
-    .btn-store.is-soon{cursor:default}
-    .btn-primary.is-soon:hover,.btn-primary.is-soon:active{background:var(--text);border-color:var(--b-strong);color:var(--bg)}
-    .btn-secondary.is-soon:hover,.btn-secondary.is-soon:active{background:transparent;color:var(--text)}
+    /* official store badges (Google / Apple artwork, embedded unmodified) */
+    .store-badge{display:inline-flex;align-items:center;height:54px}
+    .store-badge img{display:block;height:54px;width:auto}
+    .store-badge--play img{height:80px;margin:-13px}          /* Google's PNG has built-in padding */
+    .store-badge.is-soon{cursor:default}
+    .store-badge:not(.is-soon):hover{opacity:.85}
     .web-link{color:var(--text);border-bottom:2px solid var(--red);padding-bottom:1px}
     .web-link:hover{color:var(--red)}
     @media (max-width:860px){.dl{grid-template-columns:1fr}}
@@ -162,14 +159,8 @@
           <h1 class="display">ดูทีวี ฟังวิทยุ<br><span class="red">บนจอรถ</span></h1>
           <p class="lede">GooDoo คือเบราว์เซอร์และศูนย์รวมความบันเทิงสำหรับจอรถ — เปิดบริการสตรีมมิ่งที่ใช้อยู่ ดูทีวีออนไลน์ผ่านเพลย์ลิสต์ IPTV และฟังวิทยุไทย ในแอปเดียว ตัวใหญ่ แตะง่าย อ่านชัดบนจอรถ</p>
           <div class="cta">
-            <a class="btn btn-primary btn-store" data-store="play">
-              <span class="bs-k">ดาวน์โหลดบน · Android</span>
-              <span class="bs-v">Google Play<span class="bs-soon">เร็ว ๆ นี้</span></span>
-            </a>
-            <a class="btn btn-secondary btn-store" data-store="appstore">
-              <span class="bs-k">ดาวน์โหลดบน · iPhone</span>
-              <span class="bs-v">App Store<span class="bs-soon">เร็ว ๆ นี้</span></span>
-            </a>
+            <a class="store-badge store-badge--play" data-store="play" aria-label="Google Play"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/th_badge_web_generic.png" alt="ดาวน์โหลดได้ที่ Google Play" /></a>
+            <a class="store-badge store-badge--apple" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
           </div>
           <p class="caption meta">ใช้ฟรี · ANDROID AUTO &amp; CARPLAY · <a class="web-link" href="../app">หรือใช้บนเว็บเลย →</a></p>
         </div>
@@ -248,19 +239,13 @@
             <p class="overline">Android · Android Auto</p>
             <h3 class="subhead">Google Play</h3>
             <p class="desc">ติดตั้งบนมือถือ Android แล้วเปิดใช้บนจอรถผ่าน Android Auto</p>
-            <a class="btn btn-primary btn-store" data-store="play">
-              <span class="bs-k">ดาวน์โหลดบน</span>
-              <span class="bs-v">Google Play<span class="bs-soon">เร็ว ๆ นี้</span></span>
-            </a>
+            <a class="store-badge store-badge--play" data-store="play" aria-label="Google Play"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/th_badge_web_generic.png" alt="ดาวน์โหลดได้ที่ Google Play" /></a>
           </div>
           <div class="panel elevated">
             <p class="overline">iPhone · CarPlay</p>
             <h3 class="subhead">App Store</h3>
             <p class="desc">ติดตั้งบน iPhone แล้วฟังวิทยุบนจอรถผ่าน CarPlay</p>
-            <a class="btn btn-primary btn-store" data-store="appstore">
-              <span class="bs-k">ดาวน์โหลดบน</span>
-              <span class="bs-v">App Store<span class="bs-soon">เร็ว ๆ นี้</span></span>
-            </a>
+            <a class="store-badge store-badge--apple" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
           </div>
         </div>
         <ol class="steps steps--wide">
