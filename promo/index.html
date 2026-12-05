@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GooDoo — เว็บ ความบันเทิง ครบ บนจอรถ</title>
+  <meta name="description" content="GooDoo คือเบราว์เซอร์และศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto — ดูวิดีโอ ฟังวิทยุ พอดแคสต์ และ IPTV ใช้งานฟรีทั้งหมด" />
+  <meta name="theme-color" content="#0a0f1c" />
+  <meta property="og:title" content="GooDoo — ความบันเทิงครบ บนจอรถ" />
+  <meta property="og:description" content="เบราว์เซอร์ + สตรีมมิ่ง + IPTV + วิทยุ สำหรับจอรถ ใช้ฟรี" />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#0a0f1c; --bg-2:#0d1526; --surface:#121b30; --surface-2:#1a2640;
+      --text:#eaf0fb; --muted:#93a3c4; --border:#223150;
+      --accent:#4f8cff; --accent-2:#6aa2ff; --accent-soft:rgba(79,140,255,.14);
+      --r:16px; --r-lg:22px; --maxw:1080px;
+      --font:"Noto Sans Thai","Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{
+      font-family:var(--font); color:var(--text); background:var(--bg);
+      line-height:1.55; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+    }
+    a{color:inherit;text-decoration:none}
+    img,iframe{display:block}
+    .wrap{width:100%;max-width:var(--maxw);margin:0 auto;padding:0 20px}
+
+    /* ---- Nav ---- */
+    .nav{position:sticky;top:0;z-index:50;background:rgba(10,15,28,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+    .nav-in{display:flex;align-items:center;gap:14px;height:62px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+    .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+      background:linear-gradient(135deg,#2f6bff,#1b47b8);box-shadow:0 6px 18px rgba(47,107,255,.4);color:#fff}
+    .logo svg{width:18px;height:18px}
+    .nav-links{margin-left:auto;display:flex;align-items:center;gap:8px}
+    .nav-links a{padding:9px 14px;border-radius:12px;font-weight:600;color:var(--muted);font-size:15px}
+    .nav-links a:hover{color:var(--text);background:var(--surface)}
+    .nav-cta{background:var(--accent)!important;color:#fff!important}
+    .nav-cta:hover{background:var(--accent-2)!important}
+
+    /* ---- Hero ---- */
+    .hero{position:relative;padding:70px 0 40px;overflow:hidden}
+    .hero::before{content:"";position:absolute;inset:-20% 0 auto;height:620px;z-index:-1;
+      background:radial-gradient(60% 55% at 50% 0,rgba(79,140,255,.22),transparent 70%)}
+    .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+      background:var(--accent-soft);border:1px solid var(--border);color:var(--accent-2);font-weight:700;font-size:13.5px;margin-bottom:20px}
+    h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;font-weight:800;letter-spacing:-1px}
+    h1 .g{background:linear-gradient(120deg,#6aa2ff,#9ec1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{color:var(--muted);font-size:clamp(16px,2vw,19px);margin:20px 0 30px;max-width:520px}
+    .cta-row{display:flex;flex-wrap:wrap;gap:14px}
+    .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 24px;border-radius:14px;font-weight:700;font-size:16px;border:1px solid transparent;cursor:pointer;transition:.15s}
+    .btn svg{width:20px;height:20px}
+    .btn-primary{background:var(--accent);color:#fff;box-shadow:0 12px 30px rgba(47,107,255,.35)}
+    .btn-primary:hover{background:var(--accent-2);transform:translateY(-1px)}
+    .btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
+    .btn-ghost:hover{background:var(--surface-2)}
+    .hero-note{margin-top:16px;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
+    .dot{width:7px;height:7px;border-radius:50%;background:#37d67a;box-shadow:0 0 10px #37d67a}
+
+    /* ---- Phone mockup ---- */
+    .phone-wrap{display:flex;justify-content:center;perspective:1400px}
+    .phone{width:300px;height:620px;border-radius:44px;padding:12px;position:relative;
+      background:linear-gradient(160deg,#1c2740,#0c1220);border:1px solid #2b3a5c;
+      box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);transform:rotateY(-10deg) rotateX(3deg)}
+    .phone::after{content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);width:120px;height:26px;border-radius:0 0 16px 16px;background:#0c1220;z-index:3}
+    .screen{width:100%;height:100%;border-radius:33px;overflow:hidden;background:#0a0f1c;position:relative}
+    .screen iframe{width:375px;height:812px;border:0;transform:scale(.736);transform-origin:top left}
+
+    /* ---- Sections ---- */
+    section{padding:64px 0}
+    .sec-title{font-size:clamp(26px,3.6vw,38px);font-weight:800;letter-spacing:-.6px;text-align:center}
+    .sec-sub{color:var(--muted);text-align:center;margin:14px auto 0;max-width:560px;font-size:16.5px}
+
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:26px 24px;transition:.18s}
+    .card:hover{border-color:#30456f;transform:translateY(-3px);background:var(--surface-2)}
+    .f-ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;margin-bottom:18px;
+      background:var(--accent-soft);color:var(--accent-2)}
+    .f-ic svg{width:26px;height:26px}
+    .card h3{font-size:19px;font-weight:800;margin-bottom:8px}
+    .card p{color:var(--muted);font-size:15px}
+
+    /* ---- Download ---- */
+    .download{background:linear-gradient(180deg,transparent,rgba(79,140,255,.06))}
+    .dl-box{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:40px;margin-top:40px}
+    .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+    .dl-plat{display:flex;gap:16px;align-items:flex-start}
+    .plat-ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;flex-shrink:0;background:var(--surface-2);color:var(--text)}
+    .plat-ic svg{width:26px;height:26px}
+    .dl-plat h3{font-size:20px;font-weight:800}
+    .dl-plat .sub{color:var(--muted);font-size:14.5px;margin:3px 0 14px}
+    .soon{display:inline-block;padding:4px 11px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12.5px;font-weight:700;border:1px solid var(--border)}
+    .steps{margin:16px 0 0;padding:0;list-style:none;counter-reset:s}
+    .steps li{position:relative;padding:8px 0 8px 36px;color:var(--muted);font-size:14.5px;counter-increment:s}
+    .steps li::before{content:counter(s);position:absolute;left:0;top:7px;width:24px;height:24px;border-radius:50%;
+      background:var(--accent-soft);color:var(--accent-2);font-weight:800;font-size:13px;display:grid;place-items:center}
+    .steps li b{color:var(--text)}
+    .divider{width:1px;background:var(--border)}
+
+    footer{border-top:1px solid var(--border);padding:34px 0;color:var(--muted);font-size:14px}
+    .foot-in{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+
+    @media (max-width:860px){
+      .hero-grid{grid-template-columns:1fr;gap:34px}
+      .lead{max-width:none}
+      .features{grid-template-columns:1fr 1fr}
+      .dl-grid{grid-template-columns:1fr;gap:28px}
+      .divider{display:none}
+      .phone{transform:none}
+    }
+    @media (max-width:560px){
+      .features{grid-template-columns:1fr}
+      .nav-links a:not(.nav-cta){display:none}
+      .dl-box{padding:26px 20px}
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="wrap nav-in">
+      <div class="brand">
+        <span class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        GooDoo
+      </div>
+      <div class="nav-links">
+        <a href="#features">ฟีเจอร์</a>
+        <a href="#download">ดาวน์โหลด</a>
+        <a class="nav-cta" href="../" target="_blank" rel="noopener">เปิดแอป</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">🚗 สำหรับจอรถ Android Auto · ใช้ฟรี</span>
+        <h1>ความบันเทิงครบ<br><span class="g">บนจอรถของคุณ</span></h1>
+        <p class="lead">GooDoo คือเบราว์เซอร์และศูนย์รวมสื่อสำหรับจอรถ — เปิดเว็บโปรด ดูวิดีโอ ฟังวิทยุไทย พอดแคสต์ และ IPTV/M3U ได้ในที่เดียว ออกแบบมาให้แตะง่าย อ่านชัดบนจอรถ</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="../download/goodoo.apk" download>
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10m0 0l4-4m-4 4L8 9M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            ดาวน์โหลด Android
+          </a>
+          <a class="btn btn-ghost" href="../" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg>
+            ลองบนเว็บเลย
+          </a>
+        </div>
+        <div class="hero-note"><span class="dot"></span> ไฟล์ .apk ~14MB · ติดตั้งเองได้ ไม่ต้องผ่าน Store</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="phone">
+          <div class="screen">
+            <iframe src="../index.html" title="ตัวอย่างแอป GooDoo" loading="lazy" scrolling="no"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 class="sec-title">ทุกอย่างที่อยากได้ในรถ</h2>
+      <p class="sec-sub">รวมเบราว์เซอร์ สตรีมมิ่ง ทีวีออนไลน์ และเสียง ไว้ในแอปเดียว</p>
+      <div class="features">
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 010 18M12 3a15 15 0 000 18"/></svg></div>
+          <h3>เบราว์เซอร์บนจอรถ</h3>
+          <p>เปิดเว็บไหนก็ได้ แตะ เลื่อน พิมพ์ค้นหา พร้อมปุ่มลัดไปบริการยอดนิยม</p>
+        </div>
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          <h3>วิดีโอ &amp; สตรีมมิ่ง</h3>
+          <p>ลัดไป YouTube, Netflix, Spotify, TikTok และอื่น ๆ เปิดหน้าเว็บทางการของแต่ละเจ้า</p>
+        </div>
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18"/></svg></div>
+          <h3>IPTV / M3U</h3>
+          <p>วางลิงก์เพลย์ลิสต์ .m3u/.m3u8 ดูทีวีออนไลน์ ค้นหาช่อง พร้อมเล่น HLS ในตัว</p>
+        </div>
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 18v-6m0 0a6 6 0 00-6 6m6-6a6 6 0 016 6M5 10a9 9 0 0114 0"/></svg></div>
+          <h3>วิทยุ &amp; พอดแคสต์</h3>
+          <p>วิทยุไทยและต่างประเทศ เพิ่มสถานีเอง และฟังพอดแคสต์จากลิงก์ RSS</p>
+        </div>
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17h2l2-9h8l2 9h2"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/></svg></div>
+          <h3>โหมดขับขี่ปลอดภัย</h3>
+          <p>ซ่อนวิดีโอ เล่นเฉพาะเสียงอัตโนมัติ และปรับขนาด UI ให้แตะง่ายบนจอรถ</p>
+        </div>
+        <div class="card">
+          <div class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <h3>ใช้ฟรีทั้งหมด</h3>
+          <p>ไม่มีแพ็กเกจ ไม่มีค่าสมาชิก ทุกฟีเจอร์เปิดใช้ได้เต็มที่ ไม่มีค่าใช้จ่าย</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <div class="wrap">
+      <h2 class="sec-title">ดาวน์โหลด GooDoo</h2>
+      <p class="sec-sub">ติดตั้งบน Android ได้เลย ส่วน iOS กำลังมา</p>
+      <div class="dl-box">
+        <div class="dl-grid">
+          <div class="dl-plat">
+            <div class="plat-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.5l1.4-2.4a.4.4 0 00-.7-.4l-1.4 2.5A8.7 8.7 0 0012 8c-1.8 0-3.5.5-4.9 1.2L5.7 6.7a.4.4 0 00-.7.4l1.4 2.4A8 8 0 002 16h20a8 8 0 00-4.4-6.5zM8 14a1 1 0 110-2 1 1 0 010 2zm8 0a1 1 0 110-2 1 1 0 010 2z"/></svg></div>
+            <div>
+              <h3>Android</h3>
+              <div class="sub">สำหรับจอรถ Android Auto · ไฟล์ .apk</div>
+              <a class="btn btn-primary" href="../download/goodoo.apk" download>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0l4-4m-4 4L8 9M5 17v2a2 2 0 002 2h10a2 2 0 002-2v-2"/></svg>
+                ดาวน์โหลด .apk
+              </a>
+              <ol class="steps">
+                <li>ดาวน์โหลดไฟล์ แล้วแตะเพื่อ<b>ติดตั้ง</b> (อนุญาต "ติดตั้งจากแหล่งที่ไม่รู้จัก" ถ้าถาม)</li>
+                <li>เปิด <b>Android Auto</b> → แตะ "เวอร์ชัน" 10 ครั้ง → ⋮ → Developer settings</li>
+                <li>เปิด <b>Unknown sources</b> แล้วต่อสายเข้ารถใหม่ ไอคอน GooDoo จะขึ้นบนจอรถ</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="dl-plat">
+            <div class="plat-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1c0 1.3-.5 2.4-1.3 3.2-.9.9-2.1 1.5-3.2 1.4-.1-1.2.5-2.4 1.2-3.1C13.5 1.6 14.9 1 16 1zm3.4 16.5c-.6 1.3-.9 1.9-1.6 3-1 1.6-2.5 3.6-4.3 3.6-1.6 0-2-1-4.2-1s-2.6 1-4.2 1c-1.8 0-3.2-1.8-4.2-3.4C-.9 18 .3 12.3 3.8 11c1.3-.5 2.4-.3 3.6-.3 1.3 0 2 .3 3.3.3 1.2 0 2-.6 3.5-.6 1.1 0 2.3.3 3.2 1-2.8 1.6-2.4 5.6.0 6.1z"/></svg></div>
+            <div>
+              <h3>iOS (CarPlay) <span class="soon">เร็ว ๆ นี้</span></h3>
+              <div class="sub">กำลังพัฒนาเวอร์ชัน iPhone รองรับ CarPlay</div>
+              <p style="color:var(--muted);font-size:14.5px;margin-top:10px">ระหว่างนี้ผู้ใช้ iPhone เปิด GooDoo เวอร์ชันเว็บได้เลยจากปุ่ม "เปิดแอป" ด้านบน</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap foot-in">
+      <div class="brand" style="font-size:17px"><span class="logo" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span> GooDoo</div>
+      <div>© 2026 GooDoo · ความบันเทิงบนจอรถ · ใช้งานฟรี</div>
+    </div>
+  </footer>
+
+</body>
+</html>
