@@ -33,6 +33,8 @@ const ICON = {
   folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h3.8a1.5 1.5 0 0 1 1.2.6l.9 1.2a1.5 1.5 0 0 0 1.2.6h4.9A1.5 1.5 0 0 1 20 9.9V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
   starOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0l4-4m-4 4l-4-4M5 18h14"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10m0 0l4 4m-4-4l-4 4M5 6h14"/></svg>',
 };
 const starSvg = (on) => (on ? ICON.starOn : ICON.star);
 
@@ -388,6 +390,40 @@ function initSettings() {
     mf.hidden = false;
     mf.addEventListener("click", () => { try { window.GooDooNative.pickMediaFolder(); } catch (_) {} });
   }
+  $("#rowExport")?.addEventListener("click", exportData);
+  const imp = $("#importFile");
+  $("#rowImport")?.addEventListener("click", () => imp && imp.click());
+  imp?.addEventListener("change", () => { if (imp.files && imp.files[0]) importData(imp.files[0]); imp.value = ""; });
+}
+
+function exportData() {
+  const data = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("ta.")) data[k] = localStorage.getItem(k);
+    }
+  } catch (_) {}
+  const payload = { app: "GooDoo", version: 1, exportedAt: new Date().toISOString(), data };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = el("a", { href: url, download: "goodoo-backup.json" });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function importData(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      const d = parsed && parsed.data ? parsed.data : parsed;
+      if (!d || typeof d !== "object") throw new Error("bad");
+      Object.keys(d).forEach((k) => { if (k.startsWith("ta.")) localStorage.setItem(k, d[k]); });
+      alert("นำเข้าข้อมูลสำเร็จ กำลังโหลดใหม่…");
+      location.reload();
+    } catch (_) { alert("ไฟล์สำรองไม่ถูกต้อง"); }
+  };
+  r.readAsText(file);
 }
 
 /* ---------- Driving mode ---------- */
