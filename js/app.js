@@ -35,6 +35,7 @@ const ICON = {
   starOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0l4-4m-4 4l-4-4M5 18h14"/></svg>',
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10m0 0l4 4m-4-4l-4 4M5 6h14"/></svg>',
+  tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M9 2.5 12 6l3-3.5"/></svg>',
   bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5c-5 0-9 3.2-9 7.2 0 3.6 3.2 6.6 7.5 7.1.3.1.7.2.8.5.1.2.1.6 0 .8l-.1.8c0 .2-.2.9.8.5s5.4-3.2 7.4-5.4c1.4-1.5 2.1-3 2.1-4.3 0-4-4-7.2-9-7.2z"/></svg>',
 };
@@ -570,6 +571,7 @@ async function fetchText(url) {
 
 function renderPlaylists() {
   const row = $("#m3uPlaylists"); row.innerHTML = "";
+  $("#iptvEmpty").hidden = db.iptvPlaylists.length > 0;
   db.iptvPlaylists.forEach((p, i) => {
     const chip = el("div", { class: "chip", onclick: () => { selectChip(chip); loadPlaylist(p.url); } }, [
       el("span", {}, "📺 " + p.name),
@@ -675,48 +677,6 @@ async function addM3u() {
 $("#m3uAdd").addEventListener("click", addM3u);
 $("#m3uInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addM3u(); });
 $("#m3uSearch").addEventListener("input", (e) => renderChannels(e.target.value));
-
-/* ---------- Watch search ---------- */
-function handleWatchInput() {
-  const val = $("#ytInput").value.trim();
-  if (!val) return;
-  const yt = parseYouTubeId(val);
-  if (yt) return playYouTube(yt, { name: "YouTube" });
-  if (looksLikeAudio(val) && !looksLikeMedia(val)) return playAudio(val, "สตรีมที่กำหนดเอง");
-  if (/^https?:/i.test(val)) return playVideoUrl(val, { name: "วิดีโอ" });
-  youtubeSearch(val);
-}
-$("#ytPlay").addEventListener("click", handleWatchInput);
-$("#ytInput").addEventListener("keydown", (e) => { if (e.key === "Enter") handleWatchInput(); });
-
-async function youtubeSearch(query) {
-  const sec = $("#searchSection"), grid = $("#searchResults");
-  $("#searchTitle").textContent = `ผลการค้นหา: ${query}`;
-  sec.hidden = false;
-  grid.innerHTML = '<div class="ep-empty">กำลังค้นหา…</div>';
-  sec.scrollIntoView({ behavior: "smooth", block: "start" });
-  for (const base of PIPED_INSTANCES) {
-    try {
-      const r = await fetch(`${base}/search?q=${encodeURIComponent(query)}&filter=videos`, { signal: AbortSignal.timeout(6000) });
-      if (!r.ok) continue;
-      const data = await r.json();
-      const items = (data.items || []).filter((x) => x.url && x.url.includes("/watch")).slice(0, 12);
-      if (!items.length) continue;
-      grid.innerHTML = "";
-      items.forEach((it) => {
-        const id = (it.url.split("v=")[1] || "").slice(0, 11);
-        if (!id) return;
-        renderVideoCard({ src: "yt", ref: id, name: it.title || "วิดีโอ", sub: it.uploaderName || "" }, grid, {});
-      });
-      return;
-    } catch (_) { /* next */ }
-  }
-  grid.innerHTML = "";
-  grid.append(el("div", { class: "ep-empty" }, "ค้นหาในแอปไม่ได้ตอนนี้ — เปิดผลใน YouTube แทน"));
-  grid.append(el("button", { class: "btn-primary", onclick: () =>
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, "_blank", "noopener") }, "เปิดใน YouTube ↗"));
-}
-$("#searchClear").addEventListener("click", () => { $("#searchSection").hidden = true; $("#searchResults").innerHTML = ""; });
 
 /* ---------- Audio ---------- */
 const nowPlaying = $("#nowPlaying");
@@ -829,34 +789,20 @@ function addTile(label, grid, onClick) {
   ]));
 }
 
-/* ---------- Render: Watch ---------- */
+/* ---------- Render: Watch (IPTV only) ---------- */
+const isIptvRecent = (x) => x.t === "video" && x.src === "iptv";
 function renderRecent() {
   const sec = $("#recentSection"), grid = $("#recentGrid");
-  const vids = db.recent.filter((x) => x.t === "video");
-  if (!vids.length) { sec.hidden = true; return; }
+  const chans = db.recent.filter(isIptvRecent);
+  if (!chans.length) { sec.hidden = true; return; }
   sec.hidden = false; grid.innerHTML = "";
-  vids.forEach((v) => renderVideoCard(v, grid, {}));
+  chans.forEach((v) => renderVideoCard(v, grid, {}));
 }
-function renderWatch() {
-  const fs = $("#favVideoSection"), fg = $("#favVideoGrid");
-  if (db.favVideos.length) { fs.hidden = false; fg.innerHTML = ""; db.favVideos.forEach((v) => renderVideoCard(v, fg, {})); }
-  else fs.hidden = true;
-  const grid = $("#quickWatch"); grid.innerHTML = "";
-  QUICK_WATCH.forEach((v) => renderVideoCard(v, grid, {}));
-  db.customVideos.forEach((v, i) => renderVideoCard(v, grid, {
-    removable: true, onRemove: () => { db.customVideos.splice(i, 1); save("customVideos"); renderWatch(); },
-  }));
-  addTile("เพิ่มวิดีโอ", grid, () => openModal("เพิ่มวิดีโอ", [
-    { key: "name", label: "ชื่อ", placeholder: "ชื่อวิดีโอ" },
-    { key: "link", label: "ลิงก์ YouTube", placeholder: "วางลิงก์ YouTube" },
-  ], (v) => {
-    const id = parseYouTubeId(v.link);
-    if (!id) { alert("ลิงก์ YouTube ไม่ถูกต้อง"); return false; }
-    db.customVideos.unshift({ src: "yt", ref: id, name: v.name || "วิดีโอ", sub: "เพิ่มเอง" });
-    save("customVideos"); renderWatch();
-  }));
-  renderRecent();
-}
+function renderWatch() { renderRecent(); }
+$("#recentClear").addEventListener("click", () => {
+  db.recent = db.recent.filter((x) => !isIptvRecent(x));
+  save("recent"); renderRecent();
+});
 
 /* ---------- Render: Listen ---------- */
 let thaiLoaded = false;

@@ -1,5 +1,5 @@
 /* GooDoo — service worker (network-first shell, offline fallback) */
-const CACHE = "goodoo-v12";
+const CACHE = "goodoo-v13";
 const SHELL = [
   "./",
   "./index.html",

@@ -81,12 +81,6 @@
 
       <!-- ===== WATCH ===== -->
       <section class="view" data-view="watch">
-        <div class="url-bar">
-          <span class="url-ic"></span>
-          <input id="ytInput" type="text" inputmode="search" placeholder="ค้นหา YouTube หรือวางลิงก์วิดีโอ" />
-          <button id="ytPlay" class="btn-primary">ค้นหา</button>
-        </div>
-
         <div id="playerWrap" class="player-wrap" hidden>
           <div id="playerBox" class="player-box"></div>
           <button id="closePlayer" class="close-player" title="ปิด"></button>
@@ -100,6 +94,15 @@
             <button id="m3uAdd" class="btn-primary">เพิ่ม</button>
           </div>
           <div id="m3uPlaylists" class="chip-row"></div>
+          <div id="iptvEmpty" class="iptv-empty">
+            <div class="ie-ic" data-ic="tv"></div>
+            <div class="ie-title">ดูทีวีออนไลน์บนจอรถ</div>
+            <ol class="ie-steps">
+              <li>คัดลอกลิงก์เพลย์ลิสต์ <b>.m3u</b> หรือ <b>.m3u8</b> จากผู้ให้บริการ IPTV</li>
+              <li>วางในช่องด้านบน แล้วกด <b>เพิ่ม</b></li>
+              <li>เลือกช่องที่อยากดู — ค้นหาช่องได้ทันที</li>
+            </ol>
+          </div>
           <div id="m3uBar" class="iptv-bar" hidden>
             <div class="iptv-search">
               <span class="url-ic"></span>
@@ -110,24 +113,10 @@
           <div id="m3uChannels" class="iptv-grid"></div>
         </section>
 
-        <section id="searchSection" hidden>
-          <h2 class="section-title"><span id="searchTitle">ผลการค้นหา</span>
-            <button class="link-btn" id="searchClear">ล้าง</button></h2>
-          <div id="searchResults" class="card-grid"></div>
-        </section>
-
         <section id="recentSection" hidden>
-          <h2 class="section-title">เล่นล่าสุด <button class="link-btn" id="recentClear">ล้าง</button></h2>
+          <h2 class="section-title">ช่องที่ดูล่าสุด <button class="link-btn" id="recentClear">ล้าง</button></h2>
           <div id="recentGrid" class="card-grid"></div>
         </section>
-
-        <section id="favVideoSection" hidden>
-          <h2 class="section-title">วิดีโอโปรด</h2>
-          <div id="favVideoGrid" class="card-grid"></div>
-        </section>
-
-        <h2 class="section-title">คลังวิดีโอ</h2>
-        <div id="quickWatch" class="card-grid"></div>
       </section>
 
       <!-- ===== LISTEN ===== -->
