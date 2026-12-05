@@ -6,8 +6,9 @@ import android.content.Context
 object Config {
     private const val PREF = "toonauto"
 
-    /** Locked web URL — the app always opens this, no in-app configuration. */
-    const val WEB_URL = "https://tinnachais.github.io/toon-auto/"
+    /** Locked web URL — the app always opens this, no in-app configuration.
+     *  /app = the GooDoo web app behind LINE login + mobile OTP. */
+    const val WEB_URL = "https://goodoo.tv/app"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 

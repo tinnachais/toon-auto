@@ -1,9 +1,8 @@
 import Foundation
 
 enum Config {
-    /// The GooDoo web app served by the backend (LINE login + OTP gate).
-    /// Change this to your deployed backend URL (e.g. your Render URL) until goodoo.tv points at it.
-    static let appURL = URL(string: "https://goodoo.tv/")!
+    /// The GooDoo web app served by the backend (LINE login + mobile OTP gate).
+    static let appURL = URL(string: "https://goodoo.tv/app")!
 
     /// Radio Browser API (same source the web app uses).
     static let radioAPI = "https://de1.api.radio-browser.info/json/stations/search"

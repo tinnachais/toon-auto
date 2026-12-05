@@ -1,6 +1,7 @@
 package com.goodoo.car
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -45,7 +46,25 @@ class MainActivity : Activity() {
             settings.loadWithOverviewMode = true
             settings.setSupportMultipleWindows(true)
             settings.javaScriptCanOpenWindowsAutomatically = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                // Web pages (incl. LINE's login page) stay in the app; other schemes
+                // (line://, intent://, tel:) are handed to Android instead of erroring.
+                override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                    val scheme = req.url.scheme?.lowercase() ?: return false
+                    if (scheme == "http" || scheme == "https") return false
+                    try {
+                        if (scheme == "intent") {
+                            val intent = Intent.parseUri(req.url.toString(), Intent.URI_INTENT_SCHEME)
+                            try { startActivity(intent) } catch (_: ActivityNotFoundException) {
+                                intent.getStringExtra("browser_fallback_url")?.let { view.loadUrl(it) }
+                            }
+                        } else {
+                            startActivity(Intent(Intent.ACTION_VIEW, req.url))
+                        }
+                    } catch (_: Exception) { /* nothing can handle it — stay on the page */ }
+                    return true
+                }
+            }
             webChromeClient = object : FsChromeClient(root) {
                 // window.open()/_blank (the streaming tiles) -> open in the in-app browser
                 // so the login is remembered and DRM playback works.
