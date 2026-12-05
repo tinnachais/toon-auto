@@ -1007,7 +1007,9 @@ function startSession() {
   $("#bellBtn").hidden = false;
   track("app_open", null);
   loadInbox();
-  setInterval(loadInbox, 5 * 60 * 1000);
+  // Check for new announcements every minute, and right away when the app comes back to the foreground.
+  setInterval(loadInbox, 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadInbox(); });
 }
 
 async function showLoginGate() {
@@ -1114,6 +1116,8 @@ async function loadInbox() {
   const dot = $("#bellDot");
   dot.hidden = unread === 0;
   dot.textContent = unread > 9 ? "9+" : String(unread);
+  // New announcement: pop the inbox open by itself (not while driving mode is on — then only the bell badge shows).
+  if (unread && $("#inbox").hidden && !settings.driving) openInbox();
 }
 function fmtStamp(s) {
   try { return new Date(String(s).replace(" ", "T") + "Z").toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }); }

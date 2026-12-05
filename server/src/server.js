@@ -394,7 +394,7 @@ app.get("/api/admin/users/:id", requirePerm("users.view"), (req, res) => {
   res.json(d);
 });
 app.get("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) =>
-  res.json({ items: DB.listAnnouncements({ activeOnly: false }) }));
+  res.json({ items: DB.listAnnouncements({ activeOnly: false }), totalUsers: DB.overview().totalUsers }));
 app.post("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) => {
   const { title, body } = req.body || {};
   if (!title || !body) return res.status(400).json({ error: "title and body required" });

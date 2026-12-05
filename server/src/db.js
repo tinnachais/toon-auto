@@ -298,8 +298,11 @@ export function createAnnouncement({ title, body, createdBy }) {
   return db.prepare(`SELECT * FROM announcements WHERE id = ?`).get(info.lastInsertRowid);
 }
 export function listAnnouncements({ activeOnly = false } = {}) {
-  const where = activeOnly ? `WHERE active = 1` : ``;
-  return db.prepare(`SELECT * FROM announcements ${where} ORDER BY created_at DESC`).all();
+  const where = activeOnly ? `WHERE a.active = 1` : ``;
+  return db.prepare(`
+    SELECT a.*, (SELECT COUNT(*) FROM announcement_reads r WHERE r.announcement_id = a.id) AS read_count
+    FROM announcements a ${where} ORDER BY a.created_at DESC
+  `).all();
 }
 export function setAnnouncementActive(id, active) {
   db.prepare(`UPDATE announcements SET active = ? WHERE id = ?`).run(active ? 1 : 0, id);

@@ -8,58 +8,96 @@
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
+  /* Same light, warm look as the landing page (goodoo.tv) */
   :root{
-    --bg:#0a0a0c; --surface:#141418; --surface-2:#1c1c22; --line:#2a2a32;
-    --text:#f4f2f3; --muted:#a39ba1; --faint:#6f6770;
-    --red:#ef4444; --red-2:#dc2626; --ok:#22c55e;
-    --font:"Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --bg:#fffaf9; --bg-2:#fff1ef; --surface:#ffffff; --surface-2:#fbf5f4; --line:#f0e4e2; --line-2:#e6d6d3;
+    --text:#16121a; --muted:#5f5763; --faint:#8f8592;
+    --red:#ff3b3b; --red-2:#d5080c; --red-soft:#ffe4e1; --ok:#16a34a;
+    --grad:linear-gradient(135deg,#ff4a4a 0%,#d5080c 100%);
+    --shadow:0 1px 2px rgba(60,10,10,.05),0 10px 30px rgba(60,10,10,.07);
+    --font:"Plus Jakarta Sans","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --side:248px;
   }
   *{box-sizing:border-box}
   [hidden]{display:none!important}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
   button{font-family:inherit;cursor:pointer}
-  .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
-  header{position:sticky;top:0;z-index:5;background:rgba(10,10,12,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-  .hd{display:flex;align-items:center;gap:12px;height:62px}
-  .hd img{width:34px;height:34px}
-  .hd h1{font-size:18px;margin:0;font-weight:800}
   .sp{flex:1}
-  .me{color:var(--muted);font-size:14px;text-align:right;line-height:1.3}
-  .me b{color:var(--text);display:block}
-  .btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap}
-  .btn:hover{background:var(--surface-2)}
-  .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
-  .btn.primary:hover{background:var(--red-2)}
-  .btn.ghost{background:transparent}
-  .btn.danger{color:#ff8a8a}
-  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn{border:1px solid var(--line-2);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;white-space:nowrap}
+  .btn:hover{background:var(--bg-2)}
+  .btn.primary{background:var(--grad);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(213,8,12,.22)}
+  .btn.primary:hover{filter:brightness(1.06);background:var(--grad)}
+  .btn.ghost{background:transparent;border-color:transparent}
+  .btn.ghost:hover{background:var(--bg-2)}
+  .btn.danger{color:var(--red-2)}
+  .btn.sm{padding:5px 12px;font-size:13px}
   .btn:disabled{opacity:.4;cursor:not-allowed}
-  nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
-  nav.tabs button{background:none;border:none;color:var(--muted);padding:12px 14px;font-weight:700;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
-  nav.tabs button.on{color:var(--text);border-bottom-color:var(--red)}
-  main{padding:22px 0 60px}
-  h2{font-size:17px;margin:24px 0 12px;font-weight:800}
+
+  /* layout: menu on the left */
+  .shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+  .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:20px 14px;background:var(--surface);border-right:1px solid var(--line)}
+  .side-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font-weight:800;font-size:18px;letter-spacing:-.02em}
+  .side-brand img{width:38px;height:38px;border-radius:11px;box-shadow:0 6px 16px rgba(213,8,12,.25)}
+  .side-brand small{display:block;font-size:12px;font-weight:600;color:var(--faint);letter-spacing:0;margin-top:-2px}
+  nav.tabs{display:flex;flex-direction:column;gap:4px}
+  nav.tabs button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:none;color:var(--muted);padding:11px 12px;border-radius:12px;font-weight:700;font-size:15px}
+  nav.tabs button svg{width:20px;height:20px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  nav.tabs button:hover{background:var(--bg-2);color:var(--text)}
+  nav.tabs button.on{background:var(--red-soft);color:var(--red-2)}
+  .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+  .me{display:flex;align-items:center;gap:10px;padding:4px 8px;line-height:1.3;font-size:13px;color:var(--muted)}
+  .me .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:#fff;font-weight:800;flex-shrink:0}
+  .me b{color:var(--text);display:block;font-size:14px}
+  .side-foot .btn{width:100%;text-align:left;border-radius:12px}
+  .content{min-width:0}
+  .content-hd{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;height:68px;padding:0 32px;background:rgba(255,250,249,.88);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+  .content-hd h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+  main{padding:24px 32px 60px;max-width:1440px}
+  @media (max-width:900px){
+    .shell{grid-template-columns:minmax(0,1fr)}
+    .side{min-width:0;position:sticky;top:0;z-index:6;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px 12px;border-right:none;border-bottom:1px solid var(--line)}
+    .side-brand{padding:0 4px;font-size:16px}
+    .side-brand small{display:none}
+    .side-brand img{width:32px;height:32px}
+    nav.tabs{order:3;flex-direction:row;width:100%;overflow-x:auto;gap:4px;scrollbar-width:none}
+    nav.tabs button{width:auto;white-space:nowrap;padding:8px 12px;font-size:14px}
+    nav.tabs button svg{width:18px;height:18px}
+    .side-foot{order:2;margin:0 0 0 auto;border:none;padding:0;display:flex;gap:4px}
+    .side-foot .me{display:none}
+    .side-foot .btn{width:auto;padding:6px 10px;font-size:13px}
+    .content-hd{position:static;height:auto;padding:18px 16px 0;background:none;border:none;backdrop-filter:none}
+    main{padding:16px 16px 48px}
+  }
+  h2{font-size:18px;margin:28px 0 12px;font-weight:800;letter-spacing:-.01em}
   h2:first-child{margin-top:0}
-  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .tile .k{color:var(--muted);font-size:13px}
-  .tile .v{font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
-  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+  .tile .k{color:var(--muted);font-size:13px;font-weight:600}
+  .tile .v{font-size:32px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .tile:first-child{background:var(--grad);border-color:transparent;color:#fff}
+  .tile:first-child .k{color:rgba(255,255,255,.85)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
   table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;vertical-align:middle}
-  th{color:var(--muted);font-weight:600;font-size:13px;background:var(--surface-2)}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  th{color:var(--muted);font-weight:700;font-size:13px;background:var(--surface-2)}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   tr.click{cursor:pointer}
   tr.click:hover{background:var(--surface-2)}
-  tr.sel{background:#2a1416}
+  tr.sel{background:var(--red-soft)}
   .u{display:flex;align-items:center;gap:10px}
   .u img,.u .ph{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--surface-2);flex-shrink:0;display:grid;place-items:center;color:var(--muted);font-weight:700}
   .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
   .badge.on{border-color:var(--ok);color:var(--ok)}
   .badge.off{border-color:var(--faint);color:var(--faint)}
   .badge.sys{border-color:var(--red);color:var(--red)}
+  .badge.warn{border-color:#f59e0b;color:#b45309;background:#fff7e6}
+  .badge.live{border-color:var(--ok);color:var(--ok);background:#ecfdf3}
+  .badge.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
+  .phone{font-variant-numeric:tabular-nums;font-weight:600}
+  .vok{color:var(--ok);font-size:12px;font-weight:700;margin-left:4px}
   .muted{color:var(--muted)} .faint{color:var(--faint)}
   .scroll-x{overflow-x:auto}
   .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
@@ -86,7 +124,7 @@
   .vchart .bar{width:100%;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
   .vchart .col:hover .bar{background:#f87171}
   .vaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px}
-  .tip{position:fixed;pointer-events:none;background:#000;color:#fff;border:1px solid var(--line);font-size:12px;padding:6px 10px;border-radius:8px;z-index:50;white-space:nowrap;display:none}
+  .tip{position:fixed;pointer-events:none;background:var(--text);color:#fff;border:none;font-size:12px;padding:6px 10px;border-radius:8px;z-index:50;white-space:nowrap;display:none}
   .ev{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .ev:last-child{border-bottom:none}
   .ev .t{font-weight:600} .ev .m{color:var(--muted)} .ev .d{color:var(--faint);white-space:nowrap}
@@ -94,17 +132,18 @@
   /* forms */
   .form{display:grid;gap:10px;padding:16px}
   label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
-  input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px}
+  input,textarea,select{width:100%;background:var(--surface);border:1px solid var(--line-2);color:var(--text);border-radius:12px;padding:11px 13px;font-family:inherit;font-size:14px}
   textarea{min-height:90px;resize:vertical}
   input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-offset:0;border-color:transparent}
   .hint{font-size:12px;color:var(--faint);font-weight:500}
-  .err{color:#ff7a7a;font-size:13px;min-height:18px}
+  .err{color:var(--red-2);font-size:13px;min-height:18px}
   .ann{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
   .ann .b{flex:1;min-width:0}
   .ann .ti{font-weight:700}
   .ann .bd{color:var(--muted);font-size:14px;white-space:pre-wrap;word-break:break-word}
   .ann .dt{color:var(--faint);font-size:12px;margin-top:4px}
   .ann.off{opacity:.5}
+  .ann .reads{display:inline-block;color:var(--red-2);background:var(--red-soft);font-weight:700;padding:1px 8px;border-radius:999px}
   /* roles */
   .role{padding:16px;border-bottom:1px solid var(--line)}
   .role:last-child{border-bottom:none}
@@ -115,16 +154,25 @@
   .perm input{width:18px;height:18px;accent-color:var(--red);flex-shrink:0}
   .perm code{font-size:11px;color:var(--faint)}
   /* auth screens */
-  .gate{max-width:400px;margin:10vh auto;padding:0 16px}
-  .gate .logo{display:block;width:72px;height:72px;margin:0 auto}
-  .gate h1{font-size:22px;margin:16px 0 4px;text-align:center}
-  .gate p.sub{color:var(--muted);margin:0 0 18px;text-align:center;font-size:14px}
+  .gate{max-width:420px;margin:9vh auto;padding:0 16px}
+  .gate::before{content:"";position:fixed;inset:0 0 auto;height:520px;z-index:-1;pointer-events:none;
+    background:radial-gradient(45% 60% at 50% 20%,rgba(255,59,59,.14),transparent 70%)}
+  .gate .logo{display:block;width:84px;height:84px;margin:0 auto;border-radius:22px;box-shadow:0 16px 36px rgba(213,8,12,.28)}
+  .gate h1{font-size:26px;margin:18px 0 4px;text-align:center;font-weight:800;letter-spacing:-.02em}
+  .gate p.sub{color:var(--muted);margin:0 0 20px;text-align:center;font-size:15px}
+  .gate .form{padding:22px}
+  .gate .btn{padding:12px 16px;font-size:15px}
   /* modal */
-  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:40;padding:16px}
-  .modal .box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
-  .modal h3{margin:0;padding:16px 16px 0;font-size:17px}
-  .modal .acts{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
-  @media (max-width:900px){ .grid2{grid-template-columns:1fr} .tiles{grid-template-columns:repeat(2,1fr)} .hd .me{display:none} }
+  .modal{position:fixed;inset:0;background:rgba(22,18,26,.45);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:40;padding:16px}
+  .modal .box{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px rgba(60,10,10,.25)}
+  .modal h3{margin:0;padding:20px 20px 0;font-size:18px;font-weight:800}
+  .modal .form{padding:16px 20px}
+  .modal .acts{display:flex;justify-content:flex-end;gap:8px;padding:4px 0 4px}
+  .grid-users{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+  .grid-users > *, .grid2 > *{min-width:0}
+  @media (max-width:1500px){ .grid-users{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:1100px){ .grid2{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:900px){ .tiles{grid-template-columns:repeat(2,1fr)} }
 </style>
 </head>
 <body>
@@ -160,31 +208,31 @@
 </div>
 
 <!-- App -->
-<div id="app" hidden>
-  <header>
-    <div class="wrap hd">
-      <img src="/icons/icon.svg" alt="" />
-      <h1>GooDoo Admin</h1>
-      <span class="sp"></span>
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="side-brand"><img src="/icons/icon.svg" alt="" /><div>GooDoo<small>ระบบผู้ดูแล</small></div></div>
+    <nav class="tabs" id="tabs" aria-label="เมนูผู้ดูแล"></nav>
+    <div class="side-foot">
       <div class="me" id="me"></div>
       <button class="btn ghost" id="btnPw">เปลี่ยนรหัสผ่าน</button>
-      <button class="btn ghost" id="btnLogout">ออกจากระบบ</button>
+      <button class="btn ghost danger" id="btnLogout">ออกจากระบบ</button>
     </div>
-    <div class="wrap"><nav class="tabs" id="tabs"></nav></div>
-  </header>
+  </aside>
 
-  <main class="wrap">
+  <div class="content">
+  <div class="content-hd"><h1 id="pageTitle"></h1></div>
+  <main>
     <section data-panel="overview" hidden>
       <div class="tiles" id="tiles"></div>
       <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
-      <div class="grid2">
+      <div class="grid-users">
         <div class="card scroll-x">
           <table>
-            <thead><tr><th>ผู้ใช้</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
+            <thead><tr><th>ผู้ใช้</th><th>เบอร์โทร</th><th>สถานะ</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
             <tbody id="users"></tbody>
           </table>
         </div>
-        <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ทางซ้ายเพื่อดูพฤติกรรมการใช้งาน</div></div>
+        <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ในตารางเพื่อดูพฤติกรรมการใช้งาน</div></div>
       </div>
     </section>
 
@@ -203,7 +251,7 @@
     </section>
 
     <section data-panel="admins" hidden>
-      <h2 style="display:flex;align-items:center;gap:10px">ผู้ดูแลระบบ <span class="sp"></span><button class="btn primary sm" id="btnNewAdmin">+ เพิ่มผู้ดูแล</button></h2>
+      <h2 style="display:flex;align-items:center;gap:10px">รายชื่อผู้ดูแล <span class="sp"></span><button class="btn primary sm" id="btnNewAdmin">+ เพิ่มผู้ดูแล</button></h2>
       <div class="card scroll-x">
         <table>
           <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>บทบาท</th><th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead>
@@ -213,7 +261,7 @@
     </section>
 
     <section data-panel="roles" hidden>
-      <h2 style="display:flex;align-items:center;gap:10px">บทบาทและสิทธิ์ <span class="sp"></span><button class="btn primary sm" id="btnNewRole">+ เพิ่มบทบาท</button></h2>
+      <h2 style="display:flex;align-items:center;gap:10px">รายการบทบาท <span class="sp"></span><button class="btn primary sm" id="btnNewRole">+ เพิ่มบทบาท</button></h2>
       <div class="card" id="roles"></div>
     </section>
 
@@ -227,6 +275,7 @@
       </div>
     </section>
   </main>
+  </div>
 </div>
 
 <div id="modal" class="modal" hidden><div class="box"><h3 id="mTitle"></h3><form class="form" id="mForm"></form></div></div>
@@ -357,7 +406,9 @@ async function boot() {
   ME = st.me;
   $("#app").hidden = false;
   const me = $("#me"); me.innerHTML = "";
-  me.append(el("b", { text: ME.displayName || ME.username }), el("span", { text: ME.role || "" }));
+  const nm = ME.displayName || ME.username;
+  me.append(el("div", { class: "av", text: nm.slice(0, 1).toUpperCase() }),
+    el("div", {}, [el("b", { text: nm }), el("span", { text: ME.role || "" })]));
   buildTabs();
 }
 $("#forceForm").addEventListener("submit", async (e) => {
@@ -387,6 +438,13 @@ $("#btnPw").addEventListener("click", () => runModal("เปลี่ยนร�
 }));
 
 /* ---------- tabs ---------- */
+const TAB_ICON = {
+  overview: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  announcements: '<svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14"/></svg>',
+  admins: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg>',
+  roles: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  audit: '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+};
 const TABS = [
   { key: "overview", label: "ภาพรวม & ผู้ใช้", show: () => can("dashboard.view") || can("users.view"), load: loadOverview },
   { key: "announcements", label: "ประกาศ", show: () => can("announcements.manage"), load: loadAnnouncements },
@@ -398,11 +456,18 @@ function buildTabs() {
   const nav = $("#tabs"); nav.innerHTML = "";
   const visible = TABS.filter((t) => t.show());
   if (!visible.length) { $("main").innerHTML = '<div class="empty">บทบาทของคุณยังไม่มีสิทธิ์ใดๆ — ติดต่อ Super Admin</div>'; return; }
-  visible.forEach((t) => nav.append(el("button", { "data-tab": t.key, text: t.label, onclick: () => openTab(t.key) })));
+  visible.forEach((t) => {
+    const b = el("button", { "data-tab": t.key, onclick: () => openTab(t.key) });
+    b.innerHTML = TAB_ICON[t.key] || "";
+    b.append(el("span", { text: t.label }));
+    nav.append(b);
+  });
   openTab(visible[0].key);
 }
 function openTab(key) {
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === key));
+  const tab = TABS.find((t) => t.key === key);
+  $("#pageTitle").textContent = tab ? tab.label : "";
   $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== key; });
   TABS.find((t) => t.key === key).load().catch((e) => { if (e.status === 401) boot(); else alert(errText(e)); });
 }
@@ -418,13 +483,35 @@ async function loadOverview() {
   if (can("users.view")) await loadUsers();
 }
 let selected = null;
+/* +66812345678 -> 081-234-5678 (Thai mobile); anything else is shown as stored */
+function fmtPhone(p) {
+  const s = String(p || "");
+  const m = s.match(/^\+66(\d{9})$/);
+  if (!m) return s;
+  const d = "0" + m[1];
+  return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+}
+/* User status: phone not verified yet (cannot use the app) / online / active today / idle N days */
+function statusBadge(u) {
+  if (!u.phone_verified_at) return el("span", { class: "badge warn", text: "รอยืนยันเบอร์" });
+  const d = toDate(u.last_active);
+  if (!d) return el("span", { class: "badge off", text: "ยังไม่เคยใช้งาน" });
+  const mins = (Date.now() - d) / 60000;
+  if (mins <= 10) return el("span", { class: "badge live", text: "ออนไลน์" });
+  if (mins <= 24 * 60) return el("span", { class: "badge on", text: "ใช้งานวันนี้" });
+  return el("span", { class: "badge off", text: `ไม่ได้ใช้ ${Math.floor(mins / 1440)} วัน` });
+}
 async function loadUsers() {
   const { users } = await api("/api/admin/users");
   const tb = $("#users"); tb.innerHTML = "";
-  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 5, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
+  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
   users.forEach((u) => {
     const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => openUser(u.id, tr) }, [
       el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id })])),
+      el("td", {}, u.phone
+        ? [el("span", { class: "phone", text: fmtPhone(u.phone) }), u.phone_verified_at ? el("span", { class: "vok", title: "ยืนยันแล้ว " + fmt(u.phone_verified_at), text: "✓" }) : null]
+        : el("span", { class: "faint", text: "—" })),
+      el("td", {}, statusBadge(u)),
       el("td", { class: "muted", text: ago(u.last_active) }),
       el("td", { class: "num", text: n(u.event_count) }),
       el("td", { class: "num", text: n(u.active_days) }),
@@ -449,7 +536,7 @@ async function openUser(id, tr) {
   const u = d.user;
   box.append(el("div", { class: "dhead" }, [avatar(u), el("div", {}, [
     el("div", { class: "nm", text: u.display_name || "(ไม่มีชื่อ)" }),
-    u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + u.phone + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
+    u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + fmtPhone(u.phone) + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
     u.email ? el("div", { class: "muted", style: "font-size:13px", text: u.email }) : null,
     el("code", { text: u.id }),
   ])]));
@@ -490,13 +577,15 @@ async function openUser(id, tr) {
 
 /* ---------- announcements ---------- */
 async function loadAnnouncements() {
-  const { items } = await api("/api/admin/announcements");
+  const { items, totalUsers } = await api("/api/admin/announcements");
   const box = $("#annList"); box.innerHTML = "";
   if (!items.length) { box.append(el("div", { class: "empty", text: "ยังไม่มีประกาศ" })); return; }
   items.forEach((a) => {
     const on = !!a.active;
+    const reads = el("span", { class: "reads", text: `👁 อ่านแล้ว ${n(a.read_count)}${totalUsers ? " / " + n(totalUsers) : ""} คน` });
     box.append(el("div", { class: "ann" + (on ? "" : " off") }, [
-      el("div", { class: "b" }, [el("div", { class: "ti", text: a.title }), el("div", { class: "bd", text: a.body }), el("div", { class: "dt", text: fmt(a.created_at) + (on ? "" : " · ซ่อนอยู่") })]),
+      el("div", { class: "b" }, [el("div", { class: "ti", text: a.title }), el("div", { class: "bd", text: a.body }),
+        el("div", { class: "dt" }, [reads, document.createTextNode(" · " + fmt(a.created_at) + (on ? "" : " · ซ่อนอยู่"))])]),
       el("button", { class: "btn sm", text: on ? "ซ่อน" : "แสดง", onclick: async () => { await post(`/api/admin/announcements/${a.id}/active`, { active: !on }); loadAnnouncements(); } }),
       el("button", { class: "btn sm ghost danger", text: "ลบ", onclick: async () => { if (!confirm("ลบประกาศนี้?")) return; await api(`/api/admin/announcements/${a.id}`, { method: "DELETE" }); loadAnnouncements(); } }),
     ]));
