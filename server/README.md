@@ -4,7 +4,7 @@
 
 - **เสิร์ฟแอป GooDoo** (ไฟล์เว็บจาก root ของ repo) แบบต้อง login
 - **API**: LINE Login → JWT cookie, ยืนยันเบอร์ด้วย SMS OTP, เก็บการใช้งานรายคน, ประกาศจาก admin
-- **แดชบอร์ด `/admin`**: ภาพรวม, ผู้ใช้รายคน (ทำอะไร/บ่อยแค่ไหน/รายวัน), ส่งประกาศเข้าแอป
+- **แดชบอร์ด `/admin`** (บัญชีผู้ดูแลแยกจาก LINE: username/password + บทบาท/สิทธิ์ RBAC): ภาพรวม, ผู้ใช้รายคน, ส่งประกาศ, จัดการผู้ดูแล/บทบาท, บันทึกการทำงาน
 
 Node ≥ 22 · Express · SQLite (`node:sqlite` ในตัว ไม่ต้องลงฐานข้อมูลแยก)
 
@@ -19,7 +19,7 @@ npm start                 # http://localhost:8080
 
 - เปิด `http://localhost:8080` → หน้า login → กด **Dev login** (ไม่ต้องใช้ LINE)
 - หน้ายืนยันเบอร์: กรอกเบอร์ใดก็ได้ → โหมดทดสอบจะโชว์รหัส OTP บนจอ (และใน log)
-- แอดมินทดสอบ: `http://localhost:8080/auth/dev?admin=1&id=dev_admin&name=Admin` แล้วไป `/admin`
+- แอดมิน: เปิด `/admin` เข้าด้วย `admin` / `admin` (สร้างอัตโนมัติครั้งแรก) ระบบจะบังคับตั้งรหัสผ่านใหม่ทันที
 
 ## Deploy บน Render
 
@@ -30,12 +30,11 @@ npm start                 # http://localhost:8080
    | `LINE_CHANNEL_ID` | Channel ID จาก LINE Developers |
    | `LINE_CHANNEL_SECRET` | Channel secret (**ออกใหม่ก่อน** ถ้าเคยเผยแพร่) |
    | `LINE_CALLBACK_URL` | `https://<ชื่อ>.onrender.com/auth/line/callback` (หรือ `https://goodoo.tv/auth/line/callback`) |
-   | `ADMIN_LINE_IDS` | LINE userId ของแอดมิน (ดูขั้นตอนข้อ 4) |
    | `SMS_PROVIDER` | `thaibulksms` หรือ `twilio` |
    | `THAIBULKSMS_API_KEY` / `_SECRET` | จาก ThaiBulkSMS |
    | `SMS_SENDER` | ชื่อผู้ส่งที่ลงทะเบียนกับผู้ให้บริการ SMS |
 3. LINE Developers Console → LINE Login channel → **Callback URL** ใส่ค่าเดียวกับ `LINE_CALLBACK_URL` และเปิดใช้ Web app
-4. Login ครั้งแรกด้วย LINE ของคุณ → เปิด `/admin` → หน้าจอจะบอก **userId** ของคุณ → ใส่ใน `ADMIN_LINE_IDS` → Render จะ redeploy → เข้า `/admin` ได้
+4. เปิด `/admin` ทันทีหลัง deploy ครั้งแรก → เข้าด้วย `admin` / `admin` → ตั้งรหัสผ่านใหม่ (บังคับ) → เพิ่มผู้ดูแลคนอื่น/กำหนดบทบาทในแท็บ "ผู้ดูแล" และ "บทบาทและสิทธิ์"
 5. โดเมน `goodoo.tv`: Render → Settings → Custom Domains → ทำตาม DNS ที่บอก แล้วอัปเดต `LINE_CALLBACK_URL` + Callback URL ใน LINE
 
 > **ห้ามตั้ง `DEV_LOGIN` บน production** — มันเปิดทางเข้าแบบไม่ต้อง login

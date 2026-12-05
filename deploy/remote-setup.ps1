@@ -54,8 +54,7 @@ LINE_CHANNEL_SECRET=
 LINE_CALLBACK_URL=https://goodoo.tv/auth/line/callback
 LINE_REQUEST_EMAIL=
 
-# LINE userIds of admins, comma-separated (shown on /admin after your first login)
-ADMIN_LINE_IDS=
+# Admin panel (/admin) uses its own accounts: first login admin / admin, then a new password is required.
 
 # Mobile number + SMS OTP required before using the app
 REQUIRE_PHONE=1

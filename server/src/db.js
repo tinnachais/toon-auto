@@ -64,6 +64,138 @@ db.exec(`
   );
 `);
 
+/* ---------- Admin accounts + RBAC (separate from LINE end-users) ---------- */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS roles (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    description TEXT,
+    is_system   INTEGER NOT NULL DEFAULT 0,     -- system roles can't be deleted / have fixed perms
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE TABLE IF NOT EXISTS role_permissions (
+    role_id    INTEGER NOT NULL,
+    permission TEXT NOT NULL,
+    PRIMARY KEY (role_id, permission)
+  );
+  CREATE TABLE IF NOT EXISTS admin_users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name  TEXT,
+    password_hash TEXT NOT NULL,
+    role_id       INTEGER NOT NULL,
+    active        INTEGER NOT NULL DEFAULT 1,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    last_login_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS admin_audit (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    admin_id   INTEGER,
+    action     TEXT NOT NULL,
+    detail     TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_audit_time ON admin_audit(created_at);
+`);
+
+try { db.exec(`ALTER TABLE admin_users ADD COLUMN must_change_pw INTEGER NOT NULL DEFAULT 0`); } catch (_) {}
+
+export const PERMISSIONS = {
+  "dashboard.view": "ดูภาพรวม",
+  "users.view": "ดูผู้ใช้และการใช้งานรายคน",
+  "announcements.manage": "ส่ง/แก้ไขประกาศถึงผู้ใช้",
+  "admins.manage": "จัดการผู้ดูแลและบทบาท",
+  "audit.view": "ดูบันทึกการทำงานของผู้ดูแล",
+};
+const ALL_PERMS = Object.keys(PERMISSIONS);
+
+// Seed default roles once.
+if (!db.prepare(`SELECT COUNT(*) n FROM roles`).get().n) {
+  const add = (name, desc, sys, perms) => {
+    const id = db.prepare(`INSERT INTO roles (name, description, is_system) VALUES (?, ?, ?)`).run(name, desc, sys).lastInsertRowid;
+    for (const p of perms) db.prepare(`INSERT INTO role_permissions (role_id, permission) VALUES (?, ?)`).run(id, p);
+  };
+  add("Super Admin", "ทำได้ทุกอย่าง รวมถึงจัดการผู้ดูแลและบทบาท", 1, ALL_PERMS);
+  add("Admin", "ดูภาพรวม ผู้ใช้ และส่งประกาศ", 0, ["dashboard.view", "users.view", "announcements.manage"]);
+  add("Viewer", "ดูภาพรวมและผู้ใช้อย่างเดียว", 0, ["dashboard.view", "users.view"]);
+}
+
+export function rolePerms(roleId) {
+  const r = db.prepare(`SELECT is_system FROM roles WHERE id = ?`).get(roleId);
+  if (!r) return [];
+  if (r.is_system) return ALL_PERMS.slice();                 // system role always has everything
+  return db.prepare(`SELECT permission FROM role_permissions WHERE role_id = ?`).all(roleId).map((x) => x.permission);
+}
+export function listRoles() {
+  return db.prepare(`
+    SELECT r.id, r.name, r.description, r.is_system, r.created_at,
+           (SELECT COUNT(*) FROM admin_users a WHERE a.role_id = r.id) AS admin_count
+    FROM roles r ORDER BY r.is_system DESC, r.id
+  `).all().map((r) => ({ ...r, permissions: rolePerms(r.id) }));
+}
+export function getRole(id) { return db.prepare(`SELECT * FROM roles WHERE id = ?`).get(id) || null; }
+export function createRole({ name, description, permissions }) {
+  const id = db.prepare(`INSERT INTO roles (name, description) VALUES (?, ?)`).run(name, description || null).lastInsertRowid;
+  setRolePerms(id, permissions);
+  return id;
+}
+export function updateRole(id, { name, description, permissions }) {
+  if (name != null || description != null)
+    db.prepare(`UPDATE roles SET name = COALESCE(?, name), description = COALESCE(?, description) WHERE id = ?`).run(name ?? null, description ?? null, id);
+  if (permissions) setRolePerms(id, permissions);
+}
+function setRolePerms(id, perms) {
+  db.prepare(`DELETE FROM role_permissions WHERE role_id = ?`).run(id);
+  for (const p of new Set(perms || [])) if (ALL_PERMS.includes(p))
+    db.prepare(`INSERT INTO role_permissions (role_id, permission) VALUES (?, ?)`).run(id, p);
+}
+export function deleteRole(id) {
+  db.prepare(`DELETE FROM role_permissions WHERE role_id = ?`).run(id);
+  db.prepare(`DELETE FROM roles WHERE id = ?`).run(id);
+}
+
+const ADMIN_COLS = `a.id, a.username, a.display_name, a.role_id, r.name AS role_name, a.active, a.must_change_pw, a.created_at, a.last_login_at`;
+export function adminCount() { return db.prepare(`SELECT COUNT(*) n FROM admin_users`).get().n; }
+export function listAdmins() {
+  return db.prepare(`SELECT ${ADMIN_COLS} FROM admin_users a LEFT JOIN roles r ON r.id = a.role_id ORDER BY a.id`).all();
+}
+export function getAdmin(id) {
+  return db.prepare(`SELECT ${ADMIN_COLS}, a.password_hash FROM admin_users a LEFT JOIN roles r ON r.id = a.role_id WHERE a.id = ?`).get(id) || null;
+}
+export function getAdminByUsername(username) {
+  return db.prepare(`SELECT ${ADMIN_COLS}, a.password_hash FROM admin_users a LEFT JOIN roles r ON r.id = a.role_id WHERE a.username = ?`).get(username) || null;
+}
+export function createAdmin({ username, displayName, passwordHash, roleId, mustChange = true }) {
+  return db.prepare(`INSERT INTO admin_users (username, display_name, password_hash, role_id, must_change_pw) VALUES (?, ?, ?, ?, ?)`)
+    .run(username, displayName || null, passwordHash, roleId, mustChange ? 1 : 0).lastInsertRowid;
+}
+export function updateAdmin(id, { displayName, roleId, active }) {
+  db.prepare(`UPDATE admin_users SET display_name = COALESCE(?, display_name), role_id = COALESCE(?, role_id), active = COALESCE(?, active) WHERE id = ?`)
+    .run(displayName ?? null, roleId ?? null, active == null ? null : (active ? 1 : 0), id);
+}
+// mustChange: true when someone else set this password (reset / initial), so the owner must replace it.
+export function setAdminPassword(id, passwordHash, mustChange = false) {
+  db.prepare(`UPDATE admin_users SET password_hash = ?, must_change_pw = ? WHERE id = ?`).run(passwordHash, mustChange ? 1 : 0, id);
+}
+export function touchAdminLogin(id) { db.prepare(`UPDATE admin_users SET last_login_at = datetime('now') WHERE id = ?`).run(id); }
+export function deleteAdmin(id) { db.prepare(`DELETE FROM admin_users WHERE id = ?`).run(id); }
+// How many ACTIVE admins could still manage admins (guards against locking everyone out).
+export function activeManagerCount() {
+  return listAdmins().filter((a) => a.active && rolePerms(a.role_id).includes("admins.manage")).length;
+}
+
+export function audit(adminId, action, detail) {
+  db.prepare(`INSERT INTO admin_audit (admin_id, action, detail) VALUES (?, ?, ?)`)
+    .run(adminId ?? null, action, detail ? JSON.stringify(detail).slice(0, 1000) : null);
+}
+export function listAudit(limit = 200) {
+  return db.prepare(`
+    SELECT l.id, l.action, l.detail, l.created_at, a.username
+    FROM admin_audit l LEFT JOIN admin_users a ON a.id = l.admin_id
+    ORDER BY l.id DESC LIMIT ?
+  `).all(limit);
+}
+
 /* ---------- Phone OTP ---------- */
 export function getOtp(userId) {
   return db.prepare(`SELECT * FROM otp_codes WHERE user_id = ?`).get(userId) || null;

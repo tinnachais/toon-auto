@@ -19,7 +19,6 @@ const {
   LINE_CHANNEL_SECRET,
   LINE_CALLBACK_URL,
   APP_BASE_URL = "",
-  ADMIN_LINE_IDS = "",
   DEV_LOGIN = "",
   LINE_REQUEST_EMAIL = "",   // set to 1 only after LINE approves "Email address permission"
   REQUIRE_PHONE = "1",       // 1 = users must verify a mobile number (SMS OTP) before using the app
@@ -28,7 +27,6 @@ const {
 const requirePhone = REQUIRE_PHONE !== "0";
 
 const PROD = NODE_ENV === "production";
-const ADMIN_IDS = ADMIN_LINE_IDS.split(",").map((s) => s.trim()).filter(Boolean);
 const COOKIE = "goodoo_session";
 const lineConfigured = !!(LINE_CHANNEL_ID && LINE_CHANNEL_SECRET && LINE_CALLBACK_URL);
 
@@ -59,15 +57,66 @@ function requireAuth(req, res, next) {
   req.userId = s.sub;
   next();
 }
-function requireAdmin(req, res, next) {
-  const s = readSession(req);
-  if (!s) return res.status(401).json({ error: "unauthorized" });
-  const u = DB.getUser(s.sub);
-  if (!u || !u.is_admin) return res.status(403).json({ error: "forbidden" });
-  req.userId = s.sub;
-  next();
+/* ---------- Admin accounts (username/password, separate from LINE users) ---------- */
+const ADMIN_COOKIE = "goodoo_admin";
+const SCRYPT = { N: 16384, r: 8, p: 1 };
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  return `scrypt$${salt.toString("hex")}$${crypto.scryptSync(pw, salt, 64, SCRYPT).toString("hex")}`;
 }
-const isAdminId = (id) => ADMIN_IDS.includes(id);
+function verifyPassword(pw, stored) {
+  const [alg, saltHex, hashHex] = String(stored || "").split("$");
+  if (alg !== "scrypt" || !saltHex || !hashHex) return false;
+  const h = crypto.scryptSync(String(pw), Buffer.from(saltHex, "hex"), 64, SCRYPT);
+  const want = Buffer.from(hashHex, "hex");
+  return h.length === want.length && crypto.timingSafeEqual(h, want);
+}
+const pwOk = (pw) => typeof pw === "string" && pw.length >= 10 && pw.length <= 200;
+const usernameOk = (u) => typeof u === "string" && /^[a-zA-Z0-9._-]{3,40}$/.test(u);
+// Session is tied to the password hash, so changing/resetting a password logs out old sessions.
+const pwTag = (hash) => crypto.createHash("sha256").update(String(hash)).digest("hex").slice(0, 12);
+
+function issueAdminSession(res, admin) {
+  const token = jwt.sign({ aid: admin.id, pv: pwTag(admin.password_hash) }, JWT_SECRET, { expiresIn: "12h" });
+  res.cookie(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", secure: PROD, maxAge: 12 * 3600 * 1000, path: "/" });
+}
+function currentAdmin(req) {
+  const t = req.cookies?.[ADMIN_COOKIE];
+  if (!t) return null;
+  let s; try { s = jwt.verify(t, JWT_SECRET); } catch (_) { return null; }
+  const a = DB.getAdmin(s.aid);
+  if (!a || !a.active || pwTag(a.password_hash) !== s.pv) return null;
+  return { ...a, perms: DB.rolePerms(a.role_id) };
+}
+const publicAdmin = (a) => ({ id: a.id, username: a.username, displayName: a.display_name, roleId: a.role_id, role: a.role_name, perms: a.perms, mustChangePassword: !!a.must_change_pw });
+// perm === null: any signed-in admin (used by change-password, which must work while must_change_pw is set)
+function requirePerm(perm) {
+  return (req, res, next) => {
+    const a = currentAdmin(req);
+    if (!a) return res.status(401).json({ error: "unauthorized" });
+    if (perm !== null && a.must_change_pw) return res.status(403).json({ error: "must_change_password" });
+    if (perm && !a.perms.includes(perm)) return res.status(403).json({ error: "forbidden" });
+    req.admin = a;
+    next();
+  };
+}
+
+// Brute-force guard: 5 failures per user+IP (or 20 per IP) -> 15 min lock.
+const loginFails = new Map();
+function loginLocked(key) { const f = loginFails.get(key); return f && f.until > Date.now(); }
+function loginFailed(key, max) {
+  const f = loginFails.get(key) || { n: 0, until: 0 };
+  f.n += 1; if (f.n >= max) { f.until = Date.now() + 15 * 60 * 1000; f.n = 0; }
+  loginFails.set(key, f);
+}
+
+// First-run bootstrap: default Super Admin "admin" / "admin" that MUST change its password at first login.
+if (!DB.adminCount()) {
+  const superRole = DB.listRoles().find((r) => r.is_system);
+  const id = DB.createAdmin({ username: "admin", displayName: "Administrator", passwordHash: hashPassword("admin"), roleId: superRole.id, mustChange: true });
+  DB.audit(id, "admin.seeded", { username: "admin" });
+  console.log("[admin] created default admin account 'admin' — password must be changed at first login");
+}
 
 /* ========== Auth: LINE OAuth ========== */
 app.get("/auth/line/login", (req, res) => {
@@ -157,7 +206,7 @@ app.get("/auth/line/callback", async (req, res) => {
       displayName: prof.displayName,
       pictureUrl: prof.pictureUrl,
       email,
-      isAdmin: isAdminId(prof.userId),
+      isAdmin: false,   // admin access is a separate username/password account (see /admin)
     });
     DB.logEvent(user.id, "login", { method: "line" });
     issueSession(res, user);
@@ -173,8 +222,7 @@ app.get("/auth/dev", (req, res) => {
   if (!DEV_LOGIN) return res.status(404).end();
   const id = String(req.query.id || "dev_user");
   const name = String(req.query.name || "Dev User");
-  const admin = req.query.admin === "1" || isAdminId(id);
-  const user = DB.upsertUser({ id, displayName: name, pictureUrl: null, isAdmin: admin });
+  const user = DB.upsertUser({ id, displayName: name, pictureUrl: null, isAdmin: false });
   DB.logEvent(user.id, "login", { method: "dev" });
   issueSession(res, user);
   res.redirect("/");
@@ -298,29 +346,168 @@ app.post("/api/announcements/:id/read", requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-/* ========== Admin API ========== */
-app.get("/api/admin/overview", requireAdmin, (req, res) => res.json(DB.overview()));
-app.get("/api/admin/users", requireAdmin, (req, res) => res.json({ users: DB.listUsersWithStats() }));
-app.get("/api/admin/users/:id", requireAdmin, (req, res) => {
+/* ========== Admin auth ========== */
+app.get("/api/admin/auth/state", (req, res) => {
+  const a = currentAdmin(req);
+  res.json({ me: a ? publicAdmin(a) : null });
+});
+
+app.post("/api/admin/auth/login", (req, res) => {
+  const { username, password } = req.body || {};
+  const ipKey = "ip:" + req.ip, userKey = `u:${String(username || "").toLowerCase()}|${req.ip}`;
+  if (loginLocked(ipKey) || loginLocked(userKey)) return res.status(429).json({ error: "locked" });
+  const admin = typeof username === "string" ? DB.getAdminByUsername(username) : null;
+  if (!admin || !admin.active || !verifyPassword(password, admin.password_hash)) {
+    loginFailed(userKey, 5); loginFailed(ipKey, 20);
+    if (admin) DB.audit(admin.id, "admin.login_failed", { ip: req.ip });
+    return res.status(401).json({ error: "bad_credentials" });
+  }
+  loginFails.delete(userKey);
+  DB.touchAdminLogin(admin.id);
+  DB.audit(admin.id, "admin.login", { ip: req.ip });
+  issueAdminSession(res, admin);
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/auth/logout", (req, res) => {
+  res.clearCookie(ADMIN_COOKIE, { path: "/" });
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/auth/password", requirePerm(null), (req, res) => {
+  const { current, next: nextPw } = req.body || {};
+  if (!verifyPassword(current, req.admin.password_hash)) return res.status(403).json({ error: "bad_credentials" });
+  if (!pwOk(nextPw)) return res.status(400).json({ error: "weak_password" });
+  if (nextPw === current) return res.status(400).json({ error: "same_password" });
+  DB.setAdminPassword(req.admin.id, hashPassword(nextPw), false);
+  DB.audit(req.admin.id, "admin.password_changed", null);
+  issueAdminSession(res, DB.getAdmin(req.admin.id));
+  res.json({ ok: true });
+});
+
+/* ========== Admin API (permission-checked) ========== */
+app.get("/api/admin/overview", requirePerm("dashboard.view"), (req, res) => res.json(DB.overview()));
+app.get("/api/admin/users", requirePerm("users.view"), (req, res) => res.json({ users: DB.listUsersWithStats() }));
+app.get("/api/admin/users/:id", requirePerm("users.view"), (req, res) => {
   const d = DB.userDetail(req.params.id);
   if (!d) return res.status(404).json({ error: "not found" });
   res.json(d);
 });
-app.get("/api/admin/announcements", requireAdmin, (req, res) =>
+app.get("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) =>
   res.json({ items: DB.listAnnouncements({ activeOnly: false }) }));
-app.post("/api/admin/announcements", requireAdmin, (req, res) => {
+app.post("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) => {
   const { title, body } = req.body || {};
   if (!title || !body) return res.status(400).json({ error: "title and body required" });
-  res.json({ item: DB.createAnnouncement({ title, body, createdBy: req.userId }) });
+  const item = DB.createAnnouncement({ title, body, createdBy: "admin:" + req.admin.username });
+  DB.audit(req.admin.id, "announcement.create", { id: item.id, title });
+  res.json({ item });
 });
-app.post("/api/admin/announcements/:id/active", requireAdmin, (req, res) => {
+app.post("/api/admin/announcements/:id/active", requirePerm("announcements.manage"), (req, res) => {
   DB.setAnnouncementActive(Number(req.params.id), !!req.body?.active);
+  DB.audit(req.admin.id, req.body?.active ? "announcement.show" : "announcement.hide", { id: Number(req.params.id) });
   res.json({ ok: true });
 });
-app.delete("/api/admin/announcements/:id", requireAdmin, (req, res) => {
+app.delete("/api/admin/announcements/:id", requirePerm("announcements.manage"), (req, res) => {
   DB.deleteAnnouncement(Number(req.params.id));
+  DB.audit(req.admin.id, "announcement.delete", { id: Number(req.params.id) });
   res.json({ ok: true });
 });
+
+/* ---------- Admin accounts ---------- */
+app.get("/api/admin/permissions", requirePerm("admins.manage"), (req, res) => res.json({ permissions: DB.PERMISSIONS }));
+app.get("/api/admin/admins", requirePerm("admins.manage"), (req, res) => res.json({ admins: DB.listAdmins() }));
+
+app.post("/api/admin/admins", requirePerm("admins.manage"), (req, res) => {
+  const { username, displayName, password, roleId } = req.body || {};
+  if (!usernameOk(username)) return res.status(400).json({ error: "bad_username" });
+  if (!pwOk(password)) return res.status(400).json({ error: "weak_password" });
+  if (!DB.getRole(Number(roleId))) return res.status(400).json({ error: "bad_role" });
+  if (DB.getAdminByUsername(username)) return res.status(409).json({ error: "username_taken" });
+  const id = DB.createAdmin({ username, displayName, passwordHash: hashPassword(password), roleId: Number(roleId) });
+  DB.audit(req.admin.id, "admin.create", { id, username, roleId: Number(roleId) });
+  res.json({ ok: true, id });
+});
+
+app.patch("/api/admin/admins/:id", requirePerm("admins.manage"), (req, res) => {
+  const id = Number(req.params.id);
+  const target = DB.getAdmin(id);
+  if (!target) return res.status(404).json({ error: "not found" });
+  const { displayName, roleId, active } = req.body || {};
+  if (roleId != null && !DB.getRole(Number(roleId))) return res.status(400).json({ error: "bad_role" });
+  if (id === req.admin.id && (active === false || (roleId != null && Number(roleId) !== target.role_id)))
+    return res.status(400).json({ error: "cannot_change_self" });
+  const before = { roleId: target.role_id, active: target.active };
+  DB.updateAdmin(id, { displayName, roleId: roleId != null ? Number(roleId) : null, active });
+  if (!DB.activeManagerCount()) {               // would lock everyone out of admin management
+    DB.updateAdmin(id, { roleId: before.roleId, active: !!before.active });
+    return res.status(400).json({ error: "last_manager" });
+  }
+  DB.audit(req.admin.id, "admin.update", { id, username: target.username, displayName, roleId, active });
+  res.json({ ok: true });
+});
+
+app.post("/api/admin/admins/:id/password", requirePerm("admins.manage"), (req, res) => {
+  const id = Number(req.params.id);
+  const target = DB.getAdmin(id);
+  if (!target) return res.status(404).json({ error: "not found" });
+  if (!pwOk(req.body?.password)) return res.status(400).json({ error: "weak_password" });
+  DB.setAdminPassword(id, hashPassword(req.body.password), id !== req.admin.id);   // owner must replace it
+  DB.audit(req.admin.id, "admin.password_reset", { id, username: target.username });
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/admins/:id", requirePerm("admins.manage"), (req, res) => {
+  const id = Number(req.params.id);
+  const target = DB.getAdmin(id);
+  if (!target) return res.status(404).json({ error: "not found" });
+  if (id === req.admin.id) return res.status(400).json({ error: "cannot_change_self" });
+  const others = DB.listAdmins().filter((a) => a.id !== id && a.active && DB.rolePerms(a.role_id).includes("admins.manage"));
+  if (!others.length) return res.status(400).json({ error: "last_manager" });
+  DB.deleteAdmin(id);
+  DB.audit(req.admin.id, "admin.delete", { id, username: target.username });
+  res.json({ ok: true });
+});
+
+/* ---------- Roles ---------- */
+app.get("/api/admin/roles", requirePerm("admins.manage"), (req, res) => res.json({ roles: DB.listRoles() }));
+
+app.post("/api/admin/roles", requirePerm("admins.manage"), (req, res) => {
+  const { name, description, permissions } = req.body || {};
+  if (!name || String(name).trim().length < 2) return res.status(400).json({ error: "bad_name" });
+  try {
+    const id = DB.createRole({ name: String(name).trim().slice(0, 60), description: description ? String(description).slice(0, 200) : null, permissions: Array.isArray(permissions) ? permissions : [] });
+    DB.audit(req.admin.id, "role.create", { id, name, permissions });
+    res.json({ ok: true, id });
+  } catch (_) { res.status(409).json({ error: "name_taken" }); }
+});
+
+app.patch("/api/admin/roles/:id", requirePerm("admins.manage"), (req, res) => {
+  const id = Number(req.params.id);
+  const role = DB.getRole(id);
+  if (!role) return res.status(404).json({ error: "not found" });
+  if (role.is_system) return res.status(400).json({ error: "system_role" });
+  const { name, description, permissions } = req.body || {};
+  const before = DB.rolePerms(id);
+  try {
+    DB.updateRole(id, { name: name ? String(name).trim().slice(0, 60) : null, description: description != null ? String(description).slice(0, 200) : null, permissions: Array.isArray(permissions) ? permissions : null });
+  } catch (_) { return res.status(409).json({ error: "name_taken" }); }
+  if (!DB.activeManagerCount()) { DB.updateRole(id, { permissions: before }); return res.status(400).json({ error: "last_manager" }); }
+  DB.audit(req.admin.id, "role.update", { id, name, permissions });
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/roles/:id", requirePerm("admins.manage"), (req, res) => {
+  const id = Number(req.params.id);
+  const role = DB.listRoles().find((r) => r.id === id);
+  if (!role) return res.status(404).json({ error: "not found" });
+  if (role.is_system) return res.status(400).json({ error: "system_role" });
+  if (role.admin_count) return res.status(400).json({ error: "role_in_use" });
+  DB.deleteRole(id);
+  DB.audit(req.admin.id, "role.delete", { id, name: role.name });
+  res.json({ ok: true });
+});
+
+app.get("/api/admin/audit", requirePerm("audit.view"), (req, res) => res.json({ items: DB.listAudit(300) }));
 
 /* ========== Config for the frontend ========== */
 app.get("/api/config", (req, res) => {

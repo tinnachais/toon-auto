@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
 <title>GooDoo Admin</title>
 <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,44 +17,54 @@
     --font:"Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
   button{font-family:inherit;cursor:pointer}
   .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
-  header{position:sticky;top:0;z-index:5;background:rgba(10,10,12,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:5;background:rgba(10,10,12,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .hd{display:flex;align-items:center;gap:12px;height:62px}
   .hd img{width:34px;height:34px}
   .hd h1{font-size:18px;margin:0;font-weight:800}
-  .hd .sp{flex:1}
-  .me{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
-  .me img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--surface-2)}
-  .btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px}
+  .sp{flex:1}
+  .me{color:var(--muted);font-size:14px;text-align:right;line-height:1.3}
+  .me b{color:var(--text);display:block}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px;white-space:nowrap}
   .btn:hover{background:var(--surface-2)}
   .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
   .btn.primary:hover{background:var(--red-2)}
   .btn.ghost{background:transparent}
+  .btn.danger{color:#ff8a8a}
+  .btn.sm{padding:5px 10px;font-size:13px}
   .btn:disabled{opacity:.4;cursor:not-allowed}
+  nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+  nav.tabs button{background:none;border:none;color:var(--muted);padding:12px 14px;font-weight:700;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+  nav.tabs button.on{color:var(--text);border-bottom-color:var(--red)}
   main{padding:22px 0 60px}
-  h2{font-size:17px;margin:28px 0 12px;font-weight:800}
+  h2{font-size:17px;margin:24px 0 12px;font-weight:800}
+  h2:first-child{margin-top:0}
   .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
   .tile .k{color:var(--muted);font-size:13px}
   .tile .v{font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
   table{width:100%;border-collapse:collapse}
-  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap;vertical-align:middle}
   th{color:var(--muted);font-weight:600;font-size:13px;background:var(--surface-2)}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  tbody tr{cursor:pointer}
-  tbody tr:hover{background:var(--surface-2)}
-  tbody tr.sel{background:#2a1416}
+  tr.click{cursor:pointer}
+  tr.click:hover{background:var(--surface-2)}
+  tr.sel{background:#2a1416}
   .u{display:flex;align-items:center;gap:10px}
   .u img,.u .ph{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--surface-2);flex-shrink:0;display:grid;place-items:center;color:var(--muted);font-weight:700}
-  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--red);color:var(--red);margin-left:6px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+  .badge.on{border-color:var(--ok);color:var(--ok)}
+  .badge.off{border-color:var(--faint);color:var(--faint)}
+  .badge.sys{border-color:var(--red);color:var(--red)}
   .muted{color:var(--muted)} .faint{color:var(--faint)}
   .scroll-x{overflow-x:auto}
   .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
-  .pad{padding:16px}
   .empty{padding:28px;text-align:center;color:var(--muted)}
+  .row-actions{display:flex;gap:6px;justify-content:flex-end}
   /* detail */
   .dhead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
   .dhead img,.dhead .ph{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--surface-2);display:grid;place-items:center;font-weight:800;color:var(--muted)}
@@ -64,57 +75,91 @@
   .mini .k{font-size:12px;color:var(--muted)}
   .sect{padding:14px 16px;border-bottom:1px solid var(--line)}
   .sect h3{margin:0 0 10px;font-size:14px;font-weight:700}
-  /* horizontal bars (events by type) — single series, one hue */
-  .hbar{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:10px;padding:4px 0;position:relative}
-  .hbar .lbl{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .hbar .track{height:14px;position:relative}
+  .hbar{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:10px;padding:4px 0}
+  .hbar .lbl{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .track{height:14px}
   .hbar .fill{height:100%;background:var(--red);border-radius:0 4px 4px 0;min-width:2px}
   .hbar .val{font-size:13px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
   .hbar:hover .fill{background:#f87171}
-  /* vertical bars (daily) */
-  .vchart{position:relative;height:130px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);padding-top:6px}
-  .vchart .col{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}
+  .vchart{height:130px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);padding-top:6px}
+  .vchart .col{flex:1;height:100%;display:flex;align-items:flex-end}
   .vchart .bar{width:100%;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
   .vchart .col:hover .bar{background:#f87171}
   .vaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px}
   .tip{position:fixed;pointer-events:none;background:#000;color:#fff;border:1px solid var(--line);font-size:12px;padding:6px 10px;border-radius:8px;z-index:50;white-space:nowrap;display:none}
   .ev{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .ev:last-child{border-bottom:none}
-  .ev .t{font-weight:600}
-  .ev .m{color:var(--muted)}
-  .ev .d{color:var(--faint);white-space:nowrap}
+  .ev .t{font-weight:600} .ev .m{color:var(--muted)} .ev .d{color:var(--faint);white-space:nowrap}
   .evs{max-height:340px;overflow:auto}
-  /* announcements */
+  /* forms */
   .form{display:grid;gap:10px;padding:16px}
-  input,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px}
+  label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+  input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px}
   textarea{min-height:90px;resize:vertical}
-  input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:0;border-color:transparent}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--red);outline-offset:0;border-color:transparent}
+  .hint{font-size:12px;color:var(--faint);font-weight:500}
+  .err{color:#ff7a7a;font-size:13px;min-height:18px}
   .ann{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
   .ann .b{flex:1;min-width:0}
   .ann .ti{font-weight:700}
   .ann .bd{color:var(--muted);font-size:14px;white-space:pre-wrap;word-break:break-word}
   .ann .dt{color:var(--faint);font-size:12px;margin-top:4px}
   .ann.off{opacity:.5}
-  .gate{max-width:420px;margin:12vh auto;text-align:center;padding:0 16px}
-  .gate img{width:84px;height:84px}
-  .gate h1{font-size:22px;margin:16px 0 6px}
-  .gate p{color:var(--muted);margin:0 0 18px}
-  @media (max-width:900px){ .grid2{grid-template-columns:1fr} .tiles{grid-template-columns:repeat(2,1fr)} }
+  /* roles */
+  .role{padding:16px;border-bottom:1px solid var(--line)}
+  .role:last-child{border-bottom:none}
+  .role-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .role-hd .nm{font-weight:800;font-size:16px}
+  .perms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;margin-top:12px}
+  .perm{display:flex;align-items:center;gap:8px;font-size:14px}
+  .perm input{width:18px;height:18px;accent-color:var(--red);flex-shrink:0}
+  .perm code{font-size:11px;color:var(--faint)}
+  /* auth screens */
+  .gate{max-width:400px;margin:10vh auto;padding:0 16px}
+  .gate .logo{display:block;width:72px;height:72px;margin:0 auto}
+  .gate h1{font-size:22px;margin:16px 0 4px;text-align:center}
+  .gate p.sub{color:var(--muted);margin:0 0 18px;text-align:center;font-size:14px}
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:grid;place-items:center;z-index:40;padding:16px}
+  .modal .box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+  .modal h3{margin:0;padding:16px 16px 0;font-size:17px}
+  .modal .acts{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px}
+  @media (max-width:900px){ .grid2{grid-template-columns:1fr} .tiles{grid-template-columns:repeat(2,1fr)} .hd .me{display:none} }
 </style>
 </head>
 <body>
 <div id="tip" class="tip"></div>
 
-<div id="gate" class="gate" hidden>
-  <img src="/icons/icon.svg" alt="" />
-  <h1 id="gateTitle">GooDoo Admin</h1>
-  <p id="gateMsg">เข้าสู่ระบบด้วยบัญชี LINE ที่เป็นแอดมิน</p>
-  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-    <a class="btn primary" id="gateLine" href="/auth/line/login">เข้าสู่ระบบด้วย LINE</a>
-    <a class="btn" id="gateDev" href="/auth/dev?admin=1&id=dev_admin&name=Dev%20Admin" hidden>Dev login (admin)</a>
-  </div>
+<!-- Forced password change (first login / after a reset) -->
+<div id="forcepw" class="gate" hidden>
+  <img class="logo" src="/icons/icon.svg" alt="" />
+  <h1>ตั้งรหัสผ่านใหม่</h1>
+  <p class="sub">ต้องเปลี่ยนรหัสผ่านก่อนเริ่มใช้งาน</p>
+  <form class="card form" id="forceForm">
+    <input type="text" id="fpUser" autocomplete="username" hidden />
+    <label class="f">รหัสผ่านปัจจุบัน<input id="fpCur" type="password" required autocomplete="current-password" /></label>
+    <label class="f">รหัสผ่านใหม่<input id="fpNew" type="password" required autocomplete="new-password" /><span class="hint">อย่างน้อย 10 ตัวอักษร</span></label>
+    <label class="f">ยืนยันรหัสผ่านใหม่<input id="fpNew2" type="password" required autocomplete="new-password" /></label>
+    <div class="err" id="fpErr"></div>
+    <button class="btn primary" type="submit">บันทึกรหัสผ่านใหม่</button>
+    <button class="btn ghost" type="button" id="fpLogout">ออกจากระบบ</button>
+  </form>
 </div>
 
+<!-- Login -->
+<div id="login" class="gate" hidden>
+  <img class="logo" src="/icons/icon.svg" alt="" />
+  <h1>GooDoo Admin</h1>
+  <p class="sub">เข้าสู่ระบบสำหรับผู้ดูแล</p>
+  <form class="card form" id="loginForm">
+    <label class="f">ชื่อผู้ใช้<input id="liUser" required autocomplete="username" /></label>
+    <label class="f">รหัสผ่าน<input id="liPw" type="password" required autocomplete="current-password" /></label>
+    <div class="err" id="liErr"></div>
+    <button class="btn primary" type="submit">เข้าสู่ระบบ</button>
+  </form>
+</div>
+
+<!-- App -->
 <div id="app" hidden>
   <header>
     <div class="wrap hd">
@@ -122,48 +167,94 @@
       <h1>GooDoo Admin</h1>
       <span class="sp"></span>
       <div class="me" id="me"></div>
-      <button class="btn ghost" id="refresh">รีเฟรช</button>
-      <button class="btn ghost" id="logout">ออกจากระบบ</button>
+      <button class="btn ghost" id="btnPw">เปลี่ยนรหัสผ่าน</button>
+      <button class="btn ghost" id="btnLogout">ออกจากระบบ</button>
     </div>
+    <div class="wrap"><nav class="tabs" id="tabs"></nav></div>
   </header>
 
   <main class="wrap">
-    <div class="tiles" id="tiles"></div>
+    <section data-panel="overview" hidden>
+      <div class="tiles" id="tiles"></div>
+      <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
+      <div class="grid2">
+        <div class="card scroll-x">
+          <table>
+            <thead><tr><th>ผู้ใช้</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
+            <tbody id="users"></tbody>
+          </table>
+        </div>
+        <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ทางซ้ายเพื่อดูพฤติกรรมการใช้งาน</div></div>
+      </div>
+    </section>
 
-    <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
-    <div class="grid2">
+    <section data-panel="announcements" hidden>
+      <h2>ส่งประกาศถึงผู้ใช้</h2>
+      <div class="grid2">
+        <div class="card">
+          <form class="form" id="annForm">
+            <input id="annTitle" maxlength="200" placeholder="หัวข้อประกาศ" required />
+            <textarea id="annBody" maxlength="4000" placeholder="ข้อความถึงผู้ใช้ทุกคน (แสดงในแอป)" required></textarea>
+            <div><button class="btn primary" id="annSend" type="submit">ส่งประกาศ</button></div>
+          </form>
+        </div>
+        <div class="card" id="annList"><div class="empty">ยังไม่มีประกาศ</div></div>
+      </div>
+    </section>
+
+    <section data-panel="admins" hidden>
+      <h2 style="display:flex;align-items:center;gap:10px">ผู้ดูแลระบบ <span class="sp"></span><button class="btn primary sm" id="btnNewAdmin">+ เพิ่มผู้ดูแล</button></h2>
       <div class="card scroll-x">
         <table>
-          <thead><tr>
-            <th>ผู้ใช้</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th>
-          </tr></thead>
-          <tbody id="users"></tbody>
+          <thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>บทบาท</th><th>สถานะ</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead>
+          <tbody id="admins"></tbody>
         </table>
       </div>
-      <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ทางซ้ายเพื่อดูพฤติกรรมการใช้งาน</div></div>
-    </div>
+    </section>
 
-    <h2>ส่งประกาศถึงผู้ใช้</h2>
-    <div class="grid2">
-      <div class="card">
-        <form class="form" id="annForm">
-          <input id="annTitle" maxlength="200" placeholder="หัวข้อประกาศ" required />
-          <textarea id="annBody" maxlength="4000" placeholder="ข้อความถึงผู้ใช้ทุกคน (แสดงในแอป)" required></textarea>
-          <div><button class="btn primary" id="annSend" type="submit">ส่งประกาศ</button></div>
-        </form>
+    <section data-panel="roles" hidden>
+      <h2 style="display:flex;align-items:center;gap:10px">บทบาทและสิทธิ์ <span class="sp"></span><button class="btn primary sm" id="btnNewRole">+ เพิ่มบทบาท</button></h2>
+      <div class="card" id="roles"></div>
+    </section>
+
+    <section data-panel="audit" hidden>
+      <h2>บันทึกการทำงานของผู้ดูแล</h2>
+      <div class="card scroll-x">
+        <table>
+          <thead><tr><th>เวลา</th><th>ผู้ดูแล</th><th>การกระทำ</th><th>รายละเอียด</th></tr></thead>
+          <tbody id="audit"></tbody>
+        </table>
       </div>
-      <div class="card" id="annList"><div class="empty">ยังไม่มีประกาศ</div></div>
-    </div>
+    </section>
   </main>
 </div>
 
+<div id="modal" class="modal" hidden><div class="box"><h3 id="mTitle"></h3><form class="form" id="mForm"></form></div></div>
+
 <script>
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ERR = {
+  bad_credentials: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", locked: "ลองผิดหลายครั้ง ระบบล็อกไว้ 15 นาที",
+  must_change_password: "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", same_password: "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
+  bad_username: "ชื่อผู้ใช้ต้องยาว 3–40 ตัว (a-z, 0-9, . _ -)", weak_password: "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร",
+  username_taken: "ชื่อผู้ใช้นี้มีอยู่แล้ว", cannot_change_self: "เปลี่ยนบทบาท ปิดใช้งาน หรือลบบัญชีของตัวเองไม่ได้",
+  last_manager: "ต้องมีผู้ดูแลที่จัดการผู้ดูแลได้อย่างน้อย 1 คนเสมอ", system_role: "บทบาทระบบแก้ไขหรือลบไม่ได้",
+  role_in_use: "ยังมีผู้ดูแลใช้บทบาทนี้อยู่", name_taken: "ชื่อบทบาทนี้มีอยู่แล้ว", bad_role: "บทบาทไม่ถูกต้อง",
+  bad_name: "ชื่อบทบาทสั้นเกินไป", forbidden: "ไม่มีสิทธิ์ทำรายการนี้", unauthorized: "หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่",
+};
+const errText = (e) => ERR[e && e.code] || "เกิดข้อผิดพลาด";
 const EV = {
-  login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ",
-  open_web: "เปิดเว็บ", play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ",
-  play_podcast: "ฟังพอดแคสต์", announcement_read: "อ่านประกาศ",
-  otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
+  login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ", open_web: "เปิดเว็บ",
+  play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ", play_podcast: "ฟังพอดแคสต์",
+  announcement_read: "อ่านประกาศ", otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
+};
+const AUD = {
+  "admin.seeded": "สร้างบัญชี admin เริ่มต้น", "admin.login": "เข้าสู่ระบบ", "admin.login_failed": "เข้าสู่ระบบไม่สำเร็จ",
+  "admin.password_changed": "เปลี่ยนรหัสผ่านตัวเอง", "admin.create": "เพิ่มผู้ดูแล", "admin.update": "แก้ไขผู้ดูแล",
+  "admin.password_reset": "ตั้งรหัสผ่านใหม่ให้ผู้ดูแล", "admin.delete": "ลบผู้ดูแล", "role.create": "เพิ่มบทบาท",
+  "role.update": "แก้ไขบทบาท", "role.delete": "ลบบทบาท", "announcement.create": "ส่งประกาศ",
+  "announcement.show": "แสดงประกาศ", "announcement.hide": "ซ่อนประกาศ", "announcement.delete": "ลบประกาศ",
 };
 const VIEW = { browser: "ดูในแอพ", watch: "ดูในรถ", listen: "ฟังในรถ", settings: "ตั้งค่า" };
 const evLabel = (t) => EV[t] || t;
@@ -180,17 +271,168 @@ const n = (x) => Number(x || 0).toLocaleString("th-TH");
 function el(tag, attrs = {}, kids = []) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
     if (k === "class") e.className = v;
     else if (k === "text") e.textContent = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (v != null) e.setAttribute(k, v);
+    else e.setAttribute(k, v === true ? "" : v);
   }
   (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && e.append(c));
   return e;
 }
-function avatar(u, cls) {
-  if (u.picture_url) return el("img", { src: u.picture_url, alt: "", class: cls || "" , referrerpolicy: "no-referrer" });
-  return el("div", { class: "ph " + (cls || ""), text: (u.display_name || "?").slice(0, 1) });
+function avatar(u) {
+  if (u.picture_url) return el("img", { src: u.picture_url, alt: "", referrerpolicy: "no-referrer" });
+  return el("div", { class: "ph", text: (u.display_name || "?").slice(0, 1) });
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error(j.error || "http " + r.status); e.code = j.error; e.status = r.status; throw e; }
+  return j;
+}
+const post = (p, body, method = "POST") => api(p, { method, body: JSON.stringify(body || {}) });
+
+/* tooltip */
+const tip = $("#tip");
+function hover(node, text) {
+  node.addEventListener("mouseenter", (e) => { tip.textContent = text; tip.style.display = "block"; move(e); });
+  node.addEventListener("mousemove", move);
+  node.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  function move(e) { tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+}
+
+/* generic modal: fields = [{key,label,type,value,options,hint}] -> resolves with values or null */
+function modal(title, fields, okText = "บันทึก") {
+  return new Promise((resolve) => {
+    $("#mTitle").textContent = title;
+    const f = $("#mForm"); f.innerHTML = "";
+    for (const fd of fields) {
+      let input;
+      if (fd.type === "select") {
+        input = el("select", { name: fd.key }, fd.options.map((o) => el("option", { value: o.value, selected: String(o.value) === String(fd.value) || null, text: o.label })));
+      } else if (fd.type === "checkbox") {
+        input = el("input", { type: "checkbox", name: fd.key, checked: fd.value ? true : null, style: "width:18px;height:18px;accent-color:var(--red)" });
+      } else {
+        input = el("input", { name: fd.key, type: fd.type || "text", value: fd.value ?? "", autocomplete: fd.type === "password" ? "new-password" : "off" });
+      }
+      f.append(el("label", { class: "f" }, [fd.label, input, fd.hint ? el("span", { class: "hint", text: fd.hint }) : null]));
+    }
+    const err = el("div", { class: "err" });
+    const acts = el("div", { class: "acts" }, [
+      el("button", { class: "btn ghost", type: "button", text: "ยกเลิก", onclick: () => close(null) }),
+      el("button", { class: "btn primary", type: "submit", text: okText }),
+    ]);
+    f.append(err, acts);
+    const close = (v) => { $("#modal").hidden = true; f.onsubmit = null; resolve(v); };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      const v = {};
+      for (const fd of fields) { const i = f.elements[fd.key]; v[fd.key] = fd.type === "checkbox" ? i.checked : i.value; }
+      close({ values: v, showError: null });
+    };
+    $("#modal").hidden = false;
+    const first = f.querySelector("input,select"); if (first) first.focus();
+  });
+}
+async function runModal(title, fields, action, okText) {
+  // re-open on error so the admin can fix the input
+  for (;;) {
+    const r = await modal(title, fields, okText);
+    if (!r) return false;
+    try { await action(r.values); return true; }
+    catch (e) { alert(errText(e)); fields = fields.map((fd) => ({ ...fd, value: fd.type === "password" ? "" : r.values[fd.key] })); }
+  }
+}
+
+/* ---------- boot / auth ---------- */
+let ME = null;
+const can = (p) => ME && ME.perms.includes(p);
+async function boot() {
+  let st; try { st = await api("/api/admin/auth/state"); } catch (_) { st = { me: null }; }
+  $("#forcepw").hidden = $("#login").hidden = $("#app").hidden = true;
+  if (!st.me) { $("#login").hidden = false; $("#liUser").focus(); return; }
+  if (st.me.mustChangePassword) {
+    $("#forcepw").hidden = false; $("#fpUser").value = st.me.username; $("#fpCur").focus(); return;
+  }
+  ME = st.me;
+  $("#app").hidden = false;
+  const me = $("#me"); me.innerHTML = "";
+  me.append(el("b", { text: ME.displayName || ME.username }), el("span", { text: ME.role || "" }));
+  buildTabs();
+}
+$("#forceForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#fpErr").textContent = "";
+  if ($("#fpNew").value !== $("#fpNew2").value) { $("#fpErr").textContent = "รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน"; return; }
+  try {
+    await post("/api/admin/auth/password", { current: $("#fpCur").value, next: $("#fpNew").value });
+    $("#fpCur").value = $("#fpNew").value = $("#fpNew2").value = "";
+    boot();
+  } catch (err) { $("#fpErr").textContent = errText(err); }
+});
+$("#fpLogout").addEventListener("click", async () => { await post("/api/admin/auth/logout"); location.reload(); });
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#liErr").textContent = "";
+  try { await post("/api/admin/auth/login", { username: $("#liUser").value.trim(), password: $("#liPw").value }); $("#liPw").value = ""; boot(); }
+  catch (err) { $("#liErr").textContent = errText(err); }
+});
+$("#btnLogout").addEventListener("click", async () => { await post("/api/admin/auth/logout"); location.reload(); });
+$("#btnPw").addEventListener("click", () => runModal("เปลี่ยนรหัสผ่าน", [
+  { key: "current", label: "รหัสผ่านปัจจุบัน", type: "password" },
+  { key: "next", label: "รหัสผ่านใหม่", type: "password", hint: "อย่างน้อย 10 ตัวอักษร" },
+  { key: "next2", label: "ยืนยันรหัสผ่านใหม่", type: "password" },
+], async (v) => {
+  if (v.next !== v.next2) { const e = new Error(); e.code = "mismatch"; ERR.mismatch = "รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน"; throw e; }
+  await post("/api/admin/auth/password", { current: v.current, next: v.next });
+  alert("เปลี่ยนรหัสผ่านแล้ว");
+}));
+
+/* ---------- tabs ---------- */
+const TABS = [
+  { key: "overview", label: "ภาพรวม & ผู้ใช้", show: () => can("dashboard.view") || can("users.view"), load: loadOverview },
+  { key: "announcements", label: "ประกาศ", show: () => can("announcements.manage"), load: loadAnnouncements },
+  { key: "admins", label: "ผู้ดูแล", show: () => can("admins.manage"), load: loadAdmins },
+  { key: "roles", label: "บทบาทและสิทธิ์", show: () => can("admins.manage"), load: loadRoles },
+  { key: "audit", label: "บันทึกการทำงาน", show: () => can("audit.view"), load: loadAudit },
+];
+function buildTabs() {
+  const nav = $("#tabs"); nav.innerHTML = "";
+  const visible = TABS.filter((t) => t.show());
+  if (!visible.length) { $("main").innerHTML = '<div class="empty">บทบาทของคุณยังไม่มีสิทธิ์ใดๆ — ติดต่อ Super Admin</div>'; return; }
+  visible.forEach((t) => nav.append(el("button", { "data-tab": t.key, text: t.label, onclick: () => openTab(t.key) })));
+  openTab(visible[0].key);
+}
+function openTab(key) {
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === key));
+  $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== key; });
+  TABS.find((t) => t.key === key).load().catch((e) => { if (e.status === 401) boot(); else alert(errText(e)); });
+}
+
+/* ---------- overview & users ---------- */
+async function loadOverview() {
+  const tiles = $("#tiles"); tiles.innerHTML = "";
+  if (can("dashboard.view")) {
+    const o = await api("/api/admin/overview");
+    [["ผู้ใช้ทั้งหมด", o.totalUsers], ["ใช้งาน 24 ชม.", o.activeToday], ["การใช้งาน 24 ชม.", o.eventsToday], ["การใช้งานทั้งหมด", o.totalEvents]]
+      .forEach(([k, v]) => tiles.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: n(v) })])));
+  }
+  if (can("users.view")) await loadUsers();
+}
+let selected = null;
+async function loadUsers() {
+  const { users } = await api("/api/admin/users");
+  const tb = $("#users"); tb.innerHTML = "";
+  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 5, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
+  users.forEach((u) => {
+    const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => openUser(u.id, tr) }, [
+      el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id })])),
+      el("td", { class: "muted", text: ago(u.last_active) }),
+      el("td", { class: "num", text: n(u.event_count) }),
+      el("td", { class: "num", text: n(u.active_days) }),
+      el("td", { class: "faint", text: fmt(u.created_at) }),
+    ]);
+    tb.append(tr);
+  });
+  if (selected) openUser(selected);
 }
 function metaText(type, metaStr) {
   let m = null; try { m = metaStr ? JSON.parse(metaStr) : null; } catch (_) {}
@@ -198,130 +440,44 @@ function metaText(type, metaStr) {
   if (type === "view") return VIEW[m.view] || m.view || "";
   return m.name || m.url || m.method || "";
 }
-async function api(path, opts = {}) {
-  const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
-  if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; throw e; }
-  return r.json();
-}
-
-/* tooltip */
-const tip = $("#tip");
-function showTip(e, html) { tip.textContent = html; tip.style.display = "block"; moveTip(e); }
-function moveTip(e) { tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
-function hideTip() { tip.style.display = "none"; }
-function hover(node, text) {
-  node.addEventListener("mouseenter", (e) => showTip(e, text));
-  node.addEventListener("mousemove", moveTip);
-  node.addEventListener("mouseleave", hideTip);
-}
-
-/* ---------- boot ---------- */
-async function boot() {
-  let me;
-  try { me = (await api("/api/me")).user; } catch (_) { me = null; }
-  if (!me || !me.isAdmin) {
-    $("#gate").hidden = false;
-    if (me && !me.isAdmin) {
-      $("#gateTitle").textContent = "ไม่มีสิทธิ์แอดมิน";
-      $("#gateMsg").textContent = `บัญชี "${me.name}" ยังไม่ได้เป็นแอดมิน — เพิ่ม LINE userId นี้ใน ADMIN_LINE_IDS: ${me.id}`;
-    }
-    try { const c = await api("/api/config"); if (c.devLogin) $("#gateDev").hidden = false; } catch (_) {}
-    return;
-  }
-  $("#app").hidden = false;
-  const meBox = $("#me"); meBox.innerHTML = "";
-  meBox.append(avatar({ picture_url: me.picture, display_name: me.name }), el("span", { text: me.name }));
-  await loadAll();
-}
-async function loadAll() { await Promise.all([loadOverview(), loadUsers(), loadAnnouncements()]); }
-
-async function loadOverview() {
-  const o = await api("/api/admin/overview");
-  const t = $("#tiles"); t.innerHTML = "";
-  [["ผู้ใช้ทั้งหมด", o.totalUsers], ["ใช้งาน 24 ชม.", o.activeToday], ["การใช้งาน 24 ชม.", o.eventsToday], ["การใช้งานทั้งหมด", o.totalEvents]]
-    .forEach(([k, v]) => t.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: n(v) })])));
-}
-
-let selected = null;
-async function loadUsers() {
-  const { users } = await api("/api/admin/users");
-  const tb = $("#users"); tb.innerHTML = "";
-  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 5, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
-  users.forEach((u) => {
-    const name = el("div", {}, [el("span", { text: u.display_name || u.id })]);
-    if (u.is_admin) name.append(el("span", { class: "badge", text: "ADMIN" }));
-    const tr = el("tr", { onclick: () => openUser(u.id, tr) }, [
-      el("td", {}, el("div", { class: "u" }, [avatar(u), name])),
-      el("td", { class: "muted", text: ago(u.last_active) }),
-      el("td", { class: "num", text: n(u.event_count) }),
-      el("td", { class: "num", text: n(u.active_days) }),
-      el("td", { class: "faint", text: fmt(u.created_at) }),
-    ]);
-    if (u.id === selected) tr.classList.add("sel");
-    tb.append(tr);
-  });
-  if (selected) openUser(selected);
-}
-
 async function openUser(id, tr) {
   selected = id;
-  document.querySelectorAll("#users tr").forEach((r) => r.classList.remove("sel"));
-  if (tr) tr.classList.add("sel");
-  const box = $("#detail");
-  box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  $$("#users tr").forEach((r) => r.classList.remove("sel")); if (tr) tr.classList.add("sel");
+  const box = $("#detail"); box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
   let d; try { d = await api("/api/admin/users/" + encodeURIComponent(id)); } catch (_) { box.innerHTML = '<div class="empty">โหลดไม่สำเร็จ</div>'; return; }
   box.innerHTML = "";
   const u = d.user;
-  box.append(el("div", { class: "dhead" }, [
-    avatar(u),
-    el("div", {}, [
-      el("div", { class: "nm", text: u.display_name || "(ไม่มีชื่อ)" }),
-      u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + u.phone + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
-      u.email ? el("div", { class: "muted", style: "font-size:13px", text: u.email }) : null,
-      el("code", { text: u.id }),
-    ]),
-  ]));
-  const lastActive = d.recent[0]?.created_at;
+  box.append(el("div", { class: "dhead" }, [avatar(u), el("div", {}, [
+    el("div", { class: "nm", text: u.display_name || "(ไม่มีชื่อ)" }),
+    u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + u.phone + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
+    u.email ? el("div", { class: "muted", style: "font-size:13px", text: u.email }) : null,
+    el("code", { text: u.id }),
+  ])]));
   box.append(el("div", { class: "mini" }, [
     el("div", {}, [el("div", { class: "v", text: n(d.total) }), el("div", { class: "k", text: "การใช้งานทั้งหมด" })]),
     el("div", {}, [el("div", { class: "v", text: n(d.daily.length) }), el("div", { class: "k", text: "วันที่ใช้งาน (30 วัน)" })]),
-    el("div", {}, [el("div", { class: "v", text: ago(lastActive) }), el("div", { class: "k", text: "ใช้งานล่าสุด" })]),
+    el("div", {}, [el("div", { class: "v", text: ago(d.recent[0]?.created_at) }), el("div", { class: "k", text: "ใช้งานล่าสุด" })]),
   ]));
-
-  // Events by type — horizontal bars, single series
   const s1 = el("div", { class: "sect" }, el("h3", { text: "ทำอะไรบ้าง (ตามประเภท)" }));
   const max = Math.max(1, ...d.byType.map((x) => x.n));
   if (!d.byType.length) s1.append(el("div", { class: "faint", text: "ยังไม่มีการใช้งาน" }));
   d.byType.forEach((x) => {
     const fill = el("div", { class: "fill" }); fill.style.width = (x.n / max * 100) + "%";
-    const row = el("div", { class: "hbar" }, [
-      el("div", { class: "lbl", text: evLabel(x.type) }),
-      el("div", { class: "track" }, fill),
-      el("div", { class: "val", text: n(x.n) }),
-    ]);
+    const row = el("div", { class: "hbar" }, [el("div", { class: "lbl", text: evLabel(x.type) }), el("div", { class: "track" }, fill), el("div", { class: "val", text: n(x.n) })]);
     hover(row, `${evLabel(x.type)}: ${n(x.n)} ครั้ง · ล่าสุด ${fmt(x.last)}`);
     s1.append(row);
   });
   box.append(s1);
-
-  // Daily activity — vertical bars, oldest -> newest
   const s2 = el("div", { class: "sect" }, el("h3", { text: "ปริมาณการใช้งานรายวัน" }));
   const days = [...d.daily].reverse();
   if (!days.length) s2.append(el("div", { class: "faint", text: "ยังไม่มีข้อมูล" }));
   else {
     const dmax = Math.max(1, ...days.map((x) => x.n));
     const chart = el("div", { class: "vchart" });
-    days.forEach((x) => {
-      const bar = el("div", { class: "bar" }); bar.style.height = (x.n / dmax * 100) + "%";
-      const col = el("div", { class: "col" }, bar);
-      hover(col, `${x.day}: ${n(x.n)} ครั้ง`);
-      chart.append(col);
-    });
+    days.forEach((x) => { const bar = el("div", { class: "bar" }); bar.style.height = (x.n / dmax * 100) + "%"; const col = el("div", { class: "col" }, bar); hover(col, `${x.day}: ${n(x.n)} ครั้ง`); chart.append(col); });
     s2.append(chart, el("div", { class: "vaxis" }, [el("span", { text: days[0].day }), el("span", { text: "สูงสุด " + n(dmax) + "/วัน" }), el("span", { text: days[days.length - 1].day })]));
   }
   box.append(s2);
-
-  // Recent activity
   const s3 = el("div", { class: "sect", style: "border-bottom:none" }, el("h3", { text: "กิจกรรมล่าสุด" }));
   const list = el("div", { class: "evs" });
   d.recent.forEach((e) => list.append(el("div", { class: "ev" }, [
@@ -329,8 +485,7 @@ async function openUser(id, tr) {
     el("div", { class: "d", text: fmt(e.created_at) }),
   ])));
   if (!d.recent.length) list.append(el("div", { class: "faint", text: "—" }));
-  s3.append(list);
-  box.append(s3);
+  s3.append(list); box.append(s3);
 }
 
 /* ---------- announcements ---------- */
@@ -342,8 +497,8 @@ async function loadAnnouncements() {
     const on = !!a.active;
     box.append(el("div", { class: "ann" + (on ? "" : " off") }, [
       el("div", { class: "b" }, [el("div", { class: "ti", text: a.title }), el("div", { class: "bd", text: a.body }), el("div", { class: "dt", text: fmt(a.created_at) + (on ? "" : " · ซ่อนอยู่") })]),
-      el("button", { class: "btn", text: on ? "ซ่อน" : "แสดง", onclick: async () => { await api(`/api/admin/announcements/${a.id}/active`, { method: "POST", body: JSON.stringify({ active: !on }) }); loadAnnouncements(); } }),
-      el("button", { class: "btn ghost", text: "ลบ", onclick: async () => { if (!confirm("ลบประกาศนี้?")) return; await api(`/api/admin/announcements/${a.id}`, { method: "DELETE" }); loadAnnouncements(); } }),
+      el("button", { class: "btn sm", text: on ? "ซ่อน" : "แสดง", onclick: async () => { await post(`/api/admin/announcements/${a.id}/active`, { active: !on }); loadAnnouncements(); } }),
+      el("button", { class: "btn sm ghost danger", text: "ลบ", onclick: async () => { if (!confirm("ลบประกาศนี้?")) return; await api(`/api/admin/announcements/${a.id}`, { method: "DELETE" }); loadAnnouncements(); } }),
     ]));
   });
 }
@@ -352,12 +507,128 @@ $("#annForm").addEventListener("submit", async (e) => {
   const title = $("#annTitle").value.trim(), body = $("#annBody").value.trim();
   if (!title || !body) return;
   $("#annSend").disabled = true;
-  try { await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ title, body }) }); $("#annTitle").value = ""; $("#annBody").value = ""; await loadAnnouncements(); }
-  catch (_) { alert("ส่งไม่สำเร็จ"); }
+  try { await post("/api/admin/announcements", { title, body }); $("#annTitle").value = ""; $("#annBody").value = ""; await loadAnnouncements(); }
+  catch (err) { alert(errText(err)); }
   $("#annSend").disabled = false;
 });
-$("#refresh").addEventListener("click", loadAll);
-$("#logout").addEventListener("click", async () => { await fetch("/auth/logout", { method: "POST" }); location.reload(); });
+
+/* ---------- admins ---------- */
+let ROLES = [];
+const roleOptions = () => ROLES.map((r) => ({ value: r.id, label: r.name }));
+async function loadAdmins() {
+  const [{ admins }, { roles }] = await Promise.all([api("/api/admin/admins"), api("/api/admin/roles")]);
+  ROLES = roles;
+  const tb = $("#admins"); tb.innerHTML = "";
+  admins.forEach((a) => {
+    const self = a.id === ME.id;
+    tb.append(el("tr", {}, [
+      el("td", {}, [el("b", { text: a.username }), self ? el("span", { class: "faint", text: " (คุณ)" }) : null]),
+      el("td", { text: a.display_name || "—" }),
+      el("td", { text: a.role_name || "—" }),
+      el("td", {}, el("span", { class: "badge " + (a.active ? "on" : "off"), text: a.active ? "ใช้งาน" : "ปิดใช้งาน" })),
+      el("td", { class: "muted", text: a.last_login_at ? ago(a.last_login_at) : "ยังไม่เคย" }),
+      el("td", {}, el("div", { class: "row-actions" }, [
+        el("button", { class: "btn sm", text: "แก้ไข", onclick: () => editAdmin(a) }),
+        el("button", { class: "btn sm", text: "ตั้งรหัสผ่านใหม่", onclick: () => resetPw(a) }),
+        self ? null : el("button", { class: "btn sm ghost danger", text: "ลบ", onclick: () => delAdmin(a) }),
+      ])),
+    ]));
+  });
+}
+$("#btnNewAdmin").addEventListener("click", async () => {
+  if (!ROLES.length) ROLES = (await api("/api/admin/roles")).roles;
+  const ok = await runModal("เพิ่มผู้ดูแล", [
+    { key: "username", label: "ชื่อผู้ใช้", hint: "3–40 ตัว: a-z 0-9 . _ -" },
+    { key: "displayName", label: "ชื่อที่แสดง" },
+    { key: "roleId", label: "บทบาท", type: "select", options: roleOptions(), value: (ROLES.find((r) => !r.is_system) || ROLES[0]).id },
+    { key: "password", label: "รหัสผ่านเริ่มต้น", type: "password", hint: "อย่างน้อย 10 ตัวอักษร — แจ้งผู้ดูแลให้เปลี่ยนเองหลังเข้าใช้" },
+  ], (v) => post("/api/admin/admins", { username: v.username.trim(), displayName: v.displayName.trim(), roleId: Number(v.roleId), password: v.password }), "เพิ่ม");
+  if (ok) loadAdmins();
+});
+async function editAdmin(a) {
+  const self = a.id === ME.id;
+  const fields = [{ key: "displayName", label: "ชื่อที่แสดง", value: a.display_name || "" }];
+  if (!self) fields.push(
+    { key: "roleId", label: "บทบาท", type: "select", options: roleOptions(), value: a.role_id },
+    { key: "active", label: "เปิดใช้งานบัญชี", type: "checkbox", value: !!a.active });
+  const ok = await runModal(`แก้ไข ${a.username}`, fields, (v) => post(`/api/admin/admins/${a.id}`, self
+    ? { displayName: v.displayName.trim() }
+    : { displayName: v.displayName.trim(), roleId: Number(v.roleId), active: !!v.active }, "PATCH"));
+  if (ok) { loadAdmins(); if (self) boot(); }
+}
+async function resetPw(a) {
+  const ok = await runModal(`ตั้งรหัสผ่านใหม่ให้ ${a.username}`, [
+    { key: "password", label: "รหัสผ่านใหม่", type: "password", hint: "อย่างน้อย 10 ตัวอักษร — เซสชันเดิมของบัญชีนี้จะหลุดทันที" },
+  ], (v) => post(`/api/admin/admins/${a.id}/password`, { password: v.password }), "ตั้งรหัสผ่าน");
+  if (ok) alert("ตั้งรหัสผ่านใหม่แล้ว");
+}
+async function delAdmin(a) {
+  if (!confirm(`ลบผู้ดูแล "${a.username}"? กู้คืนไม่ได้`)) return;
+  try { await api(`/api/admin/admins/${a.id}`, { method: "DELETE" }); loadAdmins(); } catch (e) { alert(errText(e)); }
+}
+
+/* ---------- roles ---------- */
+async function loadRoles() {
+  const [{ roles }, { permissions }] = await Promise.all([api("/api/admin/roles"), api("/api/admin/permissions")]);
+  ROLES = roles;
+  const box = $("#roles"); box.innerHTML = "";
+  roles.forEach((r) => {
+    const checks = Object.entries(permissions).map(([p, label]) =>
+      el("label", { class: "perm" }, [
+        el("input", { type: "checkbox", value: p, checked: r.permissions.includes(p) || null, disabled: r.is_system ? true : null }),
+        el("span", {}, [label, el("br"), el("code", { text: p })]),
+      ]));
+    const head = el("div", { class: "role-hd" }, [
+      el("span", { class: "nm", text: r.name }),
+      r.is_system ? el("span", { class: "badge sys", text: "ระบบ · ทุกสิทธิ์" }) : null,
+      el("span", { class: "badge", text: `ผู้ดูแล ${r.admin_count} คน` }),
+      el("span", { class: "sp" }),
+      r.is_system ? null : el("button", { class: "btn sm", text: "แก้ชื่อ", onclick: () => renameRole(r) }),
+      r.is_system ? null : el("button", { class: "btn sm primary", text: "บันทึกสิทธิ์", onclick: async () => {
+        const perms = $$("input[type=checkbox]", card).filter((c) => c.checked).map((c) => c.value);
+        try { await post(`/api/admin/roles/${r.id}`, { permissions: perms }, "PATCH"); await loadRoles(); boot(); }
+        catch (e) { alert(errText(e)); loadRoles(); }
+      } }),
+      r.is_system ? null : el("button", { class: "btn sm ghost danger", text: "ลบ", onclick: async () => {
+        if (!confirm(`ลบบทบาท "${r.name}"?`)) return;
+        try { await api(`/api/admin/roles/${r.id}`, { method: "DELETE" }); loadRoles(); } catch (e) { alert(errText(e)); }
+      } }),
+    ]);
+    const card = el("div", { class: "role" }, [head, r.description ? el("div", { class: "muted", style: "font-size:13px;margin-top:4px", text: r.description }) : null, el("div", { class: "perms" }, checks)]);
+    box.append(card);
+  });
+}
+async function renameRole(r) {
+  const ok = await runModal(`แก้ไขบทบาท ${r.name}`, [
+    { key: "name", label: "ชื่อบทบาท", value: r.name },
+    { key: "description", label: "คำอธิบาย", value: r.description || "" },
+  ], (v) => post(`/api/admin/roles/${r.id}`, { name: v.name.trim(), description: v.description.trim() }, "PATCH"));
+  if (ok) loadRoles();
+}
+$("#btnNewRole").addEventListener("click", async () => {
+  const ok = await runModal("เพิ่มบทบาท", [
+    { key: "name", label: "ชื่อบทบาท" },
+    { key: "description", label: "คำอธิบาย" },
+  ], (v) => post("/api/admin/roles", { name: v.name.trim(), description: v.description.trim(), permissions: [] }), "เพิ่ม");
+  if (ok) loadRoles();
+});
+
+/* ---------- audit ---------- */
+async function loadAudit() {
+  const { items } = await api("/api/admin/audit");
+  const tb = $("#audit"); tb.innerHTML = "";
+  if (!items.length) { tb.append(el("tr", {}, el("td", { colspan: 4, class: "empty", text: "ยังไม่มีบันทึก" }))); return; }
+  items.forEach((l) => {
+    let d = ""; try { const o = l.detail ? JSON.parse(l.detail) : null; d = o ? Object.entries(o).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`).join(" · ") : ""; } catch (_) {}
+    tb.append(el("tr", {}, [
+      el("td", { class: "muted", text: fmt(l.created_at) }),
+      el("td", { text: l.username || "—" }),
+      el("td", { text: AUD[l.action] || l.action }),
+      el("td", { class: "faint", style: "white-space:normal", text: d }),
+    ]));
+  });
+}
+
 boot();
 </script>
 </body>
