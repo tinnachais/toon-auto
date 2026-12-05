@@ -1,5 +1,5 @@
 /* Toon Auto — service worker (network-first shell, offline fallback) */
-const CACHE = "toon-auto-v4";
+const CACHE = "toon-auto-v5";
 const SHELL = [
   "./",
   "./index.html",

@@ -76,6 +76,24 @@
           <button id="closePlayer" class="close-player" title="ปิด"></button>
         </div>
 
+        <section class="iptv-block">
+          <h2 class="section-title">IPTV · ทีวีออนไลน์ (M3U)</h2>
+          <div class="url-bar url-bar--sm">
+            <span class="url-ic"></span>
+            <input id="m3uInput" type="text" inputmode="url" placeholder="วางลิงก์เพลย์ลิสต์ .m3u / .m3u8" />
+            <button id="m3uAdd" class="btn-primary">เพิ่ม</button>
+          </div>
+          <div id="m3uPlaylists" class="chip-row"></div>
+          <div id="m3uBar" class="iptv-bar" hidden>
+            <div class="iptv-search">
+              <span class="url-ic"></span>
+              <input id="m3uSearch" type="text" inputmode="search" placeholder="ค้นหาช่อง…" />
+            </div>
+            <span id="m3uCount" class="iptv-count"></span>
+          </div>
+          <div id="m3uChannels" class="iptv-grid"></div>
+        </section>
+
         <section id="searchSection" hidden>
           <h2 class="section-title"><span id="searchTitle">ผลการค้นหา</span>
             <button class="link-btn" id="searchClear">ล้าง</button></h2>
@@ -257,6 +275,7 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>
 </html>

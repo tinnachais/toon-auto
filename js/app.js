@@ -147,6 +147,7 @@ const db = {
   customStations: store.get("customStations", []),
   customApps: store.get("customApps", []),
   podFeeds: store.get("podFeeds", []),
+  iptvPlaylists: store.get("iptvPlaylists", []),
 };
 const save = (k) => store.set(k, db[k]);
 
@@ -389,6 +390,8 @@ function blockedByDriving() {
   return false;
 }
 let ytApiState = 0, ytPlayer = null, pendingYtId = null;
+let currentHls = null;
+function destroyHls() { if (currentHls) { try { currentHls.destroy(); } catch (_) {} currentHls = null; } }
 function loadYtApi() {
   if (ytApiState !== 0) return;
   ytApiState = 1;
@@ -401,6 +404,7 @@ window.onYouTubeIframeAPIReady = function () {
   if (pendingYtId) { const id = pendingYtId; pendingYtId = null; createYtPlayer(id); }
 };
 function createYtPlayer(id) {
+  destroyHls();
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   playerBox.innerHTML = '<div id="ytplayer"></div>';
   ytPlayer = new YT.Player("ytplayer", {
@@ -433,17 +437,159 @@ function playYouTube(id, meta) {
 }
 function playVideoUrl(url, meta) {
   if (blockedByDriving()) return;
+  destroyHls();
   playerBox.innerHTML = "";
   playerBox.append(el("video", { src: url, controls: "true", autoplay: "true", playsinline: "true" }));
   playerWrap.hidden = false;
   playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
   pushRecent({ t: "video", src: "url", ref: url, name: meta?.name || "วิดีโอ", sub: meta?.sub || "" });
 }
-function playVideoItem(v) { if (v.src === "yt") playYouTube(v.ref, v); else playVideoUrl(v.ref, v); }
+function playVideoItem(v) {
+  if (v.src === "yt") playYouTube(v.ref, v);
+  else if (v.src === "iptv") playChannel({ url: v.ref, name: v.name, group: v.sub });
+  else playVideoUrl(v.ref, v);
+}
 $("#closePlayer").addEventListener("click", () => {
+  destroyHls();
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   playerBox.innerHTML = ""; playerWrap.hidden = true;
 });
+
+/* ---------- IPTV / M3U ---------- */
+let iptvChannels = [];
+const iptvCache = {};
+
+function parseM3U(text) {
+  const lines = (text || "").split(/\r?\n/);
+  const out = []; let cur = null;
+  for (let ln of lines) {
+    ln = ln.trim();
+    if (ln.startsWith("#EXTINF")) {
+      const name = ln.includes(",") ? ln.slice(ln.lastIndexOf(",") + 1).trim() : "";
+      const logo = (ln.match(/tvg-logo="([^"]*)"/i) || [])[1] || "";
+      const group = (ln.match(/group-title="([^"]*)"/i) || [])[1] || "";
+      cur = { name: name || "ช่อง", logo, group };
+    } else if (ln && !ln.startsWith("#")) {
+      if (cur) { cur.url = ln; out.push(cur); cur = null; }
+    }
+  }
+  return out;
+}
+async function fetchText(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (r.ok) { const t = await r.text(); if (t && t.includes("#EXT")) return t; }
+  } catch (_) {}
+  const r = await fetch(CORS_PROXY + encodeURIComponent(url), { signal: AbortSignal.timeout(14000) });
+  return await r.text();
+}
+
+function renderPlaylists() {
+  const row = $("#m3uPlaylists"); row.innerHTML = "";
+  db.iptvPlaylists.forEach((p, i) => {
+    const chip = el("div", { class: "chip", onclick: () => { selectChip(chip); loadPlaylist(p.url); } }, [
+      el("span", {}, "📺 " + p.name),
+      el("button", { class: "chip-x", title: "ลบ", onclick: (e) => {
+        e.stopPropagation(); db.iptvPlaylists.splice(i, 1); save("iptvPlaylists"); renderPlaylists();
+        if (!db.iptvPlaylists.length) { $("#m3uChannels").innerHTML = ""; $("#m3uBar").hidden = true; }
+      } }, "✕"),
+    ]);
+    row.append(chip);
+  });
+}
+function selectChip(chip) {
+  $$("#m3uPlaylists .chip").forEach((c) => c.classList.remove("is-active"));
+  chip.classList.add("is-active");
+}
+async function loadPlaylist(url) {
+  const box = $("#m3uChannels");
+  box.innerHTML = '<div class="ep-empty">กำลังโหลดเพลย์ลิสต์…</div>';
+  $("#m3uBar").hidden = true;
+  try {
+    let chans = iptvCache[url];
+    if (!chans) { chans = parseM3U(await fetchText(url)); iptvCache[url] = chans; }
+    iptvChannels = chans;
+    if (!chans.length) { box.innerHTML = '<div class="ep-empty">ไม่พบช่องในเพลย์ลิสต์นี้</div>'; return; }
+    $("#m3uSearch").value = ""; renderChannels(""); $("#m3uBar").hidden = false;
+  } catch (_) {
+    box.innerHTML = '<div class="ep-empty">โหลดเพลย์ลิสต์ไม่ได้ (ลิงก์ผิด หรือถูกบล็อก CORS)</div>';
+  }
+}
+function renderChannels(q) {
+  const box = $("#m3uChannels"); box.innerHTML = "";
+  const ql = (q || "").trim().toLowerCase();
+  let list = iptvChannels;
+  if (ql) list = list.filter((c) => c.name.toLowerCase().includes(ql) || (c.group || "").toLowerCase().includes(ql));
+  $("#m3uCount").textContent = list.length + " ช่อง";
+  list.slice(0, 150).forEach((c) => {
+    const ic = el("div", { class: "ch-logo" });
+    if (c.logo) {
+      const img = el("img", { src: c.logo, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+      img.addEventListener("error", () => { img.remove(); if (!ic.childElementCount) ic.append(el("span", { class: "ch-ph", html: ICON.play })); });
+      ic.append(img);
+    } else ic.append(el("span", { class: "ch-ph", html: ICON.play }));
+    box.append(el("button", { class: "ch-card", onclick: () => playChannel(c) }, [
+      ic,
+      el("div", { class: "ch-name" }, c.name),
+      c.group ? el("div", { class: "ch-grp" }, c.group) : null,
+    ]));
+  });
+  if (list.length > 150) box.append(el("div", { class: "ep-empty" }, `แสดง 150 จาก ${list.length} ช่อง — พิมพ์ค้นหาเพื่อกรอง`));
+}
+function playChannel(c) {
+  if (blockedByDriving()) return;
+  destroyHls();
+  if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
+  const v = el("video", { controls: "true", autoplay: "true", playsinline: "true" });
+  playerBox.innerHTML = ""; playerBox.append(v);
+  playerWrap.hidden = false;
+  playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
+  const isHls = /\.m3u8(\?|$)/i.test(c.url);
+  if (isHls && window.Hls && window.Hls.isSupported()) {
+    const hls = new window.Hls({ maxBufferLength: 12 });
+    currentHls = hls;
+    hls.loadSource(c.url);
+    hls.attachMedia(v);
+    hls.on(window.Hls.Events.MANIFEST_PARSED, () => { v.play().catch(() => {}); });
+    hls.on(window.Hls.Events.ERROR, (_e, d) => { if (d && d.fatal) showChannelError(c.url); });
+  } else {
+    v.src = c.url;
+    v.play().catch(() => {});
+    v.addEventListener("error", () => showChannelError(c.url));
+  }
+  pushRecent({ t: "video", src: "iptv", ref: c.url, name: c.name || "ช่อง", sub: c.group || "IPTV" });
+}
+function showChannelError(url) {
+  destroyHls();
+  playerBox.innerHTML = "";
+  playerBox.append(el("div", { class: "yt-error" }, [
+    el("div", { class: "yt-error-ic" }, "📺"),
+    el("div", { class: "yt-error-msg" }, "เล่นช่องนี้ไม่ได้ (ช่องปิด หรือถูกบล็อก CORS)"),
+    el("button", { class: "btn-primary", onclick: () => window.open(url, "_blank", "noopener") }, "ลองเปิดในเบราว์เซอร์ ↗"),
+  ]));
+}
+async function addM3u() {
+  const url = $("#m3uInput").value.trim();
+  if (!/^https?:/i.test(url)) { alert("วางลิงก์ .m3u / .m3u8 ที่ถูกต้อง"); return; }
+  const box = $("#m3uChannels");
+  box.innerHTML = '<div class="ep-empty">กำลังโหลดเพลย์ลิสต์…</div>';
+  $("#m3uBar").hidden = true;
+  try {
+    const chans = parseM3U(await fetchText(url));
+    iptvCache[url] = chans;
+    const name = (url.split("/").pop() || "").split("?")[0] || "เพลย์ลิสต์";
+    if (!db.iptvPlaylists.some((p) => p.url === url)) { db.iptvPlaylists.unshift({ url, name }); save("iptvPlaylists"); renderPlaylists(); }
+    $("#m3uInput").value = "";
+    iptvChannels = chans;
+    if (!chans.length) { box.innerHTML = '<div class="ep-empty">ไม่พบช่องในเพลย์ลิสต์นี้</div>'; return; }
+    $("#m3uSearch").value = ""; renderChannels(""); $("#m3uBar").hidden = false;
+  } catch (_) {
+    box.innerHTML = '<div class="ep-empty">โหลดเพลย์ลิสต์ไม่ได้ (ลิงก์ผิด หรือถูกบล็อก CORS)</div>';
+  }
+}
+$("#m3uAdd").addEventListener("click", addM3u);
+$("#m3uInput").addEventListener("keydown", (e) => { if (e.key === "Enter") addM3u(); });
+$("#m3uSearch").addEventListener("input", (e) => renderChannels(e.target.value));
 
 /* ---------- Watch search ---------- */
 function handleWatchInput() {
@@ -737,6 +883,7 @@ function init() {
   renderServices();
   renderWatch();
   renderListen();
+  renderPlaylists();
   updateNpFav();
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
