@@ -27,7 +27,7 @@
         </div>
         <div class="tb-titles">
           <div class="tb-eyebrow">GOODOO</div>
-          <h1 id="viewTitle">เบราว์เซอร์</h1>
+          <h1 id="viewTitle">ดูในแอพ</h1>
         </div>
       </div>
       <div class="clock" id="clock">--:--</div>
@@ -58,7 +58,7 @@
 
         <div class="sec-head">
           <span>เปิดบริการโปรด</span>
-          <button class="sec-link" id="favFilter"><span class="sl-star">★</span> รายการโปรด</button>
+          <button class="sec-link" id="favFilter"><span class="sl-star"></span> รายการโปรด</button>
         </div>
         <div id="serviceGrid" class="service-grid"></div>
 
@@ -225,6 +225,14 @@
             </div>
             <button class="switch" id="swDrive" role="switch" aria-checked="false"><span class="knob"></span></button>
           </div>
+          <div class="set-row" id="rowMediaFolder" hidden>
+            <div class="sr-ic" data-ic="folder"></div>
+            <div class="sr-main">
+              <div class="sr-label">โฟลเดอร์สื่อในเครื่อง</div>
+              <div class="sr-note">เลือกโฟลเดอร์วิดีโอ/เพลงในเครื่อง เพื่อเล่นบนจอรถ</div>
+            </div>
+            <div class="sr-chev">›</div>
+          </div>
           <div class="set-row" id="rowFs">
             <div class="sr-ic" data-ic="expand"></div>
             <div class="sr-label">เต็มจอ</div>
@@ -238,13 +246,13 @@
     <!-- ===== Bottom tab bar ===== -->
     <nav class="tabbar" id="tabs">
       <button class="tab-btn is-active" data-view="browser">
-        <span class="ti" data-ic="globe"></span><span class="tl">เบราว์เซอร์</span>
+        <span class="ti" data-ic="globe"></span><span class="tl">ดูในแอพ</span>
       </button>
       <button class="tab-btn" data-view="watch">
         <span class="ti" data-ic="car"></span><span class="tl">ดูในรถ</span>
       </button>
       <button class="tab-btn" data-view="listen">
-        <span class="ti" data-ic="music"></span><span class="tl">ฟัง</span>
+        <span class="ti" data-ic="music"></span><span class="tl">ฟังในรถ</span>
       </button>
       <button class="tab-btn" data-view="settings">
         <span class="ti" data-ic="sliders"></span><span class="tl">ตั้งค่า</span>
@@ -259,7 +267,7 @@
         <div class="np-sub">กำลังเล่น • GooDoo</div>
       </div>
       <div class="np-controls">
-        <button id="npFav" class="np-btn" title="รายการโปรด">☆</button>
+        <button id="npFav" class="np-btn" title="รายการโปรด"></button>
         <button id="npToggle" class="np-btn np-btn--main" title="เล่น/หยุด"></button>
         <button id="npStop" class="np-btn" title="หยุด"></button>
       </div>

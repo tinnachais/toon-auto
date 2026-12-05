@@ -8,6 +8,7 @@ import android.os.Message
 import android.view.Gravity
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -65,23 +66,12 @@ class MainActivity : Activity() {
             }
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        // Expose the native media-folder picker to the web Settings screen.
+        // (Replaces the old floating overlay button; the picker now lives in
+        //  ตั้งค่า → โหมดในรถ inside the web UI.)
+        web.addJavascriptInterface(WebBridge(), "GooDooNative")
         web.loadUrl(Config.WEB_URL)
         root.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
-
-        // Small, unobtrusive media-folder button
-        val folderBtn = Button(this).apply {
-            text = "📁"
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#661F2C3E"))
-            alpha = 0.6f
-            setOnClickListener { pickFolder() }
-        }
-        root.addView(folderBtn, FrameLayout.LayoutParams(WRAP, WRAP).apply {
-            gravity = Gravity.TOP or Gravity.END
-            val m = (12 * resources.displayMetrics.density).toInt()
-            topMargin = m; rightMargin = m
-        })
 
         setContentView(root)
     }
@@ -122,6 +112,12 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+
+    /** Bridge so a button in the web Settings UI can open the native folder picker. */
+    inner class WebBridge {
+        @JavascriptInterface
+        fun pickMediaFolder() { runOnUiThread { pickFolder() } }
     }
 
     companion object {

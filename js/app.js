@@ -30,7 +30,11 @@ const ICON = {
   stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>',
   trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l.9 12a2 2 0 0 0 2 1.9h5.2a2 2 0 0 0 2-1.9l.9-12"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h3.8a1.5 1.5 0 0 1 1.2.6l.9 1.2a1.5 1.5 0 0 0 1.2.6h4.9A1.5 1.5 0 0 1 20 9.9V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
+  starOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
 };
+const starSvg = (on) => (on ? ICON.starOn : ICON.star);
 
 /* ---------- Brand service tiles (open in in-app browser) ---------- */
 const svcSvg = {
@@ -85,9 +89,9 @@ const GRADS = [
 const gradFor = (i) => GRADS[Math.abs(i) % GRADS.length];
 
 const VIEW_META = {
-  browser: "เบราว์เซอร์",
+  browser: "ดูในแอพ",
   watch: "ดูในรถ",
-  listen: "ฟัง",
+  listen: "ฟังในรถ",
   settings: "ตั้งค่า",
 };
 
@@ -202,6 +206,8 @@ function injectIcons() {
   $("#webReload").innerHTML = ICON.go;
   $("#closePlayer").innerHTML = ICON.x;
   $$(".nav-btn").forEach((b) => { b.innerHTML = ICON[b.dataset.nav] || ""; });
+  const sl = $(".sl-star"); if (sl) sl.innerHTML = ICON.star;
+  if (typeof npFav !== "undefined" && npFav) npFav.innerHTML = ICON.star;
 }
 
 /* ---------- Views ---------- */
@@ -299,7 +305,8 @@ function renderServices() {
     ic.innerHTML = s.icon ||
       `<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="38" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">${(s.name[0] || "W").toUpperCase()}</text></svg>`;
     const star = el("button", { class: "svc-star" + (isFavSvc(s.name) ? " is-fav" : ""), title: "รายการโปรด",
-      onclick: (e) => { e.stopPropagation(); toggleFavSvc(s.name); } }, isFavSvc(s.name) ? "★" : "☆");
+      html: starSvg(isFavSvc(s.name)),
+      onclick: (e) => { e.stopPropagation(); toggleFavSvc(s.name); } });
     const children = [ic, el("div", { class: "svc-name" }, s.name), star];
     if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: "ลบ",
       onclick: (e) => { e.stopPropagation(); db.customApps.splice(s.ci, 1); save("customApps"); renderServices(); } }));
@@ -376,6 +383,11 @@ function initSettings() {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
     else document.exitFullscreen?.();
   });
+  const mf = $("#rowMediaFolder");
+  if (mf && window.GooDooNative && typeof window.GooDooNative.pickMediaFolder === "function") {
+    mf.hidden = false;
+    mf.addEventListener("click", () => { try { window.GooDooNative.pickMediaFolder(); } catch (_) {} });
+  }
 }
 
 /* ---------- Driving mode ---------- */
@@ -682,7 +694,7 @@ function updateNpFav() {
   npFav.hidden = false;
   const fav = isFavStation(state.nowItem);
   npFav.classList.toggle("is-fav", fav);
-  npFav.textContent = fav ? "★" : "☆";
+  npFav.innerHTML = starSvg(fav);
 }
 function playAudio(url, title, sub) {
   state.playingUrl = url;
@@ -734,8 +746,9 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   const img = el("img", { alt: v.name, loading: "lazy", referrerpolicy: "no-referrer" });
   if (v.src === "yt") img.src = `https://i.ytimg.com/vi/${v.ref}/mqdefault.jpg`;
   img.addEventListener?.("error", () => img.remove());
-  const fav = el("button", { class: "fav-btn", title: "รายการโปรด",
-    onclick: (e) => { e.stopPropagation(); toggleFavVideo(v); } }, isFavVideo(v) ? "★" : "☆");
+  const fav = el("button", { class: "fav-btn" + (isFavVideo(v) ? " is-fav" : ""), title: "รายการโปรด",
+    html: starSvg(isFavVideo(v)),
+    onclick: (e) => { e.stopPropagation(); toggleFavVideo(v); } });
   const children = [
     el("div", { class: "v-thumb" }, [v.src === "yt" ? img : null, el("div", { class: "v-play", html: ICON.play })]),
     fav,
@@ -749,8 +762,9 @@ function renderVideoCard(v, grid, { removable, onRemove } = {}) {
   grid.append(el("button", { class: "v-card", onclick: () => playVideoItem(v) }, children));
 }
 function renderStationCard(s, grid, idx, { removable, onRemove } = {}) {
-  const fav = el("button", { class: "fav-btn", title: "รายการโปรด",
-    onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } }, isFavStation(s) ? "★" : "☆");
+  const fav = el("button", { class: "fav-btn" + (isFavStation(s) ? " is-fav" : ""), title: "รายการโปรด",
+    html: starSvg(isFavStation(s)),
+    onclick: (e) => { e.stopPropagation(); toggleFavStation(s); } });
   const children = [
     el("div", { class: "s-ic", html: ICON.radio }),
     el("div", { class: "s-now" }, [
