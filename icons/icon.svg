@@ -22,13 +22,13 @@
   <path d="M150 362 A150 150 0 1 1 362 362"
         fill="none" stroke="url(#ring)" stroke-width="42" stroke-linecap="round"/>
 
-  <!-- speed-level tick marks around the dial -->
-  <g stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity="0.9">
-    <line x1="130" y1="256" x2="148" y2="256"/>
-    <line x1="166.9" y1="166.9" x2="179.6" y2="179.6"/>
-    <line x1="256" y1="130" x2="256" y2="148"/>
-    <line x1="345.1" y1="166.9" x2="332.4" y2="179.6"/>
-    <line x1="382" y1="256" x2="364" y2="256"/>
+  <!-- speed-level tick marks around the dial (short, red) -->
+  <g stroke="#FF5252" stroke-width="8" stroke-linecap="round">
+    <line x1="133" y1="256" x2="144" y2="256"/>
+    <line x1="169" y1="169" x2="176.8" y2="176.8"/>
+    <line x1="256" y1="133" x2="256" y2="144"/>
+    <line x1="343" y1="169" x2="335.2" y2="176.8"/>
+    <line x1="379" y1="256" x2="368" y2="256"/>
   </g>
 
   <!-- rounded play triangle -->
