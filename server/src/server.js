@@ -83,11 +83,31 @@ app.get("/auth/line/login", (req, res) => {
   res.redirect(url.toString());
 });
 
+// Readable error page for failed sign-ins (reason code shown, never secrets).
+function loginErrorPage(res, status, reason) {
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  res.status(status).type("html").send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GooDoo — เข้าสู่ระบบไม่สำเร็จ</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#08080a;color:#f4f2f3;font-family:system-ui,sans-serif;padding:24px">
+<div style="max-width:380px;text-align:center">
+<img src="/icons/icon.svg" alt="" width="84" height="84">
+<h2 style="margin:18px 0 8px">เข้าสู่ระบบด้วย LINE ไม่สำเร็จ</h2>
+<p style="color:#a39ba1;margin:0 0 6px">กรุณาลองใหม่อีกครั้ง หากยังไม่ได้ให้แจ้งทีมงานพร้อมรหัสด้านล่าง</p>
+<code style="display:inline-block;margin:6px 0 22px;color:#ff7a7a">${esc(reason)}</code><br>
+<a href="/app" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#06C755;color:#fff;text-decoration:none;font-weight:700">ลองอีกครั้ง</a>
+</div></body>`);
+}
+
 app.get("/auth/line/callback", async (req, res) => {
   try {
     const { code, state } = req.query;
+    if (req.query.error) {   // user cancelled on LINE, or LINE refused the request
+      console.error(`[line] authorize error: ${req.query.error} ${req.query.error_description || ""}`);
+      return loginErrorPage(res, 400, `authorize: ${req.query.error}`);
+    }
     if (!code || !state || state !== req.cookies?.goodoo_oauth_state) {
-      return res.status(400).send("Invalid OAuth state.");
+      console.error("[line] state mismatch or missing code");
+      return loginErrorPage(res, 400, "state_mismatch");
     }
     res.clearCookie("goodoo_oauth_state", { path: "/" });
 
@@ -102,13 +122,21 @@ app.get("/auth/line/callback", async (req, res) => {
         client_secret: LINE_CHANNEL_SECRET,
       }),
     });
-    if (!tokenRes.ok) return res.status(502).send("LINE token exchange failed.");
+    if (!tokenRes.ok) {
+      let detail = "";
+      try { const e = await tokenRes.json(); detail = [e.error, e.error_description].filter(Boolean).join(": "); } catch (_) {}
+      console.error(`[line] token exchange failed: HTTP ${tokenRes.status} ${detail}`);
+      return loginErrorPage(res, 502, `token ${tokenRes.status} ${detail}`.trim());
+    }
     const tok = await tokenRes.json();
 
     const profRes = await fetch("https://api.line.me/v2/profile", {
       headers: { Authorization: `Bearer ${tok.access_token}` },
     });
-    if (!profRes.ok) return res.status(502).send("LINE profile fetch failed.");
+    if (!profRes.ok) {
+      console.error(`[line] profile fetch failed: HTTP ${profRes.status}`);
+      return loginErrorPage(res, 502, `profile ${profRes.status}`);
+    }
     const prof = await profRes.json();
 
     // Email lives in the ID token; verify it with LINE rather than trusting it blindly.
@@ -135,7 +163,8 @@ app.get("/auth/line/callback", async (req, res) => {
     issueSession(res, user);
     res.redirect(APP_BASE_URL || "/");
   } catch (e) {
-    res.status(500).send("Login error.");
+    console.error("[line] callback error:", e && e.message);
+    loginErrorPage(res, 500, "callback_error");
   }
 });
 
