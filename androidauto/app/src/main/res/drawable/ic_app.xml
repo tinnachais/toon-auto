@@ -40,11 +40,11 @@
     </path>
 
     <!-- speed-level tick marks around the dial (short, red) -->
-    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.69" android:strokeLineCap="round" android:pathData="M28.05,54 L30.4,54" />
-    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.69" android:strokeLineCap="round" android:pathData="M35.6,35.6 L37.3,37.3" />
-    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.69" android:strokeLineCap="round" android:pathData="M54,28.05 L54,30.4" />
-    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.69" android:strokeLineCap="round" android:pathData="M72.3,35.6 L70.7,37.3" />
-    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.69" android:strokeLineCap="round" android:pathData="M79.9,54 L77.6,54" />
+    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.48" android:strokeLineCap="round" android:pathData="M28.05,54 L29,54" />
+    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.48" android:strokeLineCap="round" android:pathData="M35.6,35.6 L36.3,36.3" />
+    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.48" android:strokeLineCap="round" android:pathData="M54,28.05 L54,29" />
+    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.48" android:strokeLineCap="round" android:pathData="M72.3,35.6 L71.7,36.3" />
+    <path android:strokeColor="#FFFF5252" android:strokeWidth="1.48" android:strokeLineCap="round" android:pathData="M79.9,54 L79,54" />
 
     <!-- rounded play triangle -->
     <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF"
