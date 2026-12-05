@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GooDoo — เว็บ ความบันเทิง ครบ บนจอรถ</title>
   <meta name="description" content="GooDoo คือเบราว์เซอร์และศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto — ดูวิดีโอ ฟังวิทยุ พอดแคสต์ และ IPTV ใช้งานฟรีทั้งหมด" />
-  <meta name="theme-color" content="#0a0f1c" />
+  <meta name="theme-color" content="#08080a" />
   <meta property="og:title" content="GooDoo — ความบันเทิงครบ บนจอรถ" />
   <meta property="og:description" content="เบราว์เซอร์ + สตรีมมิ่ง + IPTV + วิทยุ สำหรับจอรถ ใช้ฟรี" />
   <meta property="og:type" content="website" />
@@ -14,9 +14,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root{
-      --bg:#0a0f1c; --bg-2:#0d1526; --surface:#121b30; --surface-2:#1a2640;
-      --text:#eaf0fb; --muted:#93a3c4; --border:#223150;
-      --accent:#4f8cff; --accent-2:#6aa2ff; --accent-soft:rgba(79,140,255,.14);
+      --bg:#08080a; --bg-2:#101014; --surface:#17171c; --surface-2:#20202a;
+      --text:#f4f2f3; --muted:#a39ba1; --border:#2f2f38;
+      --accent:#ff3b3b; --accent-2:#ff6a6a; --accent-soft:rgba(255,59,59,.14);
       --r:16px; --r-lg:22px; --maxw:1080px;
       --font:"Noto Sans Thai","Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
     }
@@ -35,7 +35,7 @@
     .nav-in{display:flex;align-items:center;gap:14px;height:62px}
     .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.3px}
     .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-      background:linear-gradient(135deg,#2f6bff,#1b47b8);box-shadow:0 6px 18px rgba(47,107,255,.4);color:#fff}
+      background:linear-gradient(135deg,#ff3b3b,#d5080c);box-shadow:0 6px 18px rgba(255,59,59,.4);color:#fff}
     .logo svg{width:18px;height:18px}
     .nav-links{margin-left:auto;display:flex;align-items:center;gap:8px}
     .nav-links a{padding:9px 14px;border-radius:12px;font-weight:600;color:var(--muted);font-size:15px}
@@ -46,17 +46,17 @@
     /* ---- Hero ---- */
     .hero{position:relative;padding:70px 0 40px;overflow:hidden}
     .hero::before{content:"";position:absolute;inset:-20% 0 auto;height:620px;z-index:-1;
-      background:radial-gradient(60% 55% at 50% 0,rgba(79,140,255,.22),transparent 70%)}
+      background:radial-gradient(60% 55% at 50% 0,rgba(255,59,59,.22),transparent 70%)}
     .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
     .eyebrow{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
       background:var(--accent-soft);border:1px solid var(--border);color:var(--accent-2);font-weight:700;font-size:13.5px;margin-bottom:20px}
     h1{font-size:clamp(34px,5.4vw,58px);line-height:1.08;font-weight:800;letter-spacing:-1px}
-    h1 .g{background:linear-gradient(120deg,#6aa2ff,#9ec1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+    h1 .g{background:linear-gradient(120deg,#ff5a5a,#ff9d9d);-webkit-background-clip:text;background-clip:text;color:transparent}
     .lead{color:var(--muted);font-size:clamp(16px,2vw,19px);margin:20px 0 30px;max-width:520px}
     .cta-row{display:flex;flex-wrap:wrap;gap:14px}
     .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 24px;border-radius:14px;font-weight:700;font-size:16px;border:1px solid transparent;cursor:pointer;transition:.15s}
     .btn svg{width:20px;height:20px}
-    .btn-primary{background:var(--accent);color:#fff;box-shadow:0 12px 30px rgba(47,107,255,.35)}
+    .btn-primary{background:var(--accent);color:#fff;box-shadow:0 12px 30px rgba(255,59,59,.35)}
     .btn-primary:hover{background:var(--accent-2);transform:translateY(-1px)}
     .btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border)}
     .btn-ghost:hover{background:var(--surface-2)}
@@ -66,10 +66,10 @@
     /* ---- Phone mockup ---- */
     .phone-wrap{display:flex;justify-content:center;perspective:1400px}
     .phone{width:300px;height:620px;border-radius:44px;padding:12px;position:relative;
-      background:linear-gradient(160deg,#1c2740,#0c1220);border:1px solid #2b3a5c;
+      background:linear-gradient(160deg,#1c1c22,#0a0a0d);border:1px solid #33333c;
       box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);transform:rotateY(-10deg) rotateX(3deg)}
-    .phone::after{content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);width:120px;height:26px;border-radius:0 0 16px 16px;background:#0c1220;z-index:3}
-    .screen{width:100%;height:100%;border-radius:33px;overflow:hidden;background:#0a0f1c;position:relative}
+    .phone::after{content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);width:120px;height:26px;border-radius:0 0 16px 16px;background:#0a0a0d;z-index:3}
+    .screen{width:100%;height:100%;border-radius:33px;overflow:hidden;background:#08080a;position:relative}
     .screen iframe{width:375px;height:812px;border:0;transform:scale(.736);transform-origin:top left}
 
     /* ---- Sections ---- */
@@ -87,7 +87,7 @@
     .card p{color:var(--muted);font-size:15px}
 
     /* ---- Download ---- */
-    .download{background:linear-gradient(180deg,transparent,rgba(79,140,255,.06))}
+    .download{background:linear-gradient(180deg,transparent,rgba(255,59,59,.06))}
     .dl-box{background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:40px;margin-top:40px}
     .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px}
     .dl-plat{display:flex;gap:16px;align-items:flex-start}

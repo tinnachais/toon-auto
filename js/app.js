@@ -340,7 +340,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = t;
   segSet("segTheme", settings.autoTheme ? t : settings.theme);
   const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = t === "light" ? "#eef2f8" : "#0a0f1c";
+  if (meta) meta.content = t === "light" ? "#eef2f8" : "#08080a";
 }
 function applyUiSize() {
   if (settings.uiSize === "std") document.documentElement.removeAttribute("data-ui");
