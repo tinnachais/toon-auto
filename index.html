@@ -23,14 +23,22 @@
     <header class="topbar">
       <div class="tb-brand">
         <div class="tb-logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+            <path d="M7.05 16.95 A7 7 0 1 1 16.95 16.95" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M10 9.4 L15.6 12 L10 14.6 Z" fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
         </div>
         <div class="tb-titles">
           <div class="tb-eyebrow">GOODOO</div>
           <h1 id="viewTitle">ดูในแอพ</h1>
         </div>
       </div>
-      <div class="clock" id="clock">--:--</div>
+      <div class="tb-actions">
+        <button class="tb-bell" id="bellBtn" title="ข่าวสารจากทีมงาน" hidden>
+          <span data-ic="bell"></span><span class="bell-dot" id="bellDot" hidden></span>
+        </button>
+        <div class="clock" id="clock">--:--</div>
+      </div>
     </header>
 
     <div id="driveBanner" class="drive-banner" hidden>
@@ -157,6 +165,17 @@
 
       <!-- ===== SETTINGS ===== -->
       <section class="view" data-view="settings">
+        <div class="set-card" id="accountCard" hidden>
+          <div class="set-row">
+            <img id="accAvatar" class="acc-avatar" alt="" referrerpolicy="no-referrer" />
+            <div class="sr-main">
+              <div class="sr-label" id="accName">—</div>
+              <div class="sr-note" id="accSub">เข้าสู่ระบบด้วย LINE</div>
+            </div>
+            <button class="btn-ghost" id="logoutBtn">ออกจากระบบ</button>
+          </div>
+        </div>
+
         <div class="free-banner">
           <div class="pb-text">
             <div class="pb-title">GooDoo</div>
@@ -291,6 +310,51 @@
       </div>
       <audio id="audioEl" preload="none"></audio>
     </footer>
+  </div>
+
+  <!-- ===== Login gate (shown only when served by the GooDoo backend) ===== -->
+  <div id="loginGate" class="login-gate" hidden>
+    <div class="lg-card">
+      <img src="icons/icon.svg" alt="" class="lg-logo" />
+      <h2>GooDoo</h2>
+      <p>เข้าสู่ระบบด้วย LINE เพื่อเริ่มใช้งาน</p>
+      <a class="btn-line" href="/auth/line/login"><span data-ic="chat"></span> เข้าสู่ระบบด้วย LINE</a>
+      <a class="lg-dev" id="devLogin" href="/auth/dev" hidden>Dev login (ทดสอบในเครื่อง)</a>
+    </div>
+  </div>
+
+  <!-- ===== Mobile number verification (SMS OTP) ===== -->
+  <div id="phoneGate" class="login-gate" hidden>
+    <div class="lg-card">
+      <img src="icons/icon.svg" alt="" class="lg-logo" />
+      <h2 id="pgTitle">ยืนยันเบอร์มือถือ</h2>
+      <p id="pgSub">กรอกเบอร์มือถือเพื่อรับรหัส OTP ทาง SMS</p>
+      <form id="pgPhoneForm" class="pg-form" novalidate>
+        <input id="pgPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="08x-xxx-xxxx" maxlength="16" />
+        <button class="btn-red" type="submit" id="pgSend">ขอรหัส OTP</button>
+      </form>
+      <form id="pgOtpForm" class="pg-form" novalidate hidden>
+        <input id="pgOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="รหัส 6 หลัก" maxlength="6" />
+        <button class="btn-red" type="submit" id="pgVerify">ยืนยัน</button>
+        <div class="pg-row">
+          <button type="button" class="pg-link" id="pgChange">เปลี่ยนเบอร์</button>
+          <button type="button" class="pg-link" id="pgResend" disabled>ส่งรหัสอีกครั้ง</button>
+        </div>
+      </form>
+      <div class="pg-msg" id="pgMsg" role="status"></div>
+      <p class="pg-note">เบอร์มือถือใช้ยืนยันตัวตนและให้ทีมงานติดต่อเท่านั้น</p>
+    </div>
+  </div>
+
+  <!-- ===== Inbox: messages from admin ===== -->
+  <div id="inbox" class="inbox" hidden>
+    <div class="inbox-card">
+      <div class="inbox-head">
+        <h3>ข่าวสารจากทีมงาน</h3>
+        <button id="inboxClose" class="np-btn" title="ปิด"></button>
+      </div>
+      <div id="inboxList" class="inbox-list"></div>
+    </div>
   </div>
 
   <!-- ===== Modal ===== -->

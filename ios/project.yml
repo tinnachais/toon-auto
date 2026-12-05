@@ -1,0 +1,64 @@
+# XcodeGen spec — on a Mac:  brew install xcodegen && cd ios && xcodegen generate
+name: GooDoo
+options:
+  bundleIdPrefix: com.goodoo
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""            # <- your Apple Team ID (Xcode > Signing & Capabilities)
+targets:
+  GooDoo:
+    type: application
+    platform: iOS
+    sources:
+      - path: GooDoo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.goodoo.app
+        PRODUCT_NAME: GooDoo
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+    entitlements:
+      path: GooDoo/GooDoo.entitlements
+      properties:
+        # CarPlay audio-app entitlement. Apple must approve it for your team first:
+        # https://developer.apple.com/contact/carplay/  (see ios/README.md)
+        com.apple.developer.carplay-audio: true
+    info:
+      path: GooDoo/Info.plist
+      properties:
+        CFBundleDisplayName: GooDoo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIUserInterfaceStyle: Dark
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          # many radio streams are plain http
+          NSAllowsArbitraryLoadsForMedia: true
+          NSAllowsArbitraryLoadsInWebContent: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate

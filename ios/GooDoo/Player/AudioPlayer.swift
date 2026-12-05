@@ -1,0 +1,52 @@
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+/// Native audio player used by CarPlay. Publishes Now Playing info + remote controls.
+final class AudioPlayer {
+    static let shared = AudioPlayer()
+
+    private let player = AVPlayer()
+    private(set) var current: Station?
+
+    private init() {
+        let rc = MPRemoteCommandCenter.shared()
+        rc.playCommand.addTarget { [weak self] _ in self?.resume(); return .success }
+        rc.pauseCommand.addTarget { [weak self] _ in self?.pause(); return .success }
+        rc.togglePlayPauseCommand.addTarget { [weak self] _ in self?.toggle(); return .success }
+        // Live radio: no seeking / skipping.
+        rc.skipForwardCommand.isEnabled = false
+        rc.skipBackwardCommand.isEnabled = false
+        rc.changePlaybackPositionCommand.isEnabled = false
+    }
+
+    var isPlaying: Bool { player.timeControlStatus != .paused }
+
+    func play(_ station: Station) {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default)
+        try? session.setActive(true)
+        player.replaceCurrentItem(with: AVPlayerItem(url: station.url))
+        player.play()
+        current = station
+        updateNowPlaying(playing: true)
+    }
+
+    func resume() { player.play(); updateNowPlaying(playing: true) }
+    func pause() { player.pause(); updateNowPlaying(playing: false) }
+    func toggle() { isPlaying ? pause() : resume() }
+
+    private func updateNowPlaying(playing: Bool) {
+        guard let s = current else { return }
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: s.name,
+            MPMediaItemPropertyArtist: s.subtitle ?? "GooDoo",
+            MPNowPlayingInfoPropertyIsLiveStream: true,
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+        ]
+        if let logo = UIImage(systemName: "dot.radiowaves.left.and.right") {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: logo.size) { _ in logo }
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+}

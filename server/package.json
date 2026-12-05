@@ -1,0 +1,18 @@
+{
+  "name": "goodoo-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GooDoo backend — LINE login, usage monitoring, admin announcements",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "start:prod": "node src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

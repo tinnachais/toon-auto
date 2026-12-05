@@ -1,0 +1,44 @@
+# Render Blueprint — New > Blueprint > pick this repo.
+# The service serves the GooDoo web app (login-gated) + /api + /admin.
+services:
+  - type: web
+    name: goodoo
+    runtime: node
+    plan: starter            # a persistent disk needs a paid instance (free instances lose the SQLite data on restart)
+    buildCommand: cd server && npm ci
+    startCommand: cd server && npm run start:prod
+    healthCheckPath: /healthz
+    disk:
+      name: goodoo-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_PATH
+        value: /var/data/goodoo.db
+      - key: REQUIRE_PHONE
+        value: "1"
+      # Set these in the Render dashboard (never commit real values):
+      - key: LINE_CHANNEL_ID
+        sync: false
+      - key: LINE_CHANNEL_SECRET
+        sync: false
+      - key: LINE_CALLBACK_URL
+        sync: false
+      - key: ADMIN_LINE_IDS
+        sync: false
+      - key: LINE_REQUEST_EMAIL
+        sync: false
+      - key: SMS_PROVIDER
+        sync: false
+      - key: SMS_SENDER
+        sync: false
+      - key: THAIBULKSMS_API_KEY
+        sync: false
+      - key: THAIBULKSMS_API_SECRET
+        sync: false

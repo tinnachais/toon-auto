@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GooDoo Admin</title>
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0a0a0c; --surface:#141418; --surface-2:#1c1c22; --line:#2a2a32;
+    --text:#f4f2f3; --muted:#a39ba1; --faint:#6f6770;
+    --red:#ef4444; --red-2:#dc2626; --ok:#22c55e;
+    --font:"Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
+  button{font-family:inherit;cursor:pointer}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+  header{position:sticky;top:0;z-index:5;background:rgba(10,10,12,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;gap:12px;height:62px}
+  .hd img{width:34px;height:34px}
+  .hd h1{font-size:18px;margin:0;font-weight:800}
+  .hd .sp{flex:1}
+  .me{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+  .me img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--surface-2)}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px;border-radius:10px;font-weight:600;font-size:14px}
+  .btn:hover{background:var(--surface-2)}
+  .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.primary:hover{background:var(--red-2)}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  main{padding:22px 0 60px}
+  h2{font-size:17px;margin:28px 0 12px;font-weight:800}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .tile .k{color:var(--muted);font-size:13px}
+  .tile .v{font-size:30px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:13px;background:var(--surface-2)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--surface-2)}
+  tbody tr.sel{background:#2a1416}
+  .u{display:flex;align-items:center;gap:10px}
+  .u img,.u .ph{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--surface-2);flex-shrink:0;display:grid;place-items:center;color:var(--muted);font-weight:700}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--red);color:var(--red);margin-left:6px}
+  .muted{color:var(--muted)} .faint{color:var(--faint)}
+  .scroll-x{overflow-x:auto}
+  .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+  .pad{padding:16px}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  /* detail */
+  .dhead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--line)}
+  .dhead img,.dhead .ph{width:48px;height:48px;border-radius:50%;object-fit:cover;background:var(--surface-2);display:grid;place-items:center;font-weight:800;color:var(--muted)}
+  .dhead .nm{font-weight:800;font-size:17px}
+  .dhead code{font-size:12px;color:var(--faint);word-break:break-all}
+  .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .mini .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .mini .k{font-size:12px;color:var(--muted)}
+  .sect{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .sect h3{margin:0 0 10px;font-size:14px;font-weight:700}
+  /* horizontal bars (events by type) — single series, one hue */
+  .hbar{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:10px;padding:4px 0;position:relative}
+  .hbar .lbl{font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar .track{height:14px;position:relative}
+  .hbar .fill{height:100%;background:var(--red);border-radius:0 4px 4px 0;min-width:2px}
+  .hbar .val{font-size:13px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+  .hbar:hover .fill{background:#f87171}
+  /* vertical bars (daily) */
+  .vchart{position:relative;height:130px;display:flex;align-items:flex-end;gap:2px;border-bottom:1px solid var(--line);padding-top:6px}
+  .vchart .col{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}
+  .vchart .bar{width:100%;background:var(--red);border-radius:4px 4px 0 0;min-height:2px}
+  .vchart .col:hover .bar{background:#f87171}
+  .vaxis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:4px}
+  .tip{position:fixed;pointer-events:none;background:#000;color:#fff;border:1px solid var(--line);font-size:12px;padding:6px 10px;border-radius:8px;z-index:50;white-space:nowrap;display:none}
+  .ev{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .ev:last-child{border-bottom:none}
+  .ev .t{font-weight:600}
+  .ev .m{color:var(--muted)}
+  .ev .d{color:var(--faint);white-space:nowrap}
+  .evs{max-height:340px;overflow:auto}
+  /* announcements */
+  .form{display:grid;gap:10px;padding:16px}
+  input,textarea{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px}
+  textarea{min-height:90px;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--red);outline-offset:0;border-color:transparent}
+  .ann{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+  .ann .b{flex:1;min-width:0}
+  .ann .ti{font-weight:700}
+  .ann .bd{color:var(--muted);font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .ann .dt{color:var(--faint);font-size:12px;margin-top:4px}
+  .ann.off{opacity:.5}
+  .gate{max-width:420px;margin:12vh auto;text-align:center;padding:0 16px}
+  .gate img{width:84px;height:84px}
+  .gate h1{font-size:22px;margin:16px 0 6px}
+  .gate p{color:var(--muted);margin:0 0 18px}
+  @media (max-width:900px){ .grid2{grid-template-columns:1fr} .tiles{grid-template-columns:repeat(2,1fr)} }
+</style>
+</head>
+<body>
+<div id="tip" class="tip"></div>
+
+<div id="gate" class="gate" hidden>
+  <img src="/icons/icon.svg" alt="" />
+  <h1 id="gateTitle">GooDoo Admin</h1>
+  <p id="gateMsg">เข้าสู่ระบบด้วยบัญชี LINE ที่เป็นแอดมิน</p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <a class="btn primary" id="gateLine" href="/auth/line/login">เข้าสู่ระบบด้วย LINE</a>
+    <a class="btn" id="gateDev" href="/auth/dev?admin=1&id=dev_admin&name=Dev%20Admin" hidden>Dev login (admin)</a>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <div class="wrap hd">
+      <img src="/icons/icon.svg" alt="" />
+      <h1>GooDoo Admin</h1>
+      <span class="sp"></span>
+      <div class="me" id="me"></div>
+      <button class="btn ghost" id="refresh">รีเฟรช</button>
+      <button class="btn ghost" id="logout">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="tiles" id="tiles"></div>
+
+    <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
+    <div class="grid2">
+      <div class="card scroll-x">
+        <table>
+          <thead><tr>
+            <th>ผู้ใช้</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th>
+          </tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ทางซ้ายเพื่อดูพฤติกรรมการใช้งาน</div></div>
+    </div>
+
+    <h2>ส่งประกาศถึงผู้ใช้</h2>
+    <div class="grid2">
+      <div class="card">
+        <form class="form" id="annForm">
+          <input id="annTitle" maxlength="200" placeholder="หัวข้อประกาศ" required />
+          <textarea id="annBody" maxlength="4000" placeholder="ข้อความถึงผู้ใช้ทุกคน (แสดงในแอป)" required></textarea>
+          <div><button class="btn primary" id="annSend" type="submit">ส่งประกาศ</button></div>
+        </form>
+      </div>
+      <div class="card" id="annList"><div class="empty">ยังไม่มีประกาศ</div></div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const EV = {
+  login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ",
+  open_web: "เปิดเว็บ", play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ",
+  play_podcast: "ฟังพอดแคสต์", announcement_read: "อ่านประกาศ",
+  otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
+};
+const VIEW = { browser: "ดูในแอพ", watch: "ดูในรถ", listen: "ฟังในรถ", settings: "ตั้งค่า" };
+const evLabel = (t) => EV[t] || t;
+const toDate = (s) => s ? new Date(String(s).replace(" ", "T") + "Z") : null;
+const fmt = (s) => { const d = toDate(s); return d ? d.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "—"; };
+const ago = (s) => {
+  const d = toDate(s); if (!d) return "—";
+  const m = Math.round((Date.now() - d) / 60000);
+  if (m < 1) return "เมื่อสักครู่"; if (m < 60) return m + " นาทีที่แล้ว";
+  const h = Math.round(m / 60); if (h < 24) return h + " ชม.ที่แล้ว";
+  return Math.round(h / 24) + " วันที่แล้ว";
+};
+const n = (x) => Number(x || 0).toLocaleString("th-TH");
+function el(tag, attrs = {}, kids = []) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v != null) e.setAttribute(k, v);
+  }
+  (Array.isArray(kids) ? kids : [kids]).forEach((c) => c != null && e.append(c));
+  return e;
+}
+function avatar(u, cls) {
+  if (u.picture_url) return el("img", { src: u.picture_url, alt: "", class: cls || "" , referrerpolicy: "no-referrer" });
+  return el("div", { class: "ph " + (cls || ""), text: (u.display_name || "?").slice(0, 1) });
+}
+function metaText(type, metaStr) {
+  let m = null; try { m = metaStr ? JSON.parse(metaStr) : null; } catch (_) {}
+  if (!m) return "";
+  if (type === "view") return VIEW[m.view] || m.view || "";
+  return m.name || m.url || m.method || "";
+}
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...opts });
+  if (!r.ok) { const e = new Error("http " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+
+/* tooltip */
+const tip = $("#tip");
+function showTip(e, html) { tip.textContent = html; tip.style.display = "block"; moveTip(e); }
+function moveTip(e) { tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+function hover(node, text) {
+  node.addEventListener("mouseenter", (e) => showTip(e, text));
+  node.addEventListener("mousemove", moveTip);
+  node.addEventListener("mouseleave", hideTip);
+}
+
+/* ---------- boot ---------- */
+async function boot() {
+  let me;
+  try { me = (await api("/api/me")).user; } catch (_) { me = null; }
+  if (!me || !me.isAdmin) {
+    $("#gate").hidden = false;
+    if (me && !me.isAdmin) {
+      $("#gateTitle").textContent = "ไม่มีสิทธิ์แอดมิน";
+      $("#gateMsg").textContent = `บัญชี "${me.name}" ยังไม่ได้เป็นแอดมิน — เพิ่ม LINE userId นี้ใน ADMIN_LINE_IDS: ${me.id}`;
+    }
+    try { const c = await api("/api/config"); if (c.devLogin) $("#gateDev").hidden = false; } catch (_) {}
+    return;
+  }
+  $("#app").hidden = false;
+  const meBox = $("#me"); meBox.innerHTML = "";
+  meBox.append(avatar({ picture_url: me.picture, display_name: me.name }), el("span", { text: me.name }));
+  await loadAll();
+}
+async function loadAll() { await Promise.all([loadOverview(), loadUsers(), loadAnnouncements()]); }
+
+async function loadOverview() {
+  const o = await api("/api/admin/overview");
+  const t = $("#tiles"); t.innerHTML = "";
+  [["ผู้ใช้ทั้งหมด", o.totalUsers], ["ใช้งาน 24 ชม.", o.activeToday], ["การใช้งาน 24 ชม.", o.eventsToday], ["การใช้งานทั้งหมด", o.totalEvents]]
+    .forEach(([k, v]) => t.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: n(v) })])));
+}
+
+let selected = null;
+async function loadUsers() {
+  const { users } = await api("/api/admin/users");
+  const tb = $("#users"); tb.innerHTML = "";
+  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 5, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
+  users.forEach((u) => {
+    const name = el("div", {}, [el("span", { text: u.display_name || u.id })]);
+    if (u.is_admin) name.append(el("span", { class: "badge", text: "ADMIN" }));
+    const tr = el("tr", { onclick: () => openUser(u.id, tr) }, [
+      el("td", {}, el("div", { class: "u" }, [avatar(u), name])),
+      el("td", { class: "muted", text: ago(u.last_active) }),
+      el("td", { class: "num", text: n(u.event_count) }),
+      el("td", { class: "num", text: n(u.active_days) }),
+      el("td", { class: "faint", text: fmt(u.created_at) }),
+    ]);
+    if (u.id === selected) tr.classList.add("sel");
+    tb.append(tr);
+  });
+  if (selected) openUser(selected);
+}
+
+async function openUser(id, tr) {
+  selected = id;
+  document.querySelectorAll("#users tr").forEach((r) => r.classList.remove("sel"));
+  if (tr) tr.classList.add("sel");
+  const box = $("#detail");
+  box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  let d; try { d = await api("/api/admin/users/" + encodeURIComponent(id)); } catch (_) { box.innerHTML = '<div class="empty">โหลดไม่สำเร็จ</div>'; return; }
+  box.innerHTML = "";
+  const u = d.user;
+  box.append(el("div", { class: "dhead" }, [
+    avatar(u),
+    el("div", {}, [
+      el("div", { class: "nm", text: u.display_name || "(ไม่มีชื่อ)" }),
+      u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + u.phone + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
+      u.email ? el("div", { class: "muted", style: "font-size:13px", text: u.email }) : null,
+      el("code", { text: u.id }),
+    ]),
+  ]));
+  const lastActive = d.recent[0]?.created_at;
+  box.append(el("div", { class: "mini" }, [
+    el("div", {}, [el("div", { class: "v", text: n(d.total) }), el("div", { class: "k", text: "การใช้งานทั้งหมด" })]),
+    el("div", {}, [el("div", { class: "v", text: n(d.daily.length) }), el("div", { class: "k", text: "วันที่ใช้งาน (30 วัน)" })]),
+    el("div", {}, [el("div", { class: "v", text: ago(lastActive) }), el("div", { class: "k", text: "ใช้งานล่าสุด" })]),
+  ]));
+
+  // Events by type — horizontal bars, single series
+  const s1 = el("div", { class: "sect" }, el("h3", { text: "ทำอะไรบ้าง (ตามประเภท)" }));
+  const max = Math.max(1, ...d.byType.map((x) => x.n));
+  if (!d.byType.length) s1.append(el("div", { class: "faint", text: "ยังไม่มีการใช้งาน" }));
+  d.byType.forEach((x) => {
+    const fill = el("div", { class: "fill" }); fill.style.width = (x.n / max * 100) + "%";
+    const row = el("div", { class: "hbar" }, [
+      el("div", { class: "lbl", text: evLabel(x.type) }),
+      el("div", { class: "track" }, fill),
+      el("div", { class: "val", text: n(x.n) }),
+    ]);
+    hover(row, `${evLabel(x.type)}: ${n(x.n)} ครั้ง · ล่าสุด ${fmt(x.last)}`);
+    s1.append(row);
+  });
+  box.append(s1);
+
+  // Daily activity — vertical bars, oldest -> newest
+  const s2 = el("div", { class: "sect" }, el("h3", { text: "ปริมาณการใช้งานรายวัน" }));
+  const days = [...d.daily].reverse();
+  if (!days.length) s2.append(el("div", { class: "faint", text: "ยังไม่มีข้อมูล" }));
+  else {
+    const dmax = Math.max(1, ...days.map((x) => x.n));
+    const chart = el("div", { class: "vchart" });
+    days.forEach((x) => {
+      const bar = el("div", { class: "bar" }); bar.style.height = (x.n / dmax * 100) + "%";
+      const col = el("div", { class: "col" }, bar);
+      hover(col, `${x.day}: ${n(x.n)} ครั้ง`);
+      chart.append(col);
+    });
+    s2.append(chart, el("div", { class: "vaxis" }, [el("span", { text: days[0].day }), el("span", { text: "สูงสุด " + n(dmax) + "/วัน" }), el("span", { text: days[days.length - 1].day })]));
+  }
+  box.append(s2);
+
+  // Recent activity
+  const s3 = el("div", { class: "sect", style: "border-bottom:none" }, el("h3", { text: "กิจกรรมล่าสุด" }));
+  const list = el("div", { class: "evs" });
+  d.recent.forEach((e) => list.append(el("div", { class: "ev" }, [
+    el("div", {}, [el("span", { class: "t", text: evLabel(e.type) }), el("span", { class: "m", text: metaText(e.type, e.meta) ? " · " + metaText(e.type, e.meta) : "" })]),
+    el("div", { class: "d", text: fmt(e.created_at) }),
+  ])));
+  if (!d.recent.length) list.append(el("div", { class: "faint", text: "—" }));
+  s3.append(list);
+  box.append(s3);
+}
+
+/* ---------- announcements ---------- */
+async function loadAnnouncements() {
+  const { items } = await api("/api/admin/announcements");
+  const box = $("#annList"); box.innerHTML = "";
+  if (!items.length) { box.append(el("div", { class: "empty", text: "ยังไม่มีประกาศ" })); return; }
+  items.forEach((a) => {
+    const on = !!a.active;
+    box.append(el("div", { class: "ann" + (on ? "" : " off") }, [
+      el("div", { class: "b" }, [el("div", { class: "ti", text: a.title }), el("div", { class: "bd", text: a.body }), el("div", { class: "dt", text: fmt(a.created_at) + (on ? "" : " · ซ่อนอยู่") })]),
+      el("button", { class: "btn", text: on ? "ซ่อน" : "แสดง", onclick: async () => { await api(`/api/admin/announcements/${a.id}/active`, { method: "POST", body: JSON.stringify({ active: !on }) }); loadAnnouncements(); } }),
+      el("button", { class: "btn ghost", text: "ลบ", onclick: async () => { if (!confirm("ลบประกาศนี้?")) return; await api(`/api/admin/announcements/${a.id}`, { method: "DELETE" }); loadAnnouncements(); } }),
+    ]));
+  });
+}
+$("#annForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const title = $("#annTitle").value.trim(), body = $("#annBody").value.trim();
+  if (!title || !body) return;
+  $("#annSend").disabled = true;
+  try { await api("/api/admin/announcements", { method: "POST", body: JSON.stringify({ title, body }) }); $("#annTitle").value = ""; $("#annBody").value = ""; await loadAnnouncements(); }
+  catch (_) { alert("ส่งไม่สำเร็จ"); }
+  $("#annSend").disabled = false;
+});
+$("#refresh").addEventListener("click", loadAll);
+$("#logout").addEventListener("click", async () => { await fetch("/auth/logout", { method: "POST" }); location.reload(); });
+boot();
+</script>
+</body>
+</html>

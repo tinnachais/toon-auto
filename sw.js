@@ -1,5 +1,5 @@
 /* GooDoo — service worker (network-first shell, offline fallback) */
-const CACHE = "goodoo-v11";
+const CACHE = "goodoo-v12";
 const SHELL = [
   "./",
   "./index.html",
@@ -26,7 +26,10 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   // Only handle our own same-origin GET requests; never touch media/streams or cross-origin.
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+  const u = new URL(request.url);
+  if (request.method !== "GET" || u.origin !== self.location.origin) return;
+  // Never cache the backend: auth, API, admin must always hit the network.
+  if (/^\/(api|auth|admin)(\/|$)/.test(u.pathname)) return;
 
   // Network-first, bypassing the HTTP cache so updates are never stale; fall back to cache offline.
   e.respondWith(

@@ -35,6 +35,8 @@ const ICON = {
   starOn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.3l2.42 4.9 5.41.79-3.92 3.82.93 5.39L12 16.94l-4.84 2.55.93-5.39L4.17 9.99l5.41-.79z"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0l4-4m-4 4l-4-4M5 18h14"/></svg>',
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10m0 0l4 4m-4-4l-4 4M5 6h14"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5c-5 0-9 3.2-9 7.2 0 3.6 3.2 6.6 7.5 7.1.3.1.7.2.8.5.1.2.1.6 0 .8l-.1.8c0 .2-.2.9.8.5s5.4-3.2 7.4-5.4c1.4-1.5 2.1-3 2.1-4.3 0-4-4-7.2-9-7.2z"/></svg>',
 };
 const starSvg = (on) => (on ? ICON.starOn : ICON.star);
 
@@ -219,6 +221,7 @@ function switchView(name) {
   $("#viewTitle").textContent = VIEW_META[name] || "";
   $(".scroll").scrollTop = 0;
   if (name === "listen" && !thaiLoaded) loadThaiStations();
+  track("view", { view: name });
 }
 $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest(".tab-btn[data-view]");
@@ -228,6 +231,7 @@ $("#tabs").addEventListener("click", (e) => {
 /* ---------- Browser tab ---------- */
 function openService(url, meta) {
   pushRecentSite(url, meta);
+  track("open_service", { name: (meta && meta.name) || hostName(url), url: String(url).slice(0, 300) });
   window.open(url, "_blank", "noopener");
 }
 function hostName(url) {
@@ -506,6 +510,7 @@ function showYtError(id, code) {
 }
 function playYouTube(id, meta) {
   if (blockedByDriving()) return;
+  track("play_video", { name: (meta && meta.name) || "YouTube", id });
   playerBox.innerHTML = '<div id="ytplayer"></div>';
   playerWrap.hidden = false;
   playerWrap.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -515,6 +520,7 @@ function playYouTube(id, meta) {
 }
 function playVideoUrl(url, meta) {
   if (blockedByDriving()) return;
+  track("play_video", { name: (meta && meta.name) || "วิดีโอ" });
   destroyHls();
   playerBox.innerHTML = "";
   playerBox.append(el("video", { src: url, controls: "true", autoplay: "true", playsinline: "true" }));
@@ -616,6 +622,7 @@ function renderChannels(q) {
 }
 function playChannel(c) {
   if (blockedByDriving()) return;
+  track("play_channel", { name: c.name, group: c.group || "" });
   destroyHls();
   if (ytPlayer) { try { ytPlayer.destroy(); } catch (_) {} ytPlayer = null; }
   const v = el("video", { controls: "true", autoplay: "true", playsinline: "true" });
@@ -733,6 +740,7 @@ function updateNpFav() {
   npFav.innerHTML = starSvg(fav);
 }
 function playAudio(url, title, sub) {
+  track("play_station", { name: title || hostName(url) });
   state.playingUrl = url;
   state.nowItem = { t: "station", url, name: title || url, sub: sub || "" };
   audioEl.src = url;
@@ -952,8 +960,179 @@ function showEpisodes(eps) {
 }
 
 /* ---------- Init ---------- */
+/* ---------- Account / backend: LINE login, usage tracking, admin inbox ----------
+   Active only when the app is served by the GooDoo backend. On a static host
+   (e.g. GitHub Pages) /api/me isn't there, so the app simply runs ungated. */
+const AUTH = { user: null, backend: false };
+
+function track(type, meta) {
+  if (!AUTH.user) return;
+  try {
+    fetch("/api/event", {
+      method: "POST", credentials: "same-origin", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type, meta: meta || null }),
+    }).catch(() => {});
+  } catch (_) {}
+}
+
+async function authInit() {
+  let r;
+  try { r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" }); }
+  catch (_) { return; }                         // offline / no backend
+  if (r.status === 401) { AUTH.backend = true; showLoginGate(); return; }
+  if (!r.ok) return;                            // static host (404) -> ungated
+  let j; try { j = await r.json(); } catch (_) { return; }
+  if (!j || !j.user) return;
+  AUTH.backend = true; AUTH.user = j.user;
+  if (j.user.requirePhone && !j.user.phoneVerified) { showPhoneGate(); return; }
+  startSession();
+}
+
+function startSession() {
+  renderAccount();
+  $("#bellBtn").hidden = false;
+  track("app_open", null);
+  loadInbox();
+  setInterval(loadInbox, 5 * 60 * 1000);
+}
+
+async function showLoginGate() {
+  $("#loginGate").hidden = false;
+  try {
+    const c = await (await fetch("/api/config", { credentials: "same-origin" })).json();
+    if (c.devLogin) $("#devLogin").hidden = false;
+  } catch (_) {}
+}
+
+/* ---------- Mobile number + SMS OTP gate ---------- */
+const PG_ERR = {
+  invalid_phone: "เบอร์มือถือไม่ถูกต้อง (ต้องขึ้นต้น 06/08/09 และมี 10 หลัก)",
+  cooldown: "ขอรหัสถี่เกินไป กรุณารอสักครู่",
+  too_many: "ขอรหัสเกินจำนวนที่กำหนด กรุณาลองใหม่ใน 1 ชั่วโมง",
+  sms_failed: "ส่ง SMS ไม่สำเร็จ กรุณาลองใหม่",
+  no_code: "กรุณาขอรหัส OTP ก่อน",
+  expired: "รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่",
+  too_many_attempts: "กรอกผิดเกินกำหนด กรุณาขอรหัสใหม่",
+  wrong_code: "รหัสไม่ถูกต้อง",
+};
+let pgTimer = null;
+function pgMsg(text, ok) { const m = $("#pgMsg"); m.textContent = text || ""; m.classList.toggle("is-ok", !!ok); }
+function showPhoneGate() {
+  $("#phoneGate").hidden = false;
+  $("#pgPhoneForm").hidden = false; $("#pgOtpForm").hidden = true;
+  $("#pgSub").textContent = "กรอกเบอร์มือถือเพื่อรับรหัส OTP ทาง SMS";
+  setTimeout(() => $("#pgPhone").focus(), 50);
+}
+function pgCountdown(sec) {
+  const btn = $("#pgResend"); clearInterval(pgTimer);
+  let s = sec; btn.disabled = true; btn.textContent = `ส่งรหัสอีกครั้ง (${s})`;
+  pgTimer = setInterval(() => {
+    s -= 1;
+    if (s <= 0) { clearInterval(pgTimer); btn.disabled = false; btn.textContent = "ส่งรหัสอีกครั้ง"; }
+    else btn.textContent = `ส่งรหัสอีกครั้ง (${s})`;
+  }, 1000);
+}
+async function pgPost(path, body) {
+  const r = await fetch(path, { method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  return { ok: r.ok, ...j };
+}
+async function pgRequest() {
+  const phone = $("#pgPhone").value.trim();
+  if (!phone) { pgMsg(PG_ERR.invalid_phone); return; }
+  const btn = $("#pgSend"); btn.disabled = true; pgMsg("กำลังส่งรหัส…", true);
+  const r = await pgPost("/api/phone/request", { phone });
+  btn.disabled = false;
+  if (!r.ok) {
+    pgMsg(PG_ERR[r.error] || "เกิดข้อผิดพลาด" + (r.retryIn ? ` (รอ ${r.retryIn} วินาที)` : ""));
+    if (r.error === "cooldown" && !$("#pgOtpForm").hidden) pgCountdown(r.retryIn || 60);
+    return;
+  }
+  $("#pgPhoneForm").hidden = true; $("#pgOtpForm").hidden = false;
+  $("#pgSub").textContent = `ส่งรหัสไปที่ ${r.phone} แล้ว`;
+  pgMsg(r.devCode ? `โหมดทดสอบ: รหัสคือ ${r.devCode}` : "", true);
+  $("#pgOtp").value = ""; setTimeout(() => $("#pgOtp").focus(), 50);
+  pgCountdown(r.cooldown || 60);
+}
+async function pgVerify() {
+  const code = $("#pgOtp").value.replace(/\D/g, "");
+  if (code.length !== 6) { pgMsg("กรุณากรอกรหัส 6 หลัก"); return; }
+  const btn = $("#pgVerify"); btn.disabled = true;
+  const r = await pgPost("/api/phone/verify", { code });
+  btn.disabled = false;
+  if (!r.ok) {
+    let t = PG_ERR[r.error] || "ยืนยันไม่สำเร็จ";
+    if (r.error === "wrong_code" && r.attemptsLeft != null) t += ` (เหลือ ${r.attemptsLeft} ครั้ง)`;
+    pgMsg(t);
+    if (r.error === "expired" || r.error === "too_many_attempts") { $("#pgOtpForm").hidden = true; $("#pgPhoneForm").hidden = false; }
+    return;
+  }
+  clearInterval(pgTimer);
+  AUTH.user.phoneVerified = true; AUTH.user.phone = r.phone;
+  $("#phoneGate").hidden = true;
+  startSession();
+}
+$("#pgPhoneForm").addEventListener("submit", (e) => { e.preventDefault(); pgRequest(); });
+$("#pgOtpForm").addEventListener("submit", (e) => { e.preventDefault(); pgVerify(); });
+$("#pgResend").addEventListener("click", pgRequest);
+$("#pgChange").addEventListener("click", () => { clearInterval(pgTimer); showPhoneGate(); pgMsg(""); });
+$("#pgOtp").addEventListener("input", (e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); e.target.value = v; if (v.length === 6) pgVerify(); });
+
+function renderAccount() {
+  const u = AUTH.user; if (!u) return;
+  $("#accountCard").hidden = false;
+  $("#accName").textContent = u.name || "ผู้ใช้ LINE";
+  $("#accSub").textContent = u.phone ? `LINE · ${u.phone}` : "เข้าสู่ระบบด้วย LINE";
+  const av = $("#accAvatar");
+  if (u.picture) av.src = u.picture; else av.removeAttribute("src");
+}
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await fetch("/auth/logout", { method: "POST", credentials: "same-origin" }); } catch (_) {}
+  location.reload();
+});
+
+let inboxItems = [];
+async function loadInbox() {
+  try {
+    const r = await fetch("/api/announcements", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) return;
+    inboxItems = (await r.json()).items || [];
+  } catch (_) { return; }
+  const unread = inboxItems.filter((a) => !a.is_read).length;
+  const dot = $("#bellDot");
+  dot.hidden = unread === 0;
+  dot.textContent = unread > 9 ? "9+" : String(unread);
+}
+function fmtStamp(s) {
+  try { return new Date(String(s).replace(" ", "T") + "Z").toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }); }
+  catch (_) { return s; }
+}
+function openInbox() {
+  const list = $("#inboxList"); list.innerHTML = "";
+  if (!inboxItems.length) list.append(el("div", { class: "inbox-empty" }, "ยังไม่มีข่าวสาร"));
+  inboxItems.forEach((a) => list.append(el("div", { class: "inbox-item" + (a.is_read ? "" : " is-new") }, [
+    el("div", { class: "ii-title" }, a.title),
+    el("div", { class: "ii-body" }, a.body),
+    el("div", { class: "ii-date" }, fmtStamp(a.created_at)),
+  ])));
+  $("#inbox").hidden = false;
+  const unread = inboxItems.filter((a) => !a.is_read);
+  unread.forEach((a) => {
+    a.is_read = 1;
+    fetch(`/api/announcements/${a.id}/read`, { method: "POST", credentials: "same-origin" }).catch(() => {});
+  });
+  if (unread.length) track("announcement_read", { count: unread.length });
+  $("#bellDot").hidden = true;
+}
+$("#bellBtn").addEventListener("click", openInbox);
+$("#inboxClose").addEventListener("click", () => { $("#inbox").hidden = true; });
+$("#inbox").addEventListener("click", (e) => { if (e.target.id === "inbox") $("#inbox").hidden = true; });
+
 function init() {
   injectIcons();
+  $("#inboxClose").innerHTML = ICON.x;
   tickClock();
   setInterval(tickClock, 15000);
   npToggle.innerHTML = ICON.pause;
@@ -971,5 +1150,6 @@ function init() {
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
+  authInit();
 }
 init();
