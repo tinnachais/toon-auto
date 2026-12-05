@@ -143,6 +143,7 @@ const db = {
   favStations: store.get("favStations", []),
   favServices: store.get("favServices", SERVICES.map((s) => s.name)),
   recent: store.get("recent", []),
+  recentSites: store.get("recentSites", []),
   customVideos: store.get("customVideos", []),
   customStations: store.get("customStations", []),
   customApps: store.get("customApps", []),
@@ -217,8 +218,38 @@ $("#tabs").addEventListener("click", (e) => {
 });
 
 /* ---------- Browser tab ---------- */
-function openService(url) {
+function openService(url, meta) {
+  pushRecentSite(url, meta);
   window.open(url, "_blank", "noopener");
+}
+function hostName(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return url; }
+}
+function pushRecentSite(url, meta) {
+  if (!/^https?:/i.test(url)) return;
+  const m = meta || {};
+  const name = m.name || hostName(url);
+  const item = { url, name, bg: m.bg || "", icon: m.icon || "" };
+  db.recentSites = db.recentSites.filter((x) => x.url !== url);
+  db.recentSites.unshift(item);
+  if (db.recentSites.length > 8) db.recentSites.length = 8;
+  save("recentSites");
+  renderRecentSites();
+}
+function renderRecentSites() {
+  const wrap = $("#siteRecentWrap"), grid = $("#siteRecent");
+  if (!wrap || !grid) return;
+  grid.innerHTML = "";
+  if (!db.recentSites.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  db.recentSites.forEach((s) => {
+    const ic = el("div", { class: "svc-ic" });
+    ic.style.background = s.bg || "var(--surface-2)";
+    ic.innerHTML = s.icon ||
+      `<svg viewBox="0 0 100 100"><text x="50" y="62" font-size="38" font-weight="800" fill="#fff" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif">${(s.name[0] || "W").toUpperCase()}</text></svg>`;
+    grid.append(el("button", { class: "svc", onclick: () => openService(s.url, s) },
+      [ic, el("div", { class: "svc-name" }, s.name)]));
+  });
 }
 function openWeb() {
   const v = $("#webInput").value.trim();
@@ -272,7 +303,7 @@ function renderServices() {
     const children = [ic, el("div", { class: "svc-name" }, s.name), star];
     if (s.custom) children.push(el("button", { class: "svc-del", html: ICON.trash, title: "ลบ",
       onclick: (e) => { e.stopPropagation(); db.customApps.splice(s.ci, 1); save("customApps"); renderServices(); } }));
-    grid.append(el("button", { class: "svc", onclick: () => openService(s.url) }, children));
+    grid.append(el("button", { class: "svc", onclick: () => openService(s.url, { name: s.name, bg: s.bg, icon: s.icon }) }, children));
   });
   const addIc = el("div", { class: "svc-ic", html: ICON.plus });
   addIc.style.background = "var(--surface-2)";
@@ -881,6 +912,9 @@ function init() {
   initSettings();
   setDriving(settings.driving);
   renderServices();
+  renderRecentSites();
+  const src = $("#siteRecentClear");
+  if (src) src.addEventListener("click", () => { db.recentSites = []; save("recentSites"); renderRecentSites(); });
   renderWatch();
   renderListen();
   renderPlaylists();
