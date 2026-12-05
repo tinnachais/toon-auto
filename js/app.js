@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================================================
-   Toon Auto — car media hub (JN-PLAY style)
+   GooDoo — car media hub (JN-PLAY style)
    ============================================================ */
 
 /* ---------- UI icons (monochrome, currentColor) ---------- */
@@ -376,7 +376,6 @@ function initSettings() {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
     else document.exitFullscreen?.();
   });
-  $("#proBanner").addEventListener("click", () => alert("Toon Auto Pro — เร็ว ๆ นี้ ✨"));
 }
 
 /* ---------- Driving mode ---------- */
@@ -694,7 +693,7 @@ function playAudio(url, title, sub) {
     nowPlaying.hidden = false;
     document.body.classList.add("np-open");
     setPaused(false); markPlayingCard(); updateNpFav();
-    updateMediaSession(title || "Toon Auto");
+    updateMediaSession(title || "GooDoo");
     pushRecent(state.nowItem);
   }).catch((err) => {
     npTitle.textContent = "เล่นไม่ได้: " + (err?.message || "error");
@@ -724,7 +723,7 @@ $("#audioInput").addEventListener("keydown", (e) => { if (e.key === "Enter") han
 function updateMediaSession(title) {
   if (!("mediaSession" in navigator)) return;
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "Toon Auto" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist: "GooDoo" });
     navigator.mediaSession.setActionHandler("play", () => { audioEl.play(); setPaused(false); });
     navigator.mediaSession.setActionHandler("pause", () => { audioEl.pause(); setPaused(true); });
   } catch (_) {}

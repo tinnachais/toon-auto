@@ -508,6 +508,15 @@ body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
   background: linear-gradient(135deg, #ffe08a 0%, #f4c04b 48%, #e0a62e 100%);
   box-shadow: 0 12px 30px rgba(224,166,46,.3);
 }
+.free-banner {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  margin: 6px 0 10px;
+  background: var(--accent-soft, var(--surface-2));
+  border: 1px solid var(--border);
+  color: var(--text);
+}
 .pb-ic {
   width: 52px; height: 52px; flex-shrink: 0;
   border-radius: 15px; display: grid; place-items: center;

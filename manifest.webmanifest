@@ -1,6 +1,6 @@
 {
-  "name": "Toon Auto",
-  "short_name": "Toon Auto",
+  "name": "GooDoo",
+  "short_name": "GooDoo",
   "description": "เว็บแอปรวมความบันเทิงในรถ — ดู YouTube, ฟังวิทยุออนไลน์, เปิดแอปสตรีมมิง",
   "lang": "th",
   "start_url": "./index.html",
