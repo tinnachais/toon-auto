@@ -6,8 +6,24 @@ const GRAPH = "https://graph.facebook.com/v23.0";
 const cfg = () => ({ id: process.env.FB_PAGE_ID || "", token: process.env.FB_PAGE_TOKEN || "" });
 export const fbConfigured = () => { const c = cfg(); return !!(c.id && c.token); };
 
+// FB_PAGE_TOKEN may be a User token (with pages_* permissions) instead of the Page token. Posting
+// with a User token fails ("publish_actions ... deprecated"), so ask Graph for the Page's own token
+// once and use that; a Page token simply gets no access_token field back and is used as is.
+let pageToken = null, pageTokenFor = "";
+async function publishToken() {
+  const { id, token } = cfg();
+  if (pageToken && pageTokenFor === token) return pageToken;
+  try {
+    const qs = new URLSearchParams({ fields: "access_token", access_token: token });
+    const j = await (await fetch(`${GRAPH}/${encodeURIComponent(id)}?${qs}`)).json();
+    pageToken = j.access_token || token;
+  } catch (_) { pageToken = token; }
+  pageTokenFor = token;
+  return pageToken;
+}
+
 async function graph(path, params = {}, method = "GET") {
-  const { token } = cfg();
+  const token = method === "GET" ? cfg().token : await publishToken();
   const qs = new URLSearchParams({ ...params, access_token: token });
   const url = method === "GET" ? `${GRAPH}${path}?${qs}` : `${GRAPH}${path}`;
   const r = await fetch(url, method === "GET" ? {} : {
