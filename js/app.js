@@ -519,8 +519,8 @@ function initMirror() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v32"). */
-const WEB_BUILD = 32;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v33"). */
+const WEB_BUILD = 33;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1171,7 +1171,7 @@ let donateOpenedWeb = false;
 $("#rowSite").addEventListener("click", () => {
   donateOpenedWeb = true;
   track("open_site", null);
-  window.open(location.origin + "/", "_blank", "noopener");
+  window.open(location.origin + "/#free", "_blank", "noopener"); // lands on the "ใช้ฟรีทั้งหมด" card
 });
 function openDonate(thanks) {
   if (!DONATE || !DONATE.enabled || IN_NATIVE_APP) return;

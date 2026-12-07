@@ -504,8 +504,9 @@
       }
     }).catch(() => {});
     // Back from Stripe Checkout
-    // Back from "sign in with LINE to get the badge": go straight to the donate card.
-    if (/[?&]donate=1\b/.test(location.search)) {
+    // Back from "sign in with LINE to get the badge", or the app's "เว็บไซต์ GooDoo" link (/#free):
+    // go straight to the donate card.
+    if (/[?&]donate=1\b/.test(location.search) || location.hash === "#free") {
       history.replaceState(null, "", location.pathname + location.hash);
       setTimeout(() => { const c = document.getElementById("donateStripe").closest(".pc"); c.classList.add("in"); c.scrollIntoView({ behavior: "smooth", block: "center" }); }, 400);
     }
