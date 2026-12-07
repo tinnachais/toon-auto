@@ -122,6 +122,8 @@ class MainActivity : Activity() {
             } catch (_: SecurityException) { }
             Config.setMediaTreeUri(this, uri.toString())
             Toast.makeText(this, "เลือกโฟลเดอร์สื่อแล้ว", Toast.LENGTH_SHORT).show()
+            // Let the web app refresh its "หนังในรถ" list.
+            web.evaluateJavascript("window.goodooMediaChanged && window.goodooMediaChanged()", null)
         }
     }
 
@@ -140,6 +142,30 @@ class MainActivity : Activity() {
     inner class WebBridge {
         @JavascriptInterface
         fun pickMediaFolder() { runOnUiThread { pickFolder() } }
+
+        /** Movies in the picked folder as JSON [{name, title, uri, size}] ("" folder not picked → "[]"). */
+        @JavascriptInterface
+        fun listMovies(): String {
+            val arr = org.json.JSONArray()
+            for (f in LocalMedia.movies(this@MainActivity)) {
+                arr.put(org.json.JSONObject()
+                    .put("name", f.name).put("title", LocalMedia.title(f.name))
+                    .put("uri", f.uri.toString()).put("size", f.size))
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun hasMediaFolder(): Boolean = LocalMedia.hasFolder(this@MainActivity)
+
+        @JavascriptInterface
+        fun playMovie(uri: String, title: String) {
+            runOnUiThread {
+                startActivity(Intent(this@MainActivity, PlayerActivity::class.java)
+                    .putExtra(PlayerActivity.EXTRA_URI, uri)
+                    .putExtra(PlayerActivity.EXTRA_TITLE, title))
+            }
+        }
 
         /** Shown at the bottom of the web Settings screen, e.g. "1.4 (5)". */
         @JavascriptInterface

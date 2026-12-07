@@ -62,6 +62,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Full-screen player for movies in the phone's media folder ("หนังในรถ") -->
+        <activity
+            android:name=".PlayerActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+
         <!-- In-app fullscreen web browser for streaming tiles (no native-app bounce) -->
         <activity
             android:name=".BrowserActivity"

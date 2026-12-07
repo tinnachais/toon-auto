@@ -213,6 +213,7 @@ function switchView(name) {
   state.view = name;
   $(".scroll").scrollTop = 0;
   if (name === "listen" && !thaiLoaded) loadThaiStations();
+  if (name === "watch") renderLocalMovies();
   track("view", { view: name });
 }
 $("#tabs").addEventListener("click", (e) => {
@@ -497,8 +498,41 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v24"). */
-const WEB_BUILD = 24;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v25"). */
+const WEB_BUILD = 25;
+/* ---------- หนังในรถ: movies in the folder picked on the phone (Android app only) ---------- */
+const NATIVE = window.GooDooNative;
+const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
+function fmtSize(b) {
+  b = Number(b) || 0;
+  return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : "";
+}
+function renderLocalMovies() {
+  if (!hasLocalMovies()) return;
+  $("#localBlock").hidden = false;
+  const box = $("#localList"); box.innerHTML = "";
+  if (!NATIVE.hasMediaFolder()) {
+    $("#localPick").hidden = true;
+    box.append(el("button", { class: "local-empty", onclick: () => NATIVE.pickMediaFolder() }, [
+      el("span", { class: "le-ic", html: ICON.folder || "" }), el("span", {}, t("local_pick")),
+    ]));
+    return;
+  }
+  $("#localPick").hidden = false;
+  let items = [];
+  try { items = JSON.parse(NATIVE.listMovies() || "[]"); } catch (_) {}
+  if (!items.length) { box.append(el("div", { class: "local-none" }, t("local_none"))); return; }
+  items.forEach((m) => box.append(el("button", { class: "local-item", onclick: () => {
+    track("play_local", { name: m.title });
+    NATIVE.playMovie(m.uri, m.title);
+  } }, [
+    el("span", { class: "li-ic", html: ICON.play }),
+    el("span", { class: "li-txt" }, [el("span", { class: "li-name" }, m.title), el("span", { class: "li-sub" }, fmtSize(m.size))]),
+  ])));
+}
+window.goodooMediaChanged = renderLocalMovies;   // called by the Android app after a folder is picked
+if (hasLocalMovies()) $("#localPick").addEventListener("click", () => NATIVE.pickMediaFolder());
+
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];

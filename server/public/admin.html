@@ -332,7 +332,7 @@ const errText = (e) => ERR[e && e.code] || "เกิดข้อผิดพล
 const EV = {
   login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ", open_web: "เปิดเว็บ",
   play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ", play_podcast: "ฟังพอดแคสต์",
-  listen_time: "เวลาฟัง", donate_open: "เปิดหน้าสนับสนุน",
+  listen_time: "เวลาฟัง", play_local: "ดูหนังในรถ", donate_open: "เปิดหน้าสนับสนุน",
   announcement_read: "อ่านประกาศ", otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
 };
 const AUD = {
@@ -628,12 +628,12 @@ const fmtDur = (s) => {
   return h ? `${h} ชม. ${m} นาที` : m ? `${m} นาที` : `${s} วิ`;
 };
 function contentSection(rows) {
-  const KIND = { play_channel: "ทีวี", play_video: "วิดีโอ", play_podcast: "พอดแคสต์" };
+  const KIND = { play_channel: "ทีวี", play_video: "วิดีโอ", play_local: "หนังในรถ", play_podcast: "พอดแคสต์" };
   const listenSecs = {};
   rows.filter((r) => r.type === "listen_time").forEach((r) => { listenSecs[r.name] = (listenSecs[r.name] || 0) + Number(r.secs || 0); });
   const cats = [
     { title: "ดูในแอพ", sub: "เปิดบริการ / เว็บอะไร", types: ["open_service"] },
-    { title: "ดูในรถ", sub: "ดูช่องทีวี / วิดีโออะไร", types: ["play_channel", "play_video"] },
+    { title: "ดูในรถ", sub: "ดูช่องทีวี / วิดีโอ / หนังอะไร", types: ["play_channel", "play_video", "play_local"] },
     { title: "ฟังในรถ", sub: "ฟังสถานี / พอดแคสต์อะไร", types: ["play_station", "play_podcast"], listen: true },
   ];
   const wrap = el("div", { class: "content3" });

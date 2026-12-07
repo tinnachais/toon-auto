@@ -371,7 +371,7 @@ export function userDetail(id) {
            COUNT(*) AS n, MAX(created_at) AS last,
            SUM(COALESCE(json_extract(meta, '$.secs'), 0)) AS secs
     FROM events
-    WHERE user_id = ? AND type IN ('open_service','play_video','play_channel','play_station','play_podcast','listen_time')
+    WHERE user_id = ? AND type IN ('open_service','play_video','play_channel','play_station','play_podcast','listen_time','play_local')
     GROUP BY type, name
     ORDER BY n DESC
   `).all(id);
