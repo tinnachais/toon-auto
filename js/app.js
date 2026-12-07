@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v25"). */
-const WEB_BUILD = 25;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v26"). */
+const WEB_BUILD = 26;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android app only) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1189,11 +1189,24 @@ $("#pgOtp").addEventListener("input", (e) => { const v = e.target.value.replace(
 function renderAccount() {
   const u = AUTH.user; if (!u) return;
   $("#accountCard").hidden = false;
+  $("#deleteAccBtn").hidden = false;
   $("#accName").textContent = u.name || t("line_user");
   $("#accSub").textContent = u.phone ? `LINE · ${u.phone}` : t("acc_line");
   const av = $("#accAvatar");
   if (u.picture) av.src = u.picture; else av.removeAttribute("src");
 }
+// Delete account (Google Play requires in-app deletion): removes the LINE account link, phone
+// number and all usage history on the server, then signs out.
+$("#deleteAccBtn").addEventListener("click", async () => {
+  if (!confirm(t("delete_confirm1"))) return;
+  if (!confirm(t("delete_confirm2"))) return;
+  try {
+    const r = await fetch("/api/account/delete", { method: "POST", credentials: "same-origin" });
+    if (!r.ok) throw new Error("http " + r.status);
+    alert(t("delete_done"));
+    location.reload();
+  } catch (_) { alert(t("delete_fail")); }
+});
 $("#logoutBtn").addEventListener("click", async () => {
   try { await fetch("/auth/logout", { method: "POST", credentials: "same-origin" }); } catch (_) {}
   location.reload();

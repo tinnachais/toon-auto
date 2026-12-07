@@ -344,6 +344,13 @@ app.post("/api/phone/verify", requireAuth, async (req, res) => {
   res.json({ ok: true, phone: maskPhone(otp.phone) });
 });
 
+// The user deletes their own account and all data stored about them, then is signed out.
+app.post("/api/account/delete", requireAuth, (req, res) => {
+  DB.deleteUserData(req.userId);
+  res.clearCookie(COOKIE, { path: "/" });
+  res.json({ ok: true });
+});
+
 app.post("/api/event", requireAuth, (req, res) => {
   const { type, meta } = req.body || {};
   if (!type) return res.status(400).json({ error: "type required" });
@@ -554,6 +561,9 @@ app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "..", "public"
 // "/app" -> always the app (shows the LINE login gate when signed out)
 const APP_HTML = path.join(ROOT, "index.html");
 const LANDING_HTML = path.join(ROOT, "promo", "index.html");
+// Public pages the Google Play listing links to.
+app.get("/privacy", (req, res) => res.sendFile(path.join(ROOT, "promo", "privacy.html")));
+app.get("/delete-account", (req, res) => res.sendFile(path.join(ROOT, "promo", "delete-account.html")));
 app.get("/", (req, res) => {
   res.set("Cache-Control", "no-store");
   const s = readSession(req);

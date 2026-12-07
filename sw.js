@@ -1,5 +1,5 @@
 /* GooDoo — service worker (network-first shell, offline fallback) */
-const CACHE = "goodoo-v25"; // keep WEB_BUILD in js/app.js in step
+const CACHE = "goodoo-v26"; // keep WEB_BUILD in js/app.js in step
 const SHELL = [
   "./",
   "./index.html",

@@ -250,23 +250,46 @@ export function upsertUser({ id, displayName, pictureUrl, email, isAdmin }) {
 export function getUser(id) {
   return db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) || null;
 }
+/** Delete an end user and everything stored about them (Play policy: in-app account deletion). */
+export function deleteUserData(id) {
+  db.exec("BEGIN");
+  try {
+    for (const sql of [
+      `DELETE FROM events WHERE user_id = ?`,
+      `DELETE FROM announcement_reads WHERE user_id = ?`,
+      `DELETE FROM otp_codes WHERE user_id = ?`,
+      `DELETE FROM users WHERE id = ?`,
+    ]) db.prepare(sql).run(id);
+    // Leftover table from the dropped membership feature (exists on the live DB only).
+    try { db.prepare(`DELETE FROM memberships WHERE user_id = ?`).run(id); } catch (_) {}
+    db.exec("COMMIT");
+  } catch (e) { db.exec("ROLLBACK"); throw e; }
+}
 export function setAdmin(id, isAdmin) {
   db.prepare(`UPDATE users SET is_admin = ? WHERE id = ?`).run(isAdmin ? 1 : 0, id);
 }
 
 /* ---------- Store links (landing page download badges) ---------- */
+// Also carries the public contact email shown on /privacy and /delete-account.
 export function getStoreLinks() {
-  return { play: getSetting("store_play", ""), appstore: getSetting("store_appstore", "") };
+  return {
+    play: getSetting("store_play", ""),
+    appstore: getSetting("store_appstore", ""),
+    contact: getSetting("contact_email", ""),
+  };
 }
-export function setStoreLinks({ play, appstore }) {
+export function setStoreLinks({ play, appstore, contact }) {
   const clean = {};
   for (const [k, v] of Object.entries({ play, appstore })) {
     const s = String(v || "").trim();
     if (s && !/^https:\/\/[^\s]+$/i.test(s)) return { error: "invalid_link" };
     clean[k] = s.slice(0, 500);
   }
+  const mail = String(contact || "").trim();
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: "invalid_email" };
   setSetting("store_play", clean.play);
   setSetting("store_appstore", clean.appstore);
+  setSetting("contact_email", mail.slice(0, 200));
   return { links: getStoreLinks() };
 }
 

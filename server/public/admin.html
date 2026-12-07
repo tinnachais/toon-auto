@@ -320,6 +320,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ERR = {
   invalid_promptpay: "พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก, เลขบัตรประชาชน/ผู้เสียภาษี 13 หลัก หรือ e-Wallet 15 หลัก",
   invalid_link: "ลิงก์ต้องขึ้นต้นด้วย https://",
+  invalid_email: "รูปแบบอีเมลไม่ถูกต้อง",
   bad_credentials: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", locked: "ลองผิดหลายครั้ง ระบบล็อกไว้ 15 นาที",
   must_change_password: "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", same_password: "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
   bad_username: "ชื่อผู้ใช้ต้องยาว 3–40 ตัว (a-z, 0-9, . _ -)", weak_password: "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร",
@@ -532,14 +533,16 @@ async function loadStoreLinks() {
   box.hidden = false; box.innerHTML = "";
   const play = el("input", { value: links.play || "", placeholder: "https://play.google.com/store/apps/details?id=com.goodoo.car" });
   const ios = el("input", { value: links.appstore || "", placeholder: "https://apps.apple.com/th/app/..." });
+  const mail = el("input", { type: "email", value: links.contact || "", placeholder: "เช่น support@goodoo.tv" });
   box.append(el("div", { style: "grid-column:1/-1" }, [
-    el("h3", { text: "ลิงก์ดาวน์โหลดแอป" }),
+    el("h3", { text: "ลิงก์ดาวน์โหลดแอป และอีเมลติดต่อ" }),
     el("p", { class: "hint", text: "ปุ่ม Google Play / App Store บนหน้าเว็บ goodoo.tv จะลิงก์ไปที่นี่ ถ้าเว้นว่าง ปุ่มจะขึ้นเป็น \"เร็วๆ นี้\"" }),
     el("div", { class: "fields" }, [
       el("label", {}, ["Google Play", play]),
       el("label", {}, ["App Store", ios]),
+      el("label", {}, ["อีเมลติดต่อ (แสดงในหน้านโยบายความเป็นส่วนตัวและหน้าลบบัญชี)", mail]),
       el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
-        try { await post("/api/admin/store-links", { play: play.value, appstore: ios.value }); await loadStoreLinks(); alert("บันทึกแล้ว"); }
+        try { await post("/api/admin/store-links", { play: play.value, appstore: ios.value, contact: mail.value }); await loadStoreLinks(); alert("บันทึกแล้ว"); }
         catch (e) { alert(errText(e)); }
       } })),
     ]),

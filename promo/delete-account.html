@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ลบบัญชี · GooDoo</title>
+  <meta name="description" content="วิธีลบบัญชีและข้อมูลของคุณในแอป GooDoo (กูดู)" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#fffaf9;--card:#fff;--ink:#16121a;--ink-2:#4b4450;--ink-3:#7d7480;--line:#f0e4e2;--red-d:#d5080c}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Noto Sans Thai",system-ui,sans-serif}
+    .wrap{max-width:720px;margin:0 auto;padding:28px 16px 64px}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+    header img{width:44px;height:44px;border-radius:12px}
+    header a{color:inherit;text-decoration:none;font-weight:800;font-size:20px}
+    h1{font-size:30px;line-height:1.3;margin:0 0 18px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 24px 18px}
+    h2{font-size:19px;margin:20px 0 6px}
+    p,li{color:var(--ink-2)}
+    ol,ul{padding-left:22px}
+    a{color:var(--red-d)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header><img src="/icons/icon.svg" alt="" /><a href="/">GooDoo กูดู</a></header>
+    <h1>ลบบัญชีและข้อมูลของคุณ</h1>
+    <div class="card">
+      <h2>ลบด้วยตัวเอง (ทันที)</h2>
+      <ol>
+        <li>เปิดแอป GooDoo บนมือถือ หรือเข้า <a href="/app">goodoo.tv/app</a> แล้วเข้าสู่ระบบด้วย LINE บัญชีเดิม</li>
+        <li>ไปที่แท็บ <b>ตั้งค่า</b></li>
+        <li>เลื่อนลงล่างสุด แล้วกด <b>ลบบัญชีและข้อมูลของฉัน</b> และยืนยัน 2 ครั้ง</li>
+      </ol>
+
+      <h2>ข้อมูลที่ถูกลบ</h2>
+      <ul>
+        <li>การเชื่อมกับบัญชี LINE (รหัสผู้ใช้ ชื่อ รูป อีเมล)</li>
+        <li>เบอร์มือถือที่ยืนยันไว้</li>
+        <li>ประวัติการใช้งานทั้งหมด (สิ่งที่เปิด ดู และฟัง) และสถานะการอ่านประกาศ</li>
+      </ul>
+      <p>ข้อมูลเหล่านี้ถูกลบทันทีและกู้คืนไม่ได้ ส่วนการตั้งค่า สถานีโปรด และลิงก์ IPTV ที่เก็บในเครื่องของคุณ จะหายไปเมื่อถอนการติดตั้งแอป บันทึกทางเทคนิคของเซิร์ฟเวอร์ (เช่น IP) ถูกลบตามรอบปกติ</p>
+
+      <h2>ให้ทีมงานลบให้</h2>
+      <p id="contact">ถ้าเข้าแอปไม่ได้ ติดต่อทีมงาน GooDoo ที่ goodoo.tv พร้อมเบอร์มือถือที่ใช้สมัคร</p>
+      <p>อ่านเพิ่มเติม: <a href="/privacy">นโยบายความเป็นส่วนตัว</a></p>
+    </div>
+  </div>
+  <script>
+    fetch("/api/store-links", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
+      if (j && j.contact) {
+        const p = document.getElementById("contact");
+        p.textContent = "ถ้าเข้าแอปไม่ได้ ส่งอีเมลมาที่ ";
+        const a = document.createElement("a"); a.href = "mailto:" + j.contact + "?subject=" + encodeURIComponent("ขอลบบัญชี GooDoo"); a.textContent = j.contact;
+        p.append(a, " พร้อมเบอร์มือถือที่ใช้สมัคร ทีมงานจะลบให้ภายใน 7 วัน");
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>
