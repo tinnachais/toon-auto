@@ -31,6 +31,9 @@
         </div>
       </div>
       <div class="tb-actions">
+        <button class="tb-bell tb-heart" id="donateBtn" data-i18n-title="dn_title" title="สนับสนุน GooDoo" hidden>
+          <span data-ic="heart"></span>
+        </button>
         <button class="tb-bell" id="bellBtn" data-i18n-title="bell_title" title="ข่าวสารจากทีมงาน" hidden>
           <span data-ic="bell"></span><span class="bell-dot" id="bellDot" hidden></span>
         </button>
@@ -51,11 +54,6 @@
           <div class="hello-k" id="helloTime">สวัสดี</div>
           <div class="hello-q" data-i18n="hello_q">วันนี้จะดูอะไรดี?</div>
         </div>
-        <button class="lock-bar" id="lockBar" hidden>
-          <span class="lb-ic">🔒</span>
-          <span class="lb-txt">ดูในแอพสำหรับสมาชิก</span>
-          <span class="lb-cta" data-i18n="pw_join">สมัคร</span>
-        </button>
         <div class="url-bar">
           <span class="url-ic" id="urlIcon"></span>
           <input id="webInput" type="text" inputmode="search" data-i18n-ph="web_ph" placeholder="ค้นหาเว็บ Google หรือป้อน URL" />
@@ -159,9 +157,19 @@
             <div class="sr-main">
               <div class="sr-label" id="accName">—</div>
               <div class="sr-note" id="accSub">เข้าสู่ระบบด้วย LINE</div>
-              <div class="sr-note acc-member" id="accMember"></div>
             </div>
             <button class="btn-ghost" id="logoutBtn" data-i18n="logout">ออกจากระบบ</button>
+          </div>
+        </div>
+
+        <div class="set-card" id="donateCard" hidden>
+          <div class="set-row" id="rowDonate">
+            <div class="sr-ic" data-ic="heart"></div>
+            <div class="sr-main">
+              <div class="sr-label" data-i18n="dn_title">สนับสนุน GooDoo</div>
+              <div class="sr-note" data-i18n="dn_row_note">สแกน QR พร้อมเพย์ บาทเดียวก็ช่วยได้</div>
+            </div>
+            <div class="sr-chev">›</div>
           </div>
         </div>
 
@@ -321,17 +329,19 @@
     </div>
   </div>
 
-  <!-- ===== Membership paywall (ดูในแอพ) ===== -->
-  <div id="paywall" class="inbox" hidden>
-    <div class="inbox-card pw-card">
+  <!-- ===== Support GooDoo (donate by PromptPay QR) ===== -->
+  <div id="donate" class="inbox" hidden>
+    <div class="inbox-card dn-card">
       <div class="inbox-head">
-        <h3 data-i18n="pw_title">ปลดล็อก ดูในแอพ</h3>
-        <button id="pwClose" class="np-btn" data-i18n-title="close" title="ปิด"></button>
+        <h3 data-i18n="dn_title">สนับสนุน GooDoo</h3>
+        <button id="dnClose" class="np-btn" data-i18n-title="close" title="ปิด"></button>
       </div>
-      <div class="pw-body">
-        <p class="pw-sub" data-i18n="pw_sub">เปิดบริการสตรีมมิ่งและเว็บในแอปได้ไม่จำกัด — ฟังในรถ และ ดูในรถ ใช้ฟรีเสมอ</p>
-        <div class="pw-plans" id="pwPlans"></div>
-        <p class="pw-how" id="pwHow"></p>
+      <div class="dn-body">
+        <p class="dn-sub" data-i18n="dn_sub">GooDoo ใช้ฟรีทุกฟีเจอร์ ถ้าชอบ ช่วยเป็นค่าเซิร์ฟเวอร์ได้ บาทเดียวก็ช่วยได้</p>
+        <div class="dn-qr" id="dnQr"></div>
+        <div class="dn-name" id="dnName"></div>
+        <p class="dn-how" data-i18n="dn_how">สแกนด้วยแอปธนาคาร แล้วใส่จำนวนเงินเอง · ถ้าเปิดบนมือถือเครื่องเดียวกัน ให้แคปหน้าจอแล้วเลือกรูปในแอปธนาคาร</p>
+        <button class="btn-primary dn-card-btn" id="dnLink" hidden data-i18n="dn_card">สนับสนุนด้วยบัตร</button>
       </div>
     </div>
   </div>
@@ -349,6 +359,7 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
   <script src="js/i18n.js" defer></script>
   <script src="js/app.js" defer></script>
 </body>

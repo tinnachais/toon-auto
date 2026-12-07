@@ -244,13 +244,19 @@ app.get("/api/me", (req, res) => {
     phone: u.phone_verified_at ? maskPhone(u.phone) : null,
     phoneVerified: !!u.phone_verified_at,
     requirePhone,
-    // While the paywall is off everyone may use "ดูในแอพ"; the real status is still reported.
-    member: (() => { const m = DB.memberStatus(u); return DB.paywallOn() ? m : { ...m, active: true }; })(),
   } });
 });
 
-// Membership prices shown on the in-app paywall.
-app.get("/api/plans", (req, res) => res.json({ plans: DB.getPlans() }));
+// Donations: public, so the landing page can show the QR too. Only what the QR already encodes is exposed.
+app.get("/api/donate", (req, res) => {
+  const d = DB.getDonate();
+  res.json({
+    enabled: !!(d.promptpay || d.link),
+    qr: d.promptpay ? DB.promptPayPayload(d.promptpay) : null,
+    name: d.name || null,
+    link: d.link || null,
+  });
+});
 
 /* ========== Mobile number + SMS OTP ========== */
 const OTP_TTL = 5 * 60 * 1000, OTP_COOLDOWN = 60 * 1000, OTP_MAX_ATTEMPTS = 5, OTP_MAX_SENDS_PER_HOUR = 5;
@@ -398,38 +404,12 @@ app.get("/api/admin/users/:id", requirePerm("users.view"), (req, res) => {
   if (!d) return res.status(404).json({ error: "not found" });
   res.json(d);
 });
-app.get("/api/admin/paywall", requirePerm("members.manage"), (req, res) => res.json({ on: DB.paywallOn() }));
-app.post("/api/admin/paywall", requirePerm("members.manage"), (req, res) => {
-  const on = !!req.body?.on;
-  DB.setSetting("paywall", on ? "1" : "0");
-  DB.audit(req.admin.id, on ? "paywall.on" : "paywall.off", null);
-  res.json({ on });
-});
-app.post("/api/admin/plans", requirePerm("members.manage"), (req, res) => {
-  const before = DB.getPlans();
-  const plans = DB.setPlanPrices(req.body || {});
-  if (!plans) return res.status(400).json({ error: "invalid_price", min: DB.PRICE_MIN, max: DB.PRICE_MAX });
-  DB.audit(req.admin.id, "plans.update", {
-    from: Object.fromEntries(Object.entries(before).map(([k, p]) => [k, p.price])),
-    to: Object.fromEntries(Object.entries(plans).map(([k, p]) => [k, p.price])),
-  });
-  res.json({ plans });
-});
-// Membership: grant/extend a plan (manual until online payment is connected), or revoke.
-app.post("/api/admin/users/:id/membership", requirePerm("members.manage"), (req, res) => {
-  const plan = String(req.body?.plan || "");
-  if (!DB.getPlans()[plan]) return res.status(400).json({ error: "invalid plan" });
-  const note = req.body?.note ? String(req.body.note).slice(0, 200) : null;
-  const member = DB.grantMembership(req.params.id, plan, { note, by: "admin:" + req.admin.username });
-  if (!member) return res.status(404).json({ error: "not found" });
-  DB.audit(req.admin.id, "member.grant", { user: req.params.id, plan, until: member.until });
-  res.json({ member });
-});
-app.delete("/api/admin/users/:id/membership", requirePerm("members.manage"), (req, res) => {
-  const member = DB.revokeMembership(req.params.id, { by: "admin:" + req.admin.username });
-  if (!member) return res.status(404).json({ error: "not found" });
-  DB.audit(req.admin.id, "member.revoke", { user: req.params.id });
-  res.json({ member });
+app.get("/api/admin/donate", requirePerm("donate.manage"), (req, res) => res.json({ donate: DB.getDonate() }));
+app.post("/api/admin/donate", requirePerm("donate.manage"), (req, res) => {
+  const r = DB.setDonate(req.body || {});
+  if (r.error) return res.status(400).json({ error: r.error });
+  DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay });
+  res.json(r);
 });
 app.get("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) =>
   res.json({ items: DB.listAnnouncements({ activeOnly: false }), totalUsers: DB.overview().totalUsers }));

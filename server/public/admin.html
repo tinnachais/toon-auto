@@ -93,16 +93,15 @@
   .badge.on{border-color:var(--ok);color:var(--ok)}
   .badge.off{border-color:var(--faint);color:var(--faint)}
   .badge.sys{border-color:var(--red);color:var(--red)}
-  .badge.mem{border-color:var(--red);color:var(--red-2);background:var(--red-soft)}
-  .paywall-card{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap}
-  .paywall-card .pw-t{flex:1;min-width:220px}
-  .paywall-card b{display:block;font-size:15px}
-  .paywall-card span{font-size:13px;color:var(--muted)}
-  .pw-prices{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
-  .pw-prices label{display:grid;gap:4px}
-  .pw-prices input{width:130px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;font:inherit;font-weight:700}
-  .mem-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-  .mem-hist{margin-top:10px;font-size:12px;color:var(--muted);display:grid;gap:4px}
+  .donate-card{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;padding:18px;margin-bottom:18px;align-items:start}
+  .donate-card h3{margin:0 0 4px;font-size:16px}
+  .donate-card .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .donate-card .fields{display:grid;gap:10px}
+  .donate-card label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+  .donate-card input{padding:9px 11px;border:1px solid var(--line-2);border-radius:10px;font:inherit;font-weight:600;color:var(--text)}
+  .donate-card .qr{width:100%;max-width:200px;justify-self:center;border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
+  .donate-card .qr svg{width:100%;height:auto;display:block}
+  @media (max-width:700px){ .donate-card{grid-template-columns:1fr} }
   .badge.warn{border-color:#f59e0b;color:#b45309;background:#fff7e6}
   .badge.live{border-color:var(--ok);color:var(--ok);background:#ecfdf3}
   .badge.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
@@ -234,12 +233,12 @@
   <main>
     <section data-panel="overview" hidden>
       <div class="tiles" id="tiles"></div>
-      <div class="card paywall-card" id="paywallCard" hidden></div>
+      <div class="card donate-card" id="donateCard" hidden></div>
       <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
       <div class="grid-users">
         <div class="card scroll-x">
           <table>
-            <thead><tr><th>ผู้ใช้</th><th>เบอร์โทร</th><th>สถานะ</th><th>สมาชิก</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
+            <thead><tr><th>ผู้ใช้</th><th>เบอร์โทร</th><th>สถานะ</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
             <tbody id="users"></tbody>
           </table>
         </div>
@@ -291,11 +290,14 @@
 
 <div id="modal" class="modal" hidden><div class="box"><h3 id="mTitle"></h3><form class="form" id="mForm"></form></div></div>
 
+<!-- QR code for the donation PromptPay preview -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ERR = {
-  invalid_price: "ราคาต้องเป็นจำนวนเต็ม 10–100,000 บาท (Stripe เก็บขั้นต่ำ 10 บาท)",
+  invalid_promptpay: "พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก, เลขบัตรประชาชน/ผู้เสียภาษี 13 หลัก หรือ e-Wallet 15 หลัก",
+  invalid_link: "ลิงก์ต้องขึ้นต้นด้วย https://",
   bad_credentials: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", locked: "ลองผิดหลายครั้ง ระบบล็อกไว้ 15 นาที",
   must_change_password: "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", same_password: "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
   bad_username: "ชื่อผู้ใช้ต้องยาว 3–40 ตัว (a-z, 0-9, . _ -)", weak_password: "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร",
@@ -316,23 +318,8 @@ const AUD = {
   "admin.password_reset": "ตั้งรหัสผ่านใหม่ให้ผู้ดูแล", "admin.delete": "ลบผู้ดูแล", "role.create": "เพิ่มบทบาท",
   "role.update": "แก้ไขบทบาท", "role.delete": "ลบบทบาท", "announcement.create": "ส่งประกาศ",
   "announcement.show": "แสดงประกาศ", "announcement.hide": "ซ่อนประกาศ", "announcement.delete": "ลบประกาศ",
-  "member.grant": "เปิด/ต่ออายุสมาชิก", "member.revoke": "ยกเลิกสมาชิก",
-  "paywall.on": "เปิดระบบสมาชิก (ล็อก ดูในแอพ)", "paywall.off": "ปิดระบบสมาชิก (ดูในแอพ ฟรี)",
-  "plans.update": "แก้ราคาสมาชิก",
+  "donate.update": "แก้ช่องทางสนับสนุน (Donate)",
 };
-const PLAN = { monthly: "รายเดือน", yearly: "รายปี", lifetime: "ตลอดชีพ" };
-// Current prices; refreshed from /api/plans by loadPaywall().
-const PLAN_PRICE = { monthly: 10, yearly: 50, lifetime: 100 };
-const fmtDay = (s) => { const d = toDate(s); return d ? d.toLocaleDateString("th-TH", { dateStyle: "medium" }) : "—"; };
-/* Membership badge from users.plan / users.member_until (LINE admins count as members). */
-function memberBadge(u) {
-  if (u.is_admin) return el("span", { class: "badge on", text: "ผู้ดูแล" });
-  if (u.plan === "lifetime") return el("span", { class: "badge mem", text: "ตลอดชีพ" });
-  const until = toDate(u.member_until);
-  if (u.plan && until && until > Date.now()) return el("span", { class: "badge mem", title: "ถึง " + fmt(u.member_until), text: `${PLAN[u.plan] || u.plan} · ถึง ${fmtDay(u.member_until)}` });
-  if (u.plan) return el("span", { class: "badge off", text: "หมดอายุ " + fmtDay(u.member_until) });
-  return el("span", { class: "faint", text: "ฟรี" });
-}
 const VIEW = { browser: "ดูในแอพ", watch: "ดูในรถ", listen: "ฟังในรถ", settings: "ตั้งค่า" };
 const evLabel = (t) => EV[t] || t;
 const toDate = (s) => s ? new Date(String(s).replace(" ", "T") + "Z") : null;
@@ -508,47 +495,40 @@ async function loadOverview() {
     [["ผู้ใช้ทั้งหมด", o.totalUsers], ["ใช้งาน 24 ชม.", o.activeToday], ["การใช้งาน 24 ชม.", o.eventsToday], ["การใช้งานทั้งหมด", o.totalEvents]]
       .forEach(([k, v]) => tiles.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: n(v) })])));
   }
-  if (can("members.manage")) await loadPaywall();
+  if (can("donate.manage")) await loadDonate();
   if (can("users.view")) await loadUsers();
 }
-/* Paywall switch: off = everyone uses "ดูในแอพ" free; on = members only. */
-async function loadPaywall() {
-  const box = $("#paywallCard");
-  const [{ on }, { plans }] = await Promise.all([api("/api/admin/paywall"), api("/api/plans")]);
-  for (const k of Object.keys(PLAN_PRICE)) if (plans[k]) PLAN_PRICE[k] = plans[k].price;
+/* Donation settings: PromptPay QR (any amount) shown in the app and on the landing page. */
+async function loadDonate() {
+  const box = $("#donateCard");
+  const [{ donate }, pub] = await Promise.all([api("/api/admin/donate"), api("/api/donate")]);
   box.hidden = false; box.innerHTML = "";
-  // Price editor (whole baht, Stripe minimum 10)
-  const inputs = {};
-  const priceRow = el("div", { class: "pw-prices" }, [
-    ...Object.keys(PLAN_PRICE).map((k) => {
-      inputs[k] = el("input", { type: "number", min: "10", max: "100000", step: "1", value: PLAN_PRICE[k] });
-      return el("label", {}, [el("span", { text: PLAN[k] + " (บาท)" }), inputs[k]]);
-    }),
-    el("button", { class: "btn", text: "บันทึกราคา", onclick: async () => {
-      const body = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)]));
-      const txt = Object.keys(body).map((k) => `${PLAN[k]} ${body[k]} บาท`).join(", ");
-      if (!confirm(`เปลี่ยนราคาเป็น ${txt}?\nแอปและหน้าเว็บจะแสดงราคาใหม่ทันที (สมาชิกเดิมไม่ได้รับผลกระทบ)`)) return;
-      try { await post("/api/admin/plans", body); await loadPaywall(); alert("บันทึกราคาแล้ว"); } catch (e) { alert(errText(e)); }
-    } }),
-  ]);
+  const pp = el("input", { value: donate.promptpay || "", placeholder: "เช่น 0812345678", inputmode: "numeric" });
+  const nm = el("input", { value: donate.name || "", placeholder: "ชื่อบัญชีที่แสดง เช่น GooDoo" });
+  const ln = el("input", { value: donate.link || "", placeholder: "https://… (ไม่บังคับ)" });
+  const qr = el("div", { class: "qr" });
+  if (pub.qr && window.qrcode) {
+    const q = qrcode(0, "M"); q.addData(pub.qr); q.make();
+    qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    qr.append(el("div", { text: "QR ที่ผู้ใช้เห็น" }));
+  } else qr.textContent = "ยังไม่ได้ตั้งพร้อมเพย์ — ปุ่มสนับสนุนในแอปจะซ่อนไว้";
   box.append(
-    el("div", { class: "pw-t" }, [
-      el("b", { text: on ? "ระบบสมาชิก: เปิดอยู่" : "ระบบสมาชิก: ปิดอยู่" }),
-      el("span", { text: on
-        ? "ดูในแอพ ใช้ได้เฉพาะสมาชิก (ฟังในรถ และ ดูในรถ ฟรี)"
-        : "ทุกคนใช้ ดูในแอพ ได้ฟรี — เปิดเมื่อพร้อมรับชำระเงิน" }),
+    el("div", {}, [
+      el("h3", { text: "สนับสนุน GooDoo (Donate)" }),
+      el("p", { class: "hint", text: "ทุกคนใช้แอปฟรี ผู้ใช้สแกน QR พร้อมเพย์แล้วใส่จำนวนเงินเองได้ บาทเดียวก็ได้ ไม่มีค่าธรรมเนียม" }),
+      el("div", { class: "fields" }, [
+        el("label", {}, ["พร้อมเพย์ (เบอร์มือถือ / เลข 13 หลัก)", pp]),
+        el("label", {}, ["ชื่อที่แสดงใต้ QR", nm]),
+        el("label", {}, ["ลิงก์จ่ายด้วยบัตร เช่น Stripe Payment Link", ln]),
+        el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
+          try { await post("/api/admin/donate", { promptpay: pp.value, name: nm.value, link: ln.value }); await loadDonate(); alert("บันทึกแล้ว"); }
+          catch (e) { alert(errText(e)); }
+        } })),
+      ]),
     ]),
-    el("button", { class: on ? "btn" : "btn primary", text: on ? "ปิดระบบสมาชิก" : "เปิดระบบสมาชิก", onclick: async () => {
-      const msg = on
-        ? "ปิดระบบสมาชิก? ทุกคนจะใช้ ดูในแอพ ได้ฟรีทันที"
-        : "เปิดระบบสมาชิก? ผู้ใช้ที่ไม่ใช่สมาชิกจะใช้ ดูในแอพ ไม่ได้ทันที";
-      if (!confirm(msg)) return;
-      try { await post("/api/admin/paywall", { on: !on }); await loadPaywall(); } catch (e) { alert(errText(e)); }
-    } }),
-    priceRow,
+    qr,
   );
-}
-let selected = null;
+}let selected = null;
 /* +66812345678 -> 081-234-5678 (Thai mobile); anything else is shown as stored */
 function fmtPhone(p) {
   const s = String(p || "");
@@ -570,7 +550,7 @@ function statusBadge(u) {
 async function loadUsers() {
   const { users } = await api("/api/admin/users");
   const tb = $("#users"); tb.innerHTML = "";
-  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 8, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
+  if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
   users.forEach((u) => {
     const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => openUser(u.id, tr) }, [
       el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id })])),
@@ -578,7 +558,6 @@ async function loadUsers() {
         ? [el("span", { class: "phone", text: fmtPhone(u.phone) }), u.phone_verified_at ? el("span", { class: "vok", title: "ยืนยันแล้ว " + fmt(u.phone_verified_at), text: "✓" }) : null]
         : el("span", { class: "faint", text: "—" })),
       el("td", {}, statusBadge(u)),
-      el("td", {}, memberBadge(u)),
       el("td", { class: "muted", text: ago(u.last_active) }),
       el("td", { class: "num", text: n(u.event_count) }),
       el("td", { class: "num", text: n(u.active_days) }),
@@ -612,7 +591,6 @@ async function openUser(id, tr) {
     el("div", {}, [el("div", { class: "v", text: n(d.daily.length) }), el("div", { class: "k", text: "วันที่ใช้งาน (30 วัน)" })]),
     el("div", {}, [el("div", { class: "v", text: ago(d.recent[0]?.created_at) }), el("div", { class: "k", text: "ใช้งานล่าสุด" })]),
   ]));
-  box.append(memberSection(u, d));
   const s1 = el("div", { class: "sect" }, el("h3", { text: "ทำอะไรบ้าง (ตามประเภท)" }));
   const max = Math.max(1, ...d.byType.map((x) => x.n));
   if (!d.byType.length) s1.append(el("div", { class: "faint", text: "ยังไม่มีการใช้งาน" }));
@@ -641,39 +619,6 @@ async function openUser(id, tr) {
   ])));
   if (!d.recent.length) list.append(el("div", { class: "faint", text: "—" }));
   s3.append(list); box.append(s3);
-}
-
-/* Membership block in the user detail: status, grant/extend buttons, revoke, history. */
-function memberSection(u, d) {
-  const s = el("div", { class: "sect" }, el("h3", { text: "สมาชิก (ปลดล็อก ดูในแอพ)" }));
-  s.append(el("div", {}, memberBadge(u)));
-  if (can("members.manage")) {
-    const grant = (plan) => async () => {
-      const verb = u.plan && plan !== "lifetime" && u.plan !== "lifetime" ? "ต่ออายุ" : "เปิดสมาชิก";
-      if (!confirm(`${verb} ${PLAN[plan]} (${PLAN_PRICE[plan]} บาท) ให้ ${u.display_name || u.id}?`)) return;
-      try { await post(`/api/admin/users/${encodeURIComponent(u.id)}/membership`, { plan }); await loadUsers(); }
-      catch (e) { alert(errText(e)); }
-    };
-    const acts = el("div", { class: "mem-acts" }, [
-      el("button", { class: "btn sm", text: `+ รายเดือน ${PLAN_PRICE.monthly}฿`, onclick: grant("monthly"), disabled: u.plan === "lifetime" || null }),
-      el("button", { class: "btn sm", text: `+ รายปี ${PLAN_PRICE.yearly}฿`, onclick: grant("yearly"), disabled: u.plan === "lifetime" || null }),
-      el("button", { class: "btn sm", text: `ตลอดชีพ ${PLAN_PRICE.lifetime}฿`, onclick: grant("lifetime"), disabled: u.plan === "lifetime" || null }),
-      u.plan ? el("button", { class: "btn sm danger", text: "ยกเลิกสมาชิก", onclick: async () => {
-        if (!confirm(`ยกเลิกสมาชิกของ ${u.display_name || u.id}? ผู้ใช้จะใช้ "ดูในแอพ" ไม่ได้ทันที`)) return;
-        try { await api(`/api/admin/users/${encodeURIComponent(u.id)}/membership`, { method: "DELETE" }); await loadUsers(); }
-        catch (e) { alert(errText(e)); }
-      } }) : null,
-    ]);
-    s.append(acts);
-  }
-  if (d.memberships && d.memberships.length) {
-    s.append(el("div", { class: "mem-hist" }, d.memberships.map((m) => el("div", {
-      text: `${fmt(m.created_at)} · ${m.action === "revoke" ? "ยกเลิก" : (PLAN[m.plan] || m.plan) + (m.amount != null ? ` ${m.amount}฿` : "")}`
-        + (m.action === "grant" ? (m.until ? ` → ถึง ${fmtDay(m.until)}` : " → ตลอดชีพ") : "")
-        + (m.created_by ? ` · ${m.created_by.replace(/^admin:/, "")}` : ""),
-    }))));
-  }
-  return s;
 }
 
 /* ---------- announcements ---------- */

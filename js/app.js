@@ -36,6 +36,7 @@ const ICON = {
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10m0 0l4-4m-4 4l-4-4M5 18h14"/></svg>',
   upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10m0 0l4 4m-4-4l-4 4M5 6h14"/></svg>',
   tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M8 21h8M9 2.5 12 6l3-3.5"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5c-5 0-9 3.2-9 7.2 0 3.6 3.2 6.6 7.5 7.1.3.1.7.2.8.5.1.2.1.6 0 .8l-.1.8c0 .2-.2.9.8.5s5.4-3.2 7.4-5.4c1.4-1.5 2.1-3 2.1-4.3 0-4-4-7.2-9-7.2z"/></svg>',
 };
@@ -221,8 +222,6 @@ $("#tabs").addEventListener("click", (e) => {
 
 /* ---------- Browser tab ---------- */
 function openService(url, meta) {
-  // "ดูในแอพ" is for members; ฟังในรถ / ดูในรถ stay free.
-  if (!isMember()) { openPaywall(); return; }
   pushRecentSite(url, meta);
   track("open_service", { name: (meta && meta.name) || hostName(url), url: String(url).slice(0, 300) });
   window.open(url, "_blank", "noopener");
@@ -453,7 +452,7 @@ function changeLang(l) {
   markLang(l);
   // re-draw the parts that are built in JS
   updateHello();
-  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists(); showVersion(); renderMember();
+  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists(); showVersion();
   if (typeof iptvChannels !== "undefined" && iptvChannels.length) renderChannels($("#m3uSearch").value);
   if (AUTH.user) renderAccount();
   if (!pgTimer) $("#pgResend").textContent = t("pg_resend");
@@ -498,8 +497,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v22"). */
-const WEB_BUILD = 22;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v23"). */
+const WEB_BUILD = 23;
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];
@@ -1013,85 +1012,40 @@ async function authInit() {
   startSession();
 }
 
-/* ---------- Membership (unlocks "ดูในแอพ") ----------
-   Without the GooDoo backend (static hosting) the app runs ungated. */
-// Fallback prices; the real ones are set in admin and read from /api/plans.
-const PLAN_PRICES = { monthly: 10, yearly: 50, lifetime: 100 };
-async function loadPlans() {
+/* ---------- Support GooDoo: PromptPay QR (any amount), set in admin ---------- */
+let DONATE = null;
+async function loadDonate() {
   try {
-    const r = await fetch("/api/plans", { credentials: "same-origin", cache: "no-store" });
+    const r = await fetch("/api/donate", { cache: "no-store" });
     if (!r.ok) return;
-    const { plans } = await r.json();
-    for (const k of Object.keys(PLAN_PRICES)) if (plans && plans[k]) PLAN_PRICES[k] = plans[k].price;
-    renderMember();
-  } catch (_) {}
+    DONATE = await r.json();
+  } catch (_) { return; }
+  const on = !!(DONATE && DONATE.enabled);
+  $("#donateBtn").hidden = !on;
+  $("#donateCard").hidden = !on;
 }
-// Yearly saving vs paying monthly for 12 months, in whole percent (0 when there is none).
-const yearlySave = () => Math.max(0, Math.round((1 - PLAN_PRICES.yearly / (PLAN_PRICES.monthly * 12)) * 100));
-function isMember() {
-  if (!AUTH.backend) return true;
-  return !!(AUTH.user && AUTH.user.member && AUTH.user.member.active);
+function openDonate() {
+  if (!DONATE || !DONATE.enabled) return;
+  const box = $("#dnQr"); box.innerHTML = "";
+  if (DONATE.qr && window.qrcode) {
+    const q = qrcode(0, "M"); q.addData(DONATE.qr); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+    box.hidden = false;
+  } else box.hidden = true;
+  $("#dnName").textContent = DONATE.qr ? "PromptPay" + (DONATE.name ? " · " + DONATE.name : "") : "";
+  const ln = $("#dnLink"); ln.hidden = !DONATE.link;
+  ln.onclick = () => window.open(DONATE.link, "_blank", "noopener");
+  $("#donate").hidden = false;
+  track("donate_open", null);
 }
-function memberText() {
-  const m = AUTH.user && AUTH.user.member;
-  if (!m || !m.active) return t("mem_free");
-  if (!m.plan) return "";            // admin, or the paywall is switched off
-  if (m.plan === "lifetime") return t("mem_life");
-  const d = m.until ? new Date(m.until.replace(" ", "T") + "Z").toLocaleDateString({ en: "en-GB", zh: "zh-CN" }[getLang()] || "th-TH", { dateStyle: "medium" }) : "";
-  return t("mem_until", { plan: t("pw_" + (m.plan === "yearly" ? "year" : "month")), d });
-}
-function renderMember() {
-  const locked = !isMember();
-  $("#lockBar").hidden = !locked;
-  $("#lockBar .lb-txt").textContent = t("pw_lock", { p: PLAN_PRICES.monthly });
-  const am = $("#accMember");
-  if (am) { am.textContent = AUTH.user ? memberText() : ""; am.classList.toggle("is-member", !locked); }
-}
-// Re-read /api/me so a membership opened by the team shows up without restarting the app.
-async function refreshMember() {
-  if (!AUTH.user) return;
-  try {
-    const r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
-    if (!r.ok) return;
-    const j = await r.json();
-    if (j && j.user) { AUTH.user.member = j.user.member; renderMember(); }
-  } catch (_) {}
-}
-function openPaywall() {
-  const box = $("#pwPlans"); box.innerHTML = "";
-  const plan = (key, per, extra, best) => el("div", { class: "pw-plan" + (best ? " is-best" : "") }, [
-    best && yearlySave() > 0 ? el("span", { class: "pw-best" }, t("pw_save", { n: yearlySave() })) : null,
-    el("div", { class: "pw-name" }, t(key)),
-    el("div", { class: "pw-price" }, [el("b", {}, String(PLAN_PRICES[extra])), " ", t(per)]),
-  ]);
-  box.append(
-    plan("pw_month", "pw_per_month", "monthly"),
-    plan("pw_year", "pw_per_year", "yearly", true),
-    plan("pw_life", "pw_forever", "lifetime"),
-  );
-  $("#pwHow").textContent = t("pw_how", { p: (AUTH.user && AUTH.user.phone) || "" });
-  $("#paywall").hidden = false;
-  track("paywall_open", null);
-  refreshMember();
-  // Prices may have changed in admin: refresh, then redraw if the sheet is still open.
-  loadPlans().then(() => { if (!$("#paywall").hidden && box.isConnected) {
-    box.querySelectorAll(".pw-plan").forEach((card, i) => {
-      const k = ["monthly", "yearly", "lifetime"][i];
-      const b = card.querySelector(".pw-price b"); if (b) b.textContent = String(PLAN_PRICES[k]);
-      const tag = card.querySelector(".pw-best"); if (tag) { const n = yearlySave(); tag.hidden = n <= 0; tag.textContent = t("pw_save", { n }); }
-    });
-  } });
-}
-$("#pwClose").addEventListener("click", () => { $("#paywall").hidden = true; });
-$("#paywall").addEventListener("click", (e) => { if (e.target.id === "paywall") $("#paywall").hidden = true; });
-$("#lockBar").addEventListener("click", openPaywall);
+$("#donateBtn").addEventListener("click", openDonate);
+$("#rowDonate").addEventListener("click", openDonate);
+$("#dnClose").addEventListener("click", () => { $("#donate").hidden = true; });
+$("#donate").addEventListener("click", (e) => { if (e.target.id === "donate") $("#donate").hidden = true; });
 
 function startSession() {
   renderAccount();
-  renderMember();
-  loadPlans();
-  setInterval(refreshMember, 5 * 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshMember(); });
+  loadDonate();
   updateHello();
   $("#bellBtn").hidden = false;
   track("app_open", null);
@@ -1238,7 +1192,7 @@ function init() {
   $("#pgResend").textContent = t("pg_resend");
   injectIcons();
   $("#inboxClose").innerHTML = ICON.x;
-  $("#pwClose").innerHTML = ICON.x;
+  $("#dnClose").innerHTML = ICON.x;
   tickClock();
   setInterval(tickClock, 15000);
   npToggle.innerHTML = ICON.pause;

@@ -51,24 +51,8 @@ db.exec(`
 try { db.exec(`ALTER TABLE users ADD COLUMN email TEXT`); } catch (_) { /* already exists */ }
 try { db.exec(`ALTER TABLE users ADD COLUMN phone TEXT`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN phone_verified_at TEXT`); } catch (_) {}
-// Membership (unlocks the in-app "ดูในแอพ" tab). plan: monthly | yearly | lifetime | NULL.
-// member_until: end of a monthly/yearly membership (UTC 'YYYY-MM-DD HH:MM:SS'); NULL for lifetime.
-try { db.exec(`ALTER TABLE users ADD COLUMN plan TEXT`); } catch (_) {}
-try { db.exec(`ALTER TABLE users ADD COLUMN member_until TEXT`); } catch (_) {}
+// Key/value settings edited in admin (e.g. the donation PromptPay ID).
 db.exec(`
-  CREATE TABLE IF NOT EXISTS memberships (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id     TEXT NOT NULL,
-    action      TEXT NOT NULL,          -- grant | revoke
-    plan        TEXT,
-    amount      INTEGER,                -- baht
-    until       TEXT,                   -- resulting member_until (NULL = lifetime / revoked)
-    note        TEXT,
-    created_by  TEXT,
-    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
-  );
-  CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
-
   CREATE TABLE IF NOT EXISTS app_settings (
     key   TEXT PRIMARY KEY,
     value TEXT
@@ -83,8 +67,6 @@ export function setSetting(key, value) {
   db.prepare(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
     .run(key, String(value));
 }
-/** Paywall on "ดูในแอพ": off until the team switches it on in admin (no payment channel yet). */
-export const paywallOn = () => getSetting("paywall", "0") === "1";
 db.exec(`
   CREATE TABLE IF NOT EXISTS otp_codes (
     user_id      TEXT PRIMARY KEY,
@@ -138,7 +120,7 @@ export const PERMISSIONS = {
   "dashboard.view": "ดูภาพรวม",
   "users.view": "ดูผู้ใช้และการใช้งานรายคน",
   "announcements.manage": "ส่ง/แก้ไขประกาศถึงผู้ใช้",
-  "members.manage": "เปิด/ต่ออายุ/ยกเลิกสมาชิก",
+  "donate.manage": "ตั้งค่าช่องทางสนับสนุน (Donate)",
   "admins.manage": "จัดการผู้ดูแลและบทบาท",
   "audit.view": "ดูบันทึกการทำงานของผู้ดูแล",
 };
@@ -272,73 +254,49 @@ export function setAdmin(id, isAdmin) {
   db.prepare(`UPDATE users SET is_admin = ? WHERE id = ?`).run(isAdmin ? 1 : 0, id);
 }
 
-/* ---------- Membership ---------- */
-// Default prices (THB); admins can override them, stored as JSON in app_settings "plan_prices".
-const PLAN_DEFAULTS = {
-  monthly:  { price: 10, months: 1,  label: "รายเดือน" },
-  yearly:   { price: 50, months: 12, label: "รายปี" },
-  lifetime: { price: 100, months: null, label: "ครั้งเดียว (ตลอดชีพ)" },
-};
-// Stripe's minimum charge in THB is 10.
-export const PRICE_MIN = 10, PRICE_MAX = 100000;
-
-export function getPlans() {
-  let over = {};
-  try { over = JSON.parse(getSetting("plan_prices", "{}")) || {}; } catch (_) {}
-  const out = {};
-  for (const [k, p] of Object.entries(PLAN_DEFAULTS)) {
-    out[k] = { ...p, price: Number.isInteger(over[k]) ? over[k] : p.price };
+/* ---------- Donations (PromptPay QR, any amount) ---------- */
+// CRC-16/CCITT-FALSE as required by the EMVCo / Thai QR payment spec.
+function crc16(s) {
+  let crc = 0xffff;
+  for (let i = 0; i < s.length; i++) {
+    crc ^= s.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
   }
-  return out;
+  return crc.toString(16).toUpperCase().padStart(4, "0");
 }
-/** prices: { monthly, yearly, lifetime } whole baht. Returns the new plans, or null if invalid. */
-export function setPlanPrices(prices) {
-  const clean = {};
-  for (const k of Object.keys(PLAN_DEFAULTS)) {
-    const v = Number(prices?.[k]);
-    if (!Number.isInteger(v) || v < PRICE_MIN || v > PRICE_MAX) return null;
-    clean[k] = v;
-  }
-  setSetting("plan_prices", JSON.stringify(clean));
-  return getPlans();
+const tlv = (id, v) => id + String(v.length).padStart(2, "0") + v;
+/** PromptPay ID -> normalized { kind, value } or null. Mobile 0XXXXXXXXX, 13-digit ID, or 15-digit e-wallet. */
+export function normalizePromptPay(input) {
+  const d = String(input || "").replace(/\D/g, "");
+  if (/^0\d{9}$/.test(d)) return { kind: "phone", value: d };
+  if (/^66\d{9}$/.test(d)) return { kind: "phone", value: "0" + d.slice(2) };
+  if (/^\d{13}$/.test(d)) return { kind: "id", value: d };
+  if (/^\d{15}$/.test(d)) return { kind: "ewallet", value: d };
+  return null;
 }
-
-/** { active, plan, until } for a users row. Admin LINE users always count as members. */
-export function memberStatus(u) {
-  if (!u) return { active: false, plan: null, until: null };
-  const now = new Date().toISOString().replace("T", " ").slice(0, 19);
-  const active = !!u.is_admin || u.plan === "lifetime" || (!!u.plan && !!u.member_until && u.member_until > now);
-  return { active, plan: u.plan || null, until: u.plan === "lifetime" ? null : (u.member_until || null) };
+/** Static PromptPay QR payload (payer types any amount). */
+export function promptPayPayload(id) {
+  const n = normalizePromptPay(id); if (!n) return null;
+  const acct = n.kind === "phone" ? tlv("01", "0066" + n.value.slice(1)) : n.kind === "id" ? tlv("02", n.value) : tlv("03", n.value);
+  const body = tlv("00", "01") + tlv("01", "11") + tlv("29", tlv("00", "A000000677010111") + acct) + tlv("58", "TH") + tlv("53", "764") + "6304";
+  return body + crc16(body);
 }
-
-/** Grant or extend a plan. Monthly/yearly add on top of any time still left. */
-export function grantMembership(userId, plan, { note, by, amount } = {}) {
-  const p = getPlans()[plan];
-  const u = getUser(userId);
-  if (!p || !u) return null;
-  let until = null;
-  if (p.months) {
-    if (u.plan === "lifetime") return memberStatus(u);           // already lifetime: nothing to extend
-    until = db.prepare(`
-      SELECT datetime(CASE WHEN ? IS NOT NULL AND ? > datetime('now') THEN ? ELSE datetime('now') END, ?) AS t
-    `).get(u.member_until, u.member_until, u.member_until, `+${p.months} months`).t;
-  }
-  db.prepare(`UPDATE users SET plan = ?, member_until = ? WHERE id = ?`).run(plan, until, userId);
-  db.prepare(`INSERT INTO memberships (user_id, action, plan, amount, until, note, created_by) VALUES (?, 'grant', ?, ?, ?, ?, ?)`)
-    .run(userId, plan, amount ?? p.price, until, note || null, by || null);
-  return memberStatus(getUser(userId));
+export function getDonate() {
+  return {
+    promptpay: getSetting("donate_promptpay", ""),
+    name: getSetting("donate_name", ""),
+    link: getSetting("donate_link", ""),
+  };
 }
-
-export function revokeMembership(userId, { note, by } = {}) {
-  if (!getUser(userId)) return null;
-  db.prepare(`UPDATE users SET plan = NULL, member_until = NULL WHERE id = ?`).run(userId);
-  db.prepare(`INSERT INTO memberships (user_id, action, note, created_by) VALUES (?, 'revoke', ?, ?)`)
-    .run(userId, note || null, by || null);
-  return memberStatus(getUser(userId));
-}
-
-export function membershipHistory(userId) {
-  return db.prepare(`SELECT action, plan, amount, until, note, created_by, created_at FROM memberships WHERE user_id = ? ORDER BY id DESC LIMIT 50`).all(userId);
+export function setDonate({ promptpay, name, link }) {
+  const pp = String(promptpay || "").trim();
+  if (pp && !normalizePromptPay(pp)) return { error: "invalid_promptpay" };
+  const ln = String(link || "").trim();
+  if (ln && !/^https:\/\/[^\s]+$/i.test(ln)) return { error: "invalid_link" };
+  setSetting("donate_promptpay", pp ? normalizePromptPay(pp).value : "");
+  setSetting("donate_name", String(name || "").trim().slice(0, 80));
+  setSetting("donate_link", ln.slice(0, 500));
+  return { donate: getDonate() };
 }
 
 /* ---------- Events ---------- */
@@ -363,7 +321,7 @@ export function overview() {
 export function listUsersWithStats() {
   return db.prepare(`
     SELECT u.id, u.display_name, u.picture_url, u.email, u.phone, u.phone_verified_at,
-           u.is_admin, u.created_at, u.last_login_at, u.plan, u.member_until,
+           u.is_admin, u.created_at, u.last_login_at,
            COUNT(e.id) AS event_count,
            MAX(e.created_at) AS last_active,
            COUNT(DISTINCT substr(e.created_at,1,10)) AS active_days
@@ -391,7 +349,7 @@ export function userDetail(id) {
     GROUP BY day ORDER BY day DESC LIMIT 30
   `).all(id);
   const total = db.prepare(`SELECT COUNT(*) n FROM events WHERE user_id = ?`).get(id).n;
-  return { user, total, byType, daily, recent, member: memberStatus(user), memberships: membershipHistory(id) };
+  return { user, total, byType, daily, recent };
 }
 
 /* ---------- Announcements (admin -> users) ---------- */
