@@ -598,7 +598,11 @@ try { fs.mkdirSync(MEDIA_DIR, { recursive: true }); } catch (_) {}
 app.use("/media", express.static(MEDIA_DIR, { maxAge: "30d", index: false, dotfiles: "deny" }));
 const MEDIA_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "video/mp4": ".mp4", "video/quicktime": ".mov" };
 const mediaTypeOf = (url) => /\.(mp4|mov)$/i.test(url || "") ? "video" : "image";
-const publicBase = (req) => (APP_BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+// Absolute site URL for media links Facebook downloads. APP_BASE_URL may be a path, so only use it
+// when it is a full URL; in production fall back to https://goodoo.tv (IIS may hide the real host).
+const PUBLIC_URL = process.env.PUBLIC_URL
+  || (/^https?:\/\//i.test(APP_BASE_URL) ? APP_BASE_URL : (PROD ? "https://goodoo.tv" : ""));
+const publicBase = (req) => (PUBLIC_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
 
 app.get("/api/admin/fb/status", requirePerm("social.manage"), async (req, res) => {
   if (!FB.fbConfigured()) return res.json({ configured: false });
