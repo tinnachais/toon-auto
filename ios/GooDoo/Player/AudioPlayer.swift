@@ -8,6 +8,7 @@ final class AudioPlayer {
 
     private let player = AVPlayer()
     private(set) var current: Station?
+    private var statusObservation: NSKeyValueObservation?
 
     private init() {
         let rc = MPRemoteCommandCenter.shared()
@@ -18,6 +19,12 @@ final class AudioPlayer {
         rc.skipForwardCommand.isEnabled = false
         rc.skipBackwardCommand.isEnabled = false
         rc.changePlaybackPositionCommand.isEnabled = false
+
+        // Report what the player is really doing (buffering, playing, stalled), so the
+        // CarPlay Now Playing button shows pause while audio plays.
+        statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] p, _ in
+            DispatchQueue.main.async { self?.updateNowPlaying(playing: p.timeControlStatus == .playing) }
+        }
     }
 
     var isPlaying: Bool { player.timeControlStatus != .paused }
@@ -43,6 +50,7 @@ final class AudioPlayer {
             MPMediaItemPropertyArtist: s.subtitle ?? "GooDoo",
             MPNowPlayingInfoPropertyIsLiveStream: true,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: 0.0,
         ]
         if let logo = UIImage(systemName: "dot.radiowaves.left.and.right") {
             info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: logo.size) { _ in logo }

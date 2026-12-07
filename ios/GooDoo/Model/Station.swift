@@ -11,6 +11,7 @@ enum RadioBrowser {
     private struct Raw: Decodable {
         let name: String
         let url_resolved: String?
+        let url: String?
         let tags: String?
     }
 
@@ -33,7 +34,8 @@ enum RadioBrowser {
         return raws.compactMap { r in
             let name = r.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !name.isEmpty, seen.insert(name).inserted,
-                  let s = r.url_resolved, let u = URL(string: s) else { return nil }
+                  let s = [r.url_resolved, r.url].compactMap({ $0 }).first(where: { !$0.isEmpty }),
+                  let u = URL(string: s) else { return nil }
             let tags = r.tags?.split(separator: ",").prefix(2).map { $0.trimmingCharacters(in: .whitespaces) }
             return Station(name: name, url: u, subtitle: tags?.isEmpty == false ? tags!.joined(separator: " · ") : nil)
         }

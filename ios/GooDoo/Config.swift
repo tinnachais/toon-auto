@@ -2,7 +2,14 @@ import Foundation
 
 enum Config {
     /// The GooDoo web app served by the backend (LINE login + mobile OTP gate).
-    static let appURL = URL(string: "https://goodoo.tv/app")!
+    static var appURL: URL {
+        #if DEBUG
+        // Debug builds only: `-GooDooURL http://localhost:8765/page.html` as a launch argument
+        // points the app (and its GooDooNative bridge) at a local page for testing.
+        if let s = UserDefaults.standard.string(forKey: "GooDooURL"), let u = URL(string: s) { return u }
+        #endif
+        return URL(string: "https://goodoo.tv/app")!
+    }
 
     /// Radio Browser API (same source the web app uses).
     static let radioAPI = "https://de1.api.radio-browser.info/json/stations/search"

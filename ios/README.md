@@ -8,10 +8,13 @@ ios/
 └─ GooDoo/
    ├─ App/        AppDelegate, SceneDelegate (มือถือ)
    ├─ Web/        WebViewController (WKWebView + Safari view สำหรับลิงก์บริการ)
+   │              NativeBridge (window.GooDooNative ให้เว็บ เหมือนแอป Android: เวอร์ชันแอป, หนังในรถ)
+   ├─ Media/      LocalMedia (โฟลเดอร์หนังที่เลือก) + MoviePlayerViewController (เล่นเต็มจอ จำตำแหน่ง)
    ├─ CarPlay/    CarPlaySceneDelegate (แท็บวิทยุ → Now Playing)
    ├─ Player/     AudioPlayer (AVPlayer + Now Playing + ปุ่มควบคุม)
    ├─ Model/      Station + RadioBrowser
    ├─ Config.swift   ← ตั้ง URL ของ backend ตรงนี้
+   ├─ PrivacyInfo.xcprivacy (privacy manifest: UserDefaults)
    └─ Assets.xcassets (ไอคอนแอป 1024 แบบทึบ, สี accent)
 ```
 
@@ -45,3 +48,31 @@ Run แอปบน iPhone Simulator → เมนู **I/O → External Display
 
 - แอปที่เป็น "เว็บห่อด้วย WebView" อย่างเดียวเสี่ยงโดนปฏิเสธ (Guideline 4.2) — ส่วน CarPlay + เครื่องเล่นเสียง native ช่วยให้มีฟีเจอร์ของแอปเอง
 - ต้องมี Privacy Policy (เก็บชื่อ/รูป LINE + เบอร์มือถือ) และกรอก App Privacy ให้ตรง
+
+## ฟีเจอร์ที่ตรงกับแอป Android
+
+เว็บ (`js/app.js`) เรียก `window.GooDooNative` แบบเดียวกันทั้งสองแพลตฟอร์ม — iOS ฉีด object นี้ก่อนหน้าเว็บโหลด (`NativeBridge.swift`) เฉพาะหน้า goodoo.tv:
+
+| ฟังก์ชัน | ทำอะไร |
+|---|---|
+| `platform()` / `appVersion()` | บรรทัดเวอร์ชันท้ายหน้าตั้งค่า เช่น "iOS 1.0.0 (2)" |
+| `pickMediaFolder()` | เปิดตัวเลือกโฟลเดอร์ของ Files (เก็บเป็น security-scoped bookmark) |
+| `hasMediaFolder()` / `listMovies()` | รายการ "หนังในรถ" (โฟลเดอร์ + ซับโฟลเดอร์ 1 ชั้น) |
+| `playMovie(uri, title)` | เล่นเต็มจอ จำตำแหน่งที่หยุดไว้ (เล่นได้เฉพาะไฟล์ในโฟลเดอร์ที่เลือก) |
+
+ทดสอบ bridge กับหน้าเว็บในเครื่อง (Debug build เท่านั้น): ส่ง launch argument `-GooDooURL http://localhost:8765/page.html`
+
+## ขึ้น TestFlight
+
+ระหว่างที่ Apple ยังไม่อนุมัติ CarPlay ต้อง build โดย**ไม่ใส่ entitlement** (`CODE_SIGN_ENTITLEMENTS=`) และเพิ่มเลข build ทุกครั้งที่อัปโหลด:
+
+```bash
+cd ios && xcodegen generate
+xcodebuild -project GooDoo.xcodeproj -scheme GooDoo -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/GooDoo.xcarchive \
+  -allowProvisioningUpdates CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION=<เลข build ถัดไป> archive
+xcodebuild -exportArchive -archivePath build/GooDoo.xcarchive -exportPath build/export \
+  -exportOptionsPlist ExportOptions.plist -allowProvisioningUpdates
+```
+
+`ExportOptions.plist` ตั้ง `destination: upload` ไว้แล้ว — คำสั่งที่สองอัปโหลดขึ้น App Store Connect เลย (ใช้บัญชีที่ล็อกอินใน Xcode)

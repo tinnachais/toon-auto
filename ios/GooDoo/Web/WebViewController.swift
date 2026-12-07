@@ -7,6 +7,7 @@ import SafariServices
 final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDelegate {
 
     private var webView: WKWebView!
+    private var bridge: NativeBridge!
     private let background = UIColor(red: 0.03, green: 0.03, blue: 0.04, alpha: 1)
 
     override func loadView() {
@@ -30,12 +31,25 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         refresh.addTarget(self, action: #selector(reload(_:)), for: .valueChanged)
         webView.scrollView.refreshControl = refresh
 
+        // window.GooDooNative for the web app (version, หนังในรถ), as in the Android app.
+        bridge = NativeBridge(webView: webView, host: self)
+        config.userContentController.add(bridge, name: NativeBridge.handlerName)
+
         view = webView
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        bridge.installScript()
         webView.load(URLRequest(url: Config.appURL))
+        // Files may have been added to the media folder while the app was away.
+        NotificationCenter.default.addObserver(self, selector: #selector(didBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func didBecomeActive() {
+        bridge.installScript()
+        bridge.pushState()
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -63,6 +77,8 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             decisionHandler(.cancel)
             return
         }
+        // Fresh bridge state for the page about to load (it reads it once at start-up).
+        if navigationAction.targetFrame?.isMainFrame == true { bridge.installScript() }
         decisionHandler(.allow)
     }
 
