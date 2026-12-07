@@ -28,7 +28,7 @@ xcodegen generate        # ได้ GooDoo.xcodeproj (ไม่ได้ commit
 open GooDoo.xcodeproj
 ```
 
-1. **Signing**: Target GooDoo → Signing & Capabilities → เลือก Team (หรือใส่ `DEVELOPMENT_TEAM` ใน `project.yml`) และเปลี่ยน Bundle ID ถ้าต้องการ (`com.goodoo.app`)
+1. **Signing**: Target GooDoo → Signing & Capabilities → เลือก Team (หรือใส่ `DEVELOPMENT_TEAM` ใน `project.yml`) Bundle ID คือ `tv.goodoo.app` (`com.goodoo.app` ถูกนักพัฒนาอื่นจองไว้แล้ว)
 2. **URL backend**: แก้ `Config.appURL` ใน `GooDoo/Config.swift` ให้ชี้ไปที่ backend ที่ deploy แล้ว (เช่น URL ของ Render หรือ `https://goodoo.tv/` เมื่อโดเมนพร้อม)
 3. Run บน Simulator ได้เลย
 

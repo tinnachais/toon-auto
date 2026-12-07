@@ -1,7 +1,7 @@
 # XcodeGen spec — on a Mac:  brew install xcodegen && cd ios && xcodegen generate
 name: GooDoo
 options:
-  bundleIdPrefix: com.goodoo
+  bundleIdPrefix: tv.goodoo
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -19,7 +19,7 @@ targets:
       - path: GooDoo
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.goodoo.app
+        PRODUCT_BUNDLE_IDENTIFIER: tv.goodoo.app   # com.goodoo.app belongs to another developer
         PRODUCT_NAME: GooDoo
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
