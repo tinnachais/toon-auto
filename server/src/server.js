@@ -247,6 +247,8 @@ app.get("/api/me", (req, res) => {
   } });
 });
 
+// Store links for the landing page badges (empty = "coming soon").
+app.get("/api/store-links", (req, res) => res.json(DB.getStoreLinks()));
 // Donations: public, so the landing page can show the QR too. Only what the QR already encodes is exposed.
 app.get("/api/donate", (req, res) => {
   const d = DB.getDonate();
@@ -404,8 +406,15 @@ app.get("/api/admin/users/:id", requirePerm("users.view"), (req, res) => {
   if (!d) return res.status(404).json({ error: "not found" });
   res.json(d);
 });
-app.get("/api/admin/donate", requirePerm("donate.manage"), (req, res) => res.json({ donate: DB.getDonate() }));
-app.post("/api/admin/donate", requirePerm("donate.manage"), (req, res) => {
+app.get("/api/admin/store-links", requirePerm("settings.manage"), (req, res) => res.json({ links: DB.getStoreLinks() }));
+app.post("/api/admin/store-links", requirePerm("settings.manage"), (req, res) => {
+  const r = DB.setStoreLinks(req.body || {});
+  if (r.error) return res.status(400).json({ error: r.error });
+  DB.audit(req.admin.id, "store_links.update", r.links);
+  res.json(r);
+});
+app.get("/api/admin/donate", requirePerm("settings.manage"), (req, res) => res.json({ donate: DB.getDonate() }));
+app.post("/api/admin/donate", requirePerm("settings.manage"), (req, res) => {
   const r = DB.setDonate(req.body || {});
   if (r.error) return res.status(400).json({ error: r.error });
   DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay });

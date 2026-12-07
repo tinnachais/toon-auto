@@ -373,17 +373,16 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script>
-    // Store links — paste the real URLs here once the app is published.
-    // Empty = the badge isn't clickable yet.
-    const STORE_LINKS = {
-      play: "",       // e.g. https://play.google.com/store/apps/details?id=com.goodoo.car
-      appstore: "",   // e.g. https://apps.apple.com/th/app/goodoo/id0000000000
-    };
-    document.querySelectorAll("[data-store]").forEach((a) => {
-      const url = STORE_LINKS[a.dataset.store];
-      if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
-      else { a.removeAttribute("href"); a.classList.add("is-soon"); a.setAttribute("aria-disabled", "true"); }
-    });
+    // Store links are set in admin → ตั้งค่าระบบ. Empty = the badge isn't clickable yet ("coming soon").
+    function applyStoreLinks(links) {
+      document.querySelectorAll("[data-store]").forEach((a) => {
+        const url = links[a.dataset.store];
+        if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; a.classList.remove("is-soon"); a.removeAttribute("aria-disabled"); }
+        else { a.removeAttribute("href"); a.classList.add("is-soon"); a.setAttribute("aria-disabled", "true"); }
+      });
+    }
+    applyStoreLinks({});
+    fetch("/api/store-links", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((l) => { if (l) applyStoreLinks(l); }).catch(() => {});
 
     // In-page links scroll here even when the page is served at "/" with <base href="/promo/">.
     document.addEventListener("click", (e) => {

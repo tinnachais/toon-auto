@@ -497,8 +497,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v23"). */
-const WEB_BUILD = 23;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v24"). */
+const WEB_BUILD = 24;
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];
@@ -777,8 +777,20 @@ function updateNpFav() {
   npFav.classList.toggle("is-fav", fav);
   npFav.innerHTML = starSvg(fav);
 }
+/* Listening time per station/episode, reported when playback stops or switches (≥ 10 s). */
+const listen = { name: null, kind: null, start: 0 };
+function flushListen() {
+  if (listen.name && listen.start) {
+    const secs = Math.round((Date.now() - listen.start) / 1000);
+    if (secs >= 10) track("listen_time", { name: listen.name, kind: listen.kind, secs });
+  }
+  listen.start = 0;
+}
 function playAudio(url, title, sub) {
-  track("play_station", { name: title || hostName(url) });
+  flushListen();
+  const podcast = sub === t("podcasts");
+  listen.name = title || hostName(url); listen.kind = podcast ? "podcast" : "station";
+  track(podcast ? "play_podcast" : "play_station", { name: listen.name, sub: podcast ? "" : (sub || "") });
   state.playingUrl = url;
   state.nowItem = { t: "station", url, name: title || url, sub: sub || "" };
   audioEl.src = url;
@@ -804,8 +816,13 @@ $("#npStop").addEventListener("click", () => {
   document.body.classList.remove("np-open");
 });
 npFav.addEventListener("click", () => { if (state.nowItem?.t === "station") toggleFavStation(state.nowItem); });
-audioEl.addEventListener("pause", () => setPaused(true));
+audioEl.addEventListener("pause", () => { setPaused(true); flushListen(); });
 audioEl.addEventListener("play", () => setPaused(false));
+audioEl.addEventListener("playing", () => { if (!listen.start) listen.start = Date.now(); });
+audioEl.addEventListener("ended", flushListen);
+addEventListener("pagehide", flushListen);
+// Long sessions: report every 5 minutes so time isn't lost if the app is killed.
+setInterval(() => { if (listen.start && !audioEl.paused) { flushListen(); listen.start = Date.now(); } }, 5 * 60 * 1000);
 
 function handleAudioInput() {
   const v = $("#audioInput").value.trim();

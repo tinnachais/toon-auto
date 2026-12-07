@@ -120,7 +120,7 @@ export const PERMISSIONS = {
   "dashboard.view": "ดูภาพรวม",
   "users.view": "ดูผู้ใช้และการใช้งานรายคน",
   "announcements.manage": "ส่ง/แก้ไขประกาศถึงผู้ใช้",
-  "donate.manage": "ตั้งค่าช่องทางสนับสนุน (Donate)",
+  "settings.manage": "ตั้งค่าระบบ (Donate, ลิงก์ดาวน์โหลดแอป)",
   "admins.manage": "จัดการผู้ดูแลและบทบาท",
   "audit.view": "ดูบันทึกการทำงานของผู้ดูแล",
 };
@@ -254,6 +254,22 @@ export function setAdmin(id, isAdmin) {
   db.prepare(`UPDATE users SET is_admin = ? WHERE id = ?`).run(isAdmin ? 1 : 0, id);
 }
 
+/* ---------- Store links (landing page download badges) ---------- */
+export function getStoreLinks() {
+  return { play: getSetting("store_play", ""), appstore: getSetting("store_appstore", "") };
+}
+export function setStoreLinks({ play, appstore }) {
+  const clean = {};
+  for (const [k, v] of Object.entries({ play, appstore })) {
+    const s = String(v || "").trim();
+    if (s && !/^https:\/\/[^\s]+$/i.test(s)) return { error: "invalid_link" };
+    clean[k] = s.slice(0, 500);
+  }
+  setSetting("store_play", clean.play);
+  setSetting("store_appstore", clean.appstore);
+  return { links: getStoreLinks() };
+}
+
 /* ---------- Donations (PromptPay QR, any amount) ---------- */
 // CRC-16/CCITT-FALSE as required by the EMVCo / Thai QR payment spec.
 function crc16(s) {
@@ -349,7 +365,17 @@ export function userDetail(id) {
     GROUP BY day ORDER BY day DESC LIMIT 30
   `).all(id);
   const total = db.prepare(`SELECT COUNT(*) n FROM events WHERE user_id = ?`).get(id).n;
-  return { user, total, byType, daily, recent };
+  // What they opened / watched / listened to, per item: plays, last time, and listening seconds.
+  const content = db.prepare(`
+    SELECT type, COALESCE(json_extract(meta, '$.name'), '') AS name,
+           COUNT(*) AS n, MAX(created_at) AS last,
+           SUM(COALESCE(json_extract(meta, '$.secs'), 0)) AS secs
+    FROM events
+    WHERE user_id = ? AND type IN ('open_service','play_video','play_channel','play_station','play_podcast','listen_time')
+    GROUP BY type, name
+    ORDER BY n DESC
+  `).all(id);
+  return { user, total, byType, daily, recent, content };
 }
 
 /* ---------- Announcements (admin -> users) ---------- */

@@ -185,6 +185,13 @@
   .user-page .ucols > :first-child{border-right:1px solid var(--line)}
   .user-page .ucols .sect:last-child{border-bottom:none}
   .user-page .evs{max-height:none}
+  .content3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  .content3 > .sect{border-bottom:none;border-right:1px solid var(--line);min-width:0}
+  .content3 > .sect:last-child{border-right:none}
+  .ctbl{width:100%;font-size:13px}
+  .ctbl th,.ctbl td{padding:5px 4px}
+  .ctbl td:first-child{max-width:0;width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:1100px){ .content3{grid-template-columns:minmax(0,1fr)} .content3 > .sect{border-right:none;border-bottom:1px solid var(--line)} }
   @media (max-width:900px){ .user-page .ucols{grid-template-columns:minmax(0,1fr)} .user-page .ucols > :first-child{border-right:none;border-bottom:1px solid var(--line)} }
   @media (max-width:1100px){ .grid2{grid-template-columns:minmax(0,1fr)} }
   @media (max-width:900px){ .tiles{grid-template-columns:repeat(2,1fr)} }
@@ -239,7 +246,6 @@
   <main>
     <section data-panel="overview" hidden>
       <div class="tiles" id="tiles"></div>
-      <div class="card donate-card" id="donateCard" hidden></div>
       <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
       <p class="muted" style="margin:-6px 0 12px;font-size:13px">คลิกที่ผู้ใช้เพื่อดูการใช้งานรายคน</p>
       <div class="card scroll-x">
@@ -248,6 +254,12 @@
           <tbody id="users"></tbody>
         </table>
       </div>
+    </section>
+
+    <!-- System settings (donation QR, ...) -->
+    <section data-panel="settings" hidden>
+      <div class="card donate-card" id="storeCard" hidden></div>
+      <div class="card donate-card" id="donateCard" hidden></div>
     </section>
 
     <!-- Per-user usage: its own page (#user/<id>), opened from the users table -->
@@ -320,6 +332,7 @@ const errText = (e) => ERR[e && e.code] || "เกิดข้อผิดพล
 const EV = {
   login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ", open_web: "เปิดเว็บ",
   play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ", play_podcast: "ฟังพอดแคสต์",
+  listen_time: "เวลาฟัง", donate_open: "เปิดหน้าสนับสนุน",
   announcement_read: "อ่านประกาศ", otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
 };
 const AUD = {
@@ -328,7 +341,7 @@ const AUD = {
   "admin.password_reset": "ตั้งรหัสผ่านใหม่ให้ผู้ดูแล", "admin.delete": "ลบผู้ดูแล", "role.create": "เพิ่มบทบาท",
   "role.update": "แก้ไขบทบาท", "role.delete": "ลบบทบาท", "announcement.create": "ส่งประกาศ",
   "announcement.show": "แสดงประกาศ", "announcement.hide": "ซ่อนประกาศ", "announcement.delete": "ลบประกาศ",
-  "donate.update": "แก้ช่องทางสนับสนุน (Donate)",
+  "donate.update": "แก้ช่องทางสนับสนุน (Donate)", "store_links.update": "แก้ลิงก์ดาวน์โหลดแอป",
 };
 const VIEW = { browser: "ดูในแอพ", watch: "ดูในรถ", listen: "ฟังในรถ", settings: "ตั้งค่า" };
 const evLabel = (t) => EV[t] || t;
@@ -469,6 +482,7 @@ const TAB_ICON = {
   admins: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg>',
   roles: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   audit: '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+  settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
 const TABS = [
   { key: "overview", label: "ภาพรวม & ผู้ใช้", show: () => can("dashboard.view") || can("users.view"), load: loadOverview },
@@ -476,6 +490,7 @@ const TABS = [
   { key: "admins", label: "ผู้ดูแล", show: () => can("admins.manage"), load: loadAdmins },
   { key: "roles", label: "บทบาทและสิทธิ์", show: () => can("admins.manage"), load: loadRoles },
   { key: "audit", label: "บันทึกการทำงาน", show: () => can("audit.view"), load: loadAudit },
+  { key: "settings", label: "ตั้งค่าระบบ", show: () => can("settings.manage"), load: () => Promise.all([loadStoreLinks(), loadDonate()]) },
 ];
 function buildTabs() {
   const nav = $("#tabs"); nav.innerHTML = "";
@@ -508,8 +523,27 @@ async function loadOverview() {
     [["ผู้ใช้ทั้งหมด", o.totalUsers], ["ใช้งาน 24 ชม.", o.activeToday], ["การใช้งาน 24 ชม.", o.eventsToday], ["การใช้งานทั้งหมด", o.totalEvents]]
       .forEach(([k, v]) => tiles.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: n(v) })])));
   }
-  if (can("donate.manage")) await loadDonate();
   if (can("users.view")) await loadUsers();
+}
+/* Store links: the Google Play / App Store badges on the landing page (empty = "coming soon"). */
+async function loadStoreLinks() {
+  const box = $("#storeCard");
+  const { links } = await api("/api/admin/store-links");
+  box.hidden = false; box.innerHTML = "";
+  const play = el("input", { value: links.play || "", placeholder: "https://play.google.com/store/apps/details?id=com.goodoo.car" });
+  const ios = el("input", { value: links.appstore || "", placeholder: "https://apps.apple.com/th/app/..." });
+  box.append(el("div", { style: "grid-column:1/-1" }, [
+    el("h3", { text: "ลิงก์ดาวน์โหลดแอป" }),
+    el("p", { class: "hint", text: "ปุ่ม Google Play / App Store บนหน้าเว็บ goodoo.tv จะลิงก์ไปที่นี่ ถ้าเว้นว่าง ปุ่มจะขึ้นเป็น \"เร็วๆ นี้\"" }),
+    el("div", { class: "fields" }, [
+      el("label", {}, ["Google Play", play]),
+      el("label", {}, ["App Store", ios]),
+      el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
+        try { await post("/api/admin/store-links", { play: play.value, appstore: ios.value }); await loadStoreLinks(); alert("บันทึกแล้ว"); }
+        catch (e) { alert(errText(e)); }
+      } })),
+    ]),
+  ]));
 }
 /* Donation settings: PromptPay QR (any amount) shown in the app and on the landing page. */
 async function loadDonate() {
@@ -587,6 +621,49 @@ function metaText(type, metaStr) {
   if (type === "view") return VIEW[m.view] || m.view || "";
   return m.name || m.url || m.method || "";
 }
+/* "What did they watch / listen to": one column per app tab, items ranked by plays. */
+const fmtDur = (s) => {
+  s = Math.round(s || 0); if (!s) return "—";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? `${h} ชม. ${m} นาที` : m ? `${m} นาที` : `${s} วิ`;
+};
+function contentSection(rows) {
+  const KIND = { play_channel: "ทีวี", play_video: "วิดีโอ", play_podcast: "พอดแคสต์" };
+  const listenSecs = {};
+  rows.filter((r) => r.type === "listen_time").forEach((r) => { listenSecs[r.name] = (listenSecs[r.name] || 0) + Number(r.secs || 0); });
+  const cats = [
+    { title: "ดูในแอพ", sub: "เปิดบริการ / เว็บอะไร", types: ["open_service"] },
+    { title: "ดูในรถ", sub: "ดูช่องทีวี / วิดีโออะไร", types: ["play_channel", "play_video"] },
+    { title: "ฟังในรถ", sub: "ฟังสถานี / พอดแคสต์อะไร", types: ["play_station", "play_podcast"], listen: true },
+  ];
+  const wrap = el("div", { class: "content3" });
+  for (const c of cats) {
+    const items = rows.filter((r) => c.types.includes(r.type)).sort((a, b) => b.n - a.n);
+    const col = el("div", { class: "sect" }, [el("h3", { text: c.title }), el("div", { class: "faint", style: "font-size:12px;margin:-6px 0 8px", text: c.sub })]);
+    if (!items.length) col.append(el("div", { class: "faint", text: "ยังไม่มี" }));
+    else {
+      const total = items.reduce((s, r) => s + r.n, 0);
+      const secs = c.listen ? items.reduce((s, r) => s + (listenSecs[r.name] || 0), 0) : 0;
+      col.append(el("div", { class: "muted", style: "font-size:12px;margin-bottom:6px",
+        text: `${n(items.length)} รายการ · ${n(total)} ครั้ง` + (c.listen && secs ? ` · ฟังรวม ${fmtDur(secs)}` : "") }));
+      const tbl = el("table", { class: "ctbl" }, [
+        el("thead", {}, el("tr", {}, [el("th", { text: "ชื่อ" }), el("th", { class: "num", text: "ครั้ง" }),
+          c.listen ? el("th", { class: "num", text: "เวลาฟัง" }) : null, el("th", { text: "ล่าสุด" })])),
+        el("tbody", {}, items.slice(0, 15).map((r) => el("tr", {}, [
+          el("td", {}, [el("span", { text: r.name || "(ไม่มีชื่อ)" }), KIND[r.type] && c.types.length > 1 ? el("span", { class: "badge", style: "margin-left:6px", text: KIND[r.type] }) : null]),
+          el("td", { class: "num", text: n(r.n) }),
+          c.listen ? el("td", { class: "num", text: fmtDur(listenSecs[r.name]) }) : null,
+          el("td", { class: "faint", text: ago(r.last) }),
+        ]))),
+      ]);
+      col.append(tbl);
+      if (items.length > 15) col.append(el("div", { class: "faint", style: "font-size:12px;margin-top:6px", text: `และอีก ${n(items.length - 15)} รายการ` }));
+    }
+    wrap.append(col);
+  }
+  return wrap;
+}
+
 /* Per-user usage lives on its own page: #user/<id> (works with the browser's back button). */
 function goUser(id) { location.hash = "#user/" + encodeURIComponent(id); }
 function routeFromHash() {
@@ -645,6 +722,7 @@ async function openUser(id) {
   ])));
   if (!d.recent.length) list.append(el("div", { class: "faint", text: "—" }));
   s3.append(list);
+  box.append(contentSection(d.content || []));
   // Wide page: usage charts on the left, recent activity on the right (stacked on narrow screens).
   box.append(el("div", { class: "ucols" }, [el("div", {}, [s1, s2]), el("div", {}, s3)]));
 }
