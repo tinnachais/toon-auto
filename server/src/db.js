@@ -51,6 +51,40 @@ db.exec(`
 try { db.exec(`ALTER TABLE users ADD COLUMN email TEXT`); } catch (_) { /* already exists */ }
 try { db.exec(`ALTER TABLE users ADD COLUMN phone TEXT`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN phone_verified_at TEXT`); } catch (_) {}
+// Membership (unlocks the in-app "ดูในแอพ" tab). plan: monthly | yearly | lifetime | NULL.
+// member_until: end of a monthly/yearly membership (UTC 'YYYY-MM-DD HH:MM:SS'); NULL for lifetime.
+try { db.exec(`ALTER TABLE users ADD COLUMN plan TEXT`); } catch (_) {}
+try { db.exec(`ALTER TABLE users ADD COLUMN member_until TEXT`); } catch (_) {}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS memberships (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     TEXT NOT NULL,
+    action      TEXT NOT NULL,          -- grant | revoke
+    plan        TEXT,
+    amount      INTEGER,                -- baht
+    until       TEXT,                   -- resulting member_until (NULL = lifetime / revoked)
+    note        TEXT,
+    created_by  TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_memberships_user ON memberships(user_id);
+
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+  );
+`);
+
+export function getSetting(key, fallback = null) {
+  const r = db.prepare(`SELECT value FROM app_settings WHERE key = ?`).get(key);
+  return r ? r.value : fallback;
+}
+export function setSetting(key, value) {
+  db.prepare(`INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`)
+    .run(key, String(value));
+}
+/** Paywall on "ดูในแอพ": off until the team switches it on in admin (no payment channel yet). */
+export const paywallOn = () => getSetting("paywall", "0") === "1";
 db.exec(`
   CREATE TABLE IF NOT EXISTS otp_codes (
     user_id      TEXT PRIMARY KEY,
@@ -104,6 +138,7 @@ export const PERMISSIONS = {
   "dashboard.view": "ดูภาพรวม",
   "users.view": "ดูผู้ใช้และการใช้งานรายคน",
   "announcements.manage": "ส่ง/แก้ไขประกาศถึงผู้ใช้",
+  "members.manage": "เปิด/ต่ออายุ/ยกเลิกสมาชิก",
   "admins.manage": "จัดการผู้ดูแลและบทบาท",
   "audit.view": "ดูบันทึกการทำงานของผู้ดูแล",
 };
@@ -237,6 +272,51 @@ export function setAdmin(id, isAdmin) {
   db.prepare(`UPDATE users SET is_admin = ? WHERE id = ?`).run(isAdmin ? 1 : 0, id);
 }
 
+/* ---------- Membership ---------- */
+export const PLANS = {
+  monthly:  { price: 9,  months: 1,  label: "รายเดือน" },
+  yearly:   { price: 59, months: 12, label: "รายปี" },
+  lifetime: { price: 99, months: null, label: "ครั้งเดียว (ตลอดชีพ)" },
+};
+
+/** { active, plan, until } for a users row. Admin LINE users always count as members. */
+export function memberStatus(u) {
+  if (!u) return { active: false, plan: null, until: null };
+  const now = new Date().toISOString().replace("T", " ").slice(0, 19);
+  const active = !!u.is_admin || u.plan === "lifetime" || (!!u.plan && !!u.member_until && u.member_until > now);
+  return { active, plan: u.plan || null, until: u.plan === "lifetime" ? null : (u.member_until || null) };
+}
+
+/** Grant or extend a plan. Monthly/yearly add on top of any time still left. */
+export function grantMembership(userId, plan, { note, by, amount } = {}) {
+  const p = PLANS[plan];
+  const u = getUser(userId);
+  if (!p || !u) return null;
+  let until = null;
+  if (p.months) {
+    if (u.plan === "lifetime") return memberStatus(u);           // already lifetime: nothing to extend
+    until = db.prepare(`
+      SELECT datetime(CASE WHEN ? IS NOT NULL AND ? > datetime('now') THEN ? ELSE datetime('now') END, ?) AS t
+    `).get(u.member_until, u.member_until, u.member_until, `+${p.months} months`).t;
+  }
+  db.prepare(`UPDATE users SET plan = ?, member_until = ? WHERE id = ?`).run(plan, until, userId);
+  db.prepare(`INSERT INTO memberships (user_id, action, plan, amount, until, note, created_by) VALUES (?, 'grant', ?, ?, ?, ?, ?)`)
+    .run(userId, plan, amount ?? p.price, until, note || null, by || null);
+  return memberStatus(getUser(userId));
+}
+
+export function revokeMembership(userId, { note, by } = {}) {
+  if (!getUser(userId)) return null;
+  db.prepare(`UPDATE users SET plan = NULL, member_until = NULL WHERE id = ?`).run(userId);
+  db.prepare(`INSERT INTO memberships (user_id, action, note, created_by) VALUES (?, 'revoke', ?, ?)`)
+    .run(userId, note || null, by || null);
+  return memberStatus(getUser(userId));
+}
+
+export function membershipHistory(userId) {
+  return db.prepare(`SELECT action, plan, amount, until, note, created_by, created_at FROM memberships WHERE user_id = ? ORDER BY id DESC LIMIT 50`).all(userId);
+}
+
 /* ---------- Events ---------- */
 export function logEvent(userId, type, meta) {
   db.prepare(`INSERT INTO events (user_id, type, meta) VALUES (?, ?, ?)`)
@@ -259,7 +339,7 @@ export function overview() {
 export function listUsersWithStats() {
   return db.prepare(`
     SELECT u.id, u.display_name, u.picture_url, u.email, u.phone, u.phone_verified_at,
-           u.is_admin, u.created_at, u.last_login_at,
+           u.is_admin, u.created_at, u.last_login_at, u.plan, u.member_until,
            COUNT(e.id) AS event_count,
            MAX(e.created_at) AS last_active,
            COUNT(DISTINCT substr(e.created_at,1,10)) AS active_days
@@ -287,7 +367,7 @@ export function userDetail(id) {
     GROUP BY day ORDER BY day DESC LIMIT 30
   `).all(id);
   const total = db.prepare(`SELECT COUNT(*) n FROM events WHERE user_id = ?`).get(id).n;
-  return { user, total, byType, daily, recent };
+  return { user, total, byType, daily, recent, member: memberStatus(user), memberships: membershipHistory(id) };
 }
 
 /* ---------- Announcements (admin -> users) ---------- */

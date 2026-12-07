@@ -5,10 +5,10 @@
   <script>if (/\.github\.io$/i.test(location.hostname)) location.replace("https://goodoo.tv/");</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GooDoo — ดูทีวี ฟังวิทยุ บนจอรถ</title>
-  <meta name="description" content="GooDoo (กูดู) ศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto และ CarPlay — เปิดบริการสตรีมมิ่ง ดูทีวีออนไลน์ IPTV ฟังวิทยุ ใช้ฟรีทั้งหมด" />
+  <meta name="description" content="GooDoo (กูดู) ศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto และ CarPlay — เปิดบริการสตรีมมิ่ง ดูทีวีออนไลน์ IPTV ฟังวิทยุ ฟังในรถและดูในรถฟรี" />
   <meta name="theme-color" content="#fff7f6" />
   <meta property="og:title" content="GooDoo — ดูทีวี ฟังวิทยุ บนจอรถ" />
-  <meta property="og:description" content="สตรีมมิ่ง + ทีวีออนไลน์ + วิทยุ สำหรับจอรถ ใช้ฟรี" />
+  <meta property="og:description" content="สตรีมมิ่ง + ทีวีออนไลน์ + วิทยุ สำหรับจอรถ ฟังและดูในรถฟรี" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="../brand/goodoo-icon-512.png" />
   <link rel="icon" type="image/svg+xml" href="../icons/icon.svg" />
@@ -125,6 +125,27 @@
     .step p{margin-top:6px;font-size:15px;color:var(--ink-2)}
     @media (max-width:860px){.steps{grid-template-columns:1fr}}
 
+    /* pricing: free vs member */
+    .price{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px;align-items:stretch}
+    .pc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:30px;box-shadow:var(--shadow)}
+    .pc.is-mem{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset,var(--shadow)}
+    .pc h3{font-size:22px;font-weight:800}
+    .pc .pc-sub{margin-top:6px;color:var(--ink-2);font-size:15px}
+    .pc .big{margin-top:16px;font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1}
+    .pc ul{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+    .pc li{display:flex;gap:10px;font-size:15.5px;color:var(--ink-2)}
+    .pc li::before{content:"✓";color:var(--red);font-weight:800}
+    .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+    .plan{position:relative;text-align:center;padding:20px 10px 16px;border-radius:var(--r-sm);background:var(--bg);border:1px solid var(--line)}
+    .plan.best{border-color:var(--red);background:var(--bg-2)}
+    .plan .tag2{position:absolute;top:-11px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:2px 10px;border-radius:999px;background:var(--grad);color:#fff;font-size:12px;font-weight:800}
+    .plan .nm{font-size:14px;font-weight:700;color:var(--ink-3)}
+    .plan .pr{margin-top:6px;font-size:34px;font-weight:800;line-height:1.1}
+    .plan .per{font-size:13px;color:var(--ink-3)}
+    .pc .note{margin-top:16px;font-size:13.5px;color:var(--ink-3)}
+    @media (max-width:860px){.price{grid-template-columns:1fr}}
+    @media (max-width:420px){.plans{grid-template-columns:1fr}}
+
     /* download */
     .dl{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:44px;box-shadow:var(--shadow)}
     .dl h2{margin-top:8px}
@@ -175,6 +196,7 @@
       </a>
       <nav class="nav" aria-label="เมนู">
         <a class="lnk" href="#features">ฟีเจอร์</a>
+        <a class="lnk" href="#price">ราคา</a>
         <a class="lnk" href="#how">วิธีใช้</a>
         <a class="lnk" href="#faq">คำถาม</a>
         <a class="pill" href="#download">ดาวน์โหลด</a>
@@ -245,7 +267,7 @@
           <div class="s rise"><div class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div><h4>โหมดขับขี่</h4><p>ซ่อนวิดีโอ เล่นเฉพาะเสียงระหว่างขับ</p></div></div>
           <div class="s rise"><div class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7V5h10v2M9 5v14M7 19h4M14 13v-2h6v2M17 11v8M15.5 19h3"/></svg></div><div><h4>ปรับขนาด UI</h4><p>เลื่อนสเกลให้พอดีกับจอรถของคุณ</p></div></div>
           <div class="s rise"><div class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M10 5c0 4-3 7-6 8M6 9c1 2 3 3.5 5 4M13 21l4-9 4 9M14.5 18h5"/></svg></div><div><h4>3 ภาษา</h4><p>ไทย อังกฤษ จีน สลับได้ทันที</p></div></div>
-          <div class="s rise"><div class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/></svg></div><div><h4>ใช้ฟรีทั้งหมด</h4><p>ทุกฟีเจอร์เปิดให้ใช้เต็มที่</p></div></div>
+          <div class="s rise"><div class="si"><svg class="ic" viewBox="0 0 24 24"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5z"/></svg></div><div><h4>ฟังและดูในรถฟรี</h4><p>สมาชิก ดูในแอพ เริ่ม 9 บาท/เดือน</p></div></div>
         </div>
       </div>
     </section>
@@ -256,6 +278,39 @@
           <div class="k">ที่มาของชื่อ กูดู · GooDoo</div>
           <q>กูจะดู TV บนรถ</q>
           <p>แอปเดียว ดูได้ ฟังได้ ครบบนจอรถ</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="price" style="padding-top:0">
+      <div class="wrap">
+        <div class="sec-head" style="text-align:center;margin-left:auto;margin-right:auto">
+          <span class="kicker">ราคา</span>
+          <h2>ฟังและดูในรถ ฟรี</h2>
+          <p>อยากเปิดบริการสตรีมมิ่งและเว็บในแอป สมัครสมาชิกเริ่ม 9 บาท</p>
+        </div>
+        <div class="price">
+          <div class="pc rise">
+            <h3>ฟรี</h3>
+            <p class="pc-sub">สำหรับทุกคนที่เข้าสู่ระบบ</p>
+            <div class="big">0 บาท</div>
+            <ul>
+              <li>ฟังในรถ: วิทยุไทยและต่างประเทศ พอดแคสต์</li>
+              <li>ดูในรถ: ทีวีออนไลน์ (IPTV) และวิดีโอ</li>
+              <li>วิทยุบนจอรถ Android Auto และ CarPlay</li>
+              <li>โหมดขับขี่ ปรับขนาด UI และ 3 ภาษา</li>
+            </ul>
+          </div>
+          <div class="pc is-mem rise">
+            <h3>สมาชิก</h3>
+            <p class="pc-sub">ทุกอย่างในแบบฟรี และปลดล็อก <b>ดูในแอพ</b>: เปิดบริการสตรีมมิ่งและเว็บในแอปได้ไม่จำกัด</p>
+            <div class="plans">
+              <div class="plan"><div class="nm">รายเดือน</div><div class="pr">9</div><div class="per">บาท / เดือน</div></div>
+              <div class="plan best"><span class="tag2">ประหยัด 45%</span><div class="nm">รายปี</div><div class="pr">59</div><div class="per">บาท / ปี</div></div>
+              <div class="plan"><div class="nm">ครั้งเดียว</div><div class="pr">99</div><div class="per">บาท ใช้ได้ตลอด</div></div>
+            </div>
+            <p class="note">ค่าสมาชิกเป็นค่าฟีเจอร์ของ GooDoo ไม่รวมค่าบริการสตรีมมิ่งแต่ละเจ้า ซึ่งใช้บัญชีของคุณเองตามปกติ</p>
+          </div>
         </div>
       </div>
     </section>
@@ -280,7 +335,7 @@
           <div>
             <span class="kicker">ดาวน์โหลด</span>
             <h2>พร้อมดูบนรถแล้วหรือยัง?</h2>
-            <p>ติดตั้งบนมือถือ แล้วใช้งานบนจอรถได้เลย ฟรีทุกฟีเจอร์</p>
+            <p>ติดตั้งบนมือถือ แล้วใช้งานบนจอรถได้เลย ฟังในรถและดูในรถฟรี</p>
             <div class="badges">
               <a class="store-badge store-badge--play" data-store="play" aria-label="Google Play"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/th_badge_web_generic.png" alt="ดาวน์โหลดได้ที่ Google Play" /></a>
               <a class="store-badge store-badge--apple" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
@@ -301,7 +356,7 @@
           <h2>มีคำถาม?</h2>
         </div>
         <div class="faq">
-          <details><summary>ใช้ฟรีจริงไหม</summary><p>ฟรีทั้งหมด ไม่มีแพ็กเกจและไม่มีค่าสมาชิก ส่วนบริการสตรีมมิ่งแต่ละเจ้าใช้บัญชีของคุณเองตามปกติ</p></details>
+          <details><summary>ใช้ฟรีไหม มีค่าใช้จ่ายอะไรบ้าง</summary><p>ฟังในรถ (วิทยุ) และดูในรถ (ทีวีออนไลน์) ใช้ฟรี ส่วน ดูในแอพ (เปิดบริการสตรีมมิ่งและเว็บในแอป) สำหรับสมาชิก 9 บาท/เดือน, 59 บาท/ปี หรือจ่ายครั้งเดียว 99 บาทใช้ได้ตลอด ค่าสมาชิกเป็นค่าฟีเจอร์ของ GooDoo ไม่รวมค่าบริการสตรีมมิ่ง ซึ่งแต่ละเจ้าใช้บัญชีของคุณเองตามปกติ</p></details>
           <details><summary>ทำไมต้องเข้าสู่ระบบด้วย LINE และยืนยันเบอร์</summary><p>เพื่อป้องกันบัญชีปลอม และให้ทีมงานส่งข่าวสารถึงคุณได้ ยืนยันเบอร์ครั้งเดียวด้วยรหัส OTP</p></details>
           <details><summary>ดูวิดีโอระหว่างขับได้ไหม</summary><p>เพื่อความปลอดภัย เปิดโหมดขับขี่เพื่อซ่อนวิดีโอและเล่นเฉพาะเสียงระหว่างขับ ดูวิดีโอเมื่อจอดรถ</p></details>
           <details><summary>ใช้กับรถรุ่นไหนได้บ้าง</summary><p>รถที่รองรับ Android Auto (มือถือ Android) หรือ Apple CarPlay (iPhone)</p></details>
@@ -315,10 +370,11 @@
       <a class="brand" href="#top"><img src="../icons/icon.svg" alt="" />GooDoo</a>
       <nav aria-label="ลิงก์ท้ายหน้า">
         <a href="#features">ฟีเจอร์</a>
+        <a href="#price">ราคา</a>
         <a href="#how">วิธีใช้</a>
         <a href="#download">ดาวน์โหลด</a>
       </nav>
-      <p class="copy">© 2026 GooDoo · กูดู · ใช้งานฟรี</p>
+      <p class="copy">© 2026 GooDoo · กูดู</p>
     </div>
   </footer>
 

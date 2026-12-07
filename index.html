@@ -56,6 +56,11 @@
           <div class="hello-k" id="helloTime">สวัสดี</div>
           <div class="hello-q" data-i18n="hello_q">วันนี้จะดูอะไรดี?</div>
         </div>
+        <button class="lock-bar" id="lockBar" hidden>
+          <span class="lb-ic">🔒</span>
+          <span class="lb-txt" data-i18n="pw_lock">ดูในแอพสำหรับสมาชิก · เริ่ม 9 บาท/เดือน</span>
+          <span class="lb-cta" data-i18n="pw_join">สมัคร</span>
+        </button>
         <div class="url-bar">
           <span class="url-ic" id="urlIcon"></span>
           <input id="webInput" type="text" inputmode="search" data-i18n-ph="web_ph" placeholder="ค้นหาเว็บ Google หรือป้อน URL" />
@@ -159,6 +164,7 @@
             <div class="sr-main">
               <div class="sr-label" id="accName">—</div>
               <div class="sr-note" id="accSub">เข้าสู่ระบบด้วย LINE</div>
+              <div class="sr-note acc-member" id="accMember"></div>
             </div>
             <button class="btn-ghost" id="logoutBtn" data-i18n="logout">ออกจากระบบ</button>
           </div>
@@ -231,11 +237,6 @@
               <div class="sr-label" data-i18n="media_folder">โฟลเดอร์สื่อในเครื่อง</div>
               <div class="sr-note" data-i18n="media_folder_note">เลือกโฟลเดอร์วิดีโอ/เพลงในเครื่อง เพื่อเล่นบนจอรถ</div>
             </div>
-            <div class="sr-chev">›</div>
-          </div>
-          <div class="set-row" id="rowFs">
-            <div class="sr-ic" data-ic="expand"></div>
-            <div class="sr-label" data-i18n="fullscreen">เต็มจอ</div>
             <div class="sr-chev">›</div>
           </div>
         </div>
@@ -322,6 +323,21 @@
         <button id="inboxClose" class="np-btn" data-i18n-title="close" title="ปิด"></button>
       </div>
       <div id="inboxList" class="inbox-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== Membership paywall (ดูในแอพ) ===== -->
+  <div id="paywall" class="inbox" hidden>
+    <div class="inbox-card pw-card">
+      <div class="inbox-head">
+        <h3 data-i18n="pw_title">ปลดล็อก ดูในแอพ</h3>
+        <button id="pwClose" class="np-btn" data-i18n-title="close" title="ปิด"></button>
+      </div>
+      <div class="pw-body">
+        <p class="pw-sub" data-i18n="pw_sub">เปิดบริการสตรีมมิ่งและเว็บในแอปได้ไม่จำกัด — ฟังในรถ และ ดูในรถ ใช้ฟรีเสมอ</p>
+        <div class="pw-plans" id="pwPlans"></div>
+        <p class="pw-how" id="pwHow"></p>
+      </div>
     </div>
   </div>
 

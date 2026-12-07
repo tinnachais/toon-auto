@@ -221,6 +221,8 @@ $("#tabs").addEventListener("click", (e) => {
 
 /* ---------- Browser tab ---------- */
 function openService(url, meta) {
+  // "ดูในแอพ" is for members; ฟังในรถ / ดูในรถ stay free.
+  if (!isMember()) { openPaywall(); return; }
   pushRecentSite(url, meta);
   track("open_service", { name: (meta && meta.name) || hostName(url), url: String(url).slice(0, 300) });
   window.open(url, "_blank", "noopener");
@@ -451,7 +453,7 @@ function changeLang(l) {
   markLang(l);
   // re-draw the parts that are built in JS
   updateHello();
-  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists(); showVersion();
+  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists(); showVersion(); renderMember();
   if (typeof iptvChannels !== "undefined" && iptvChannels.length) renderChannels($("#m3uSearch").value);
   if (AUTH.user) renderAccount();
   if (!pgTimer) $("#pgResend").textContent = t("pg_resend");
@@ -487,10 +489,6 @@ function initSettings() {
     settings.desktopWeb = !settings.desktopWeb; setSwitch("swDesktop", settings.desktopWeb); saveSettings();
   });
   $("#swDrive").addEventListener("click", () => setDriving(!state.driving));
-  $("#rowFs").addEventListener("click", () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-    else document.exitFullscreen?.();
-  });
   const mf = $("#rowMediaFolder");
   if (mf && window.GooDooNative && typeof window.GooDooNative.pickMediaFolder === "function") {
     mf.hidden = false;
@@ -500,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v19"). */
-const WEB_BUILD = 19;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v20"). */
+const WEB_BUILD = 20;
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];
@@ -1015,8 +1013,63 @@ async function authInit() {
   startSession();
 }
 
+/* ---------- Membership (unlocks "ดูในแอพ") ----------
+   Without the GooDoo backend (static hosting) the app runs ungated. */
+const PLAN_PRICES = { monthly: 9, yearly: 59, lifetime: 99 };
+function isMember() {
+  if (!AUTH.backend) return true;
+  return !!(AUTH.user && AUTH.user.member && AUTH.user.member.active);
+}
+function memberText() {
+  const m = AUTH.user && AUTH.user.member;
+  if (!m || !m.active) return t("mem_free");
+  if (!m.plan) return "";            // admin, or the paywall is switched off
+  if (m.plan === "lifetime") return t("mem_life");
+  const d = m.until ? new Date(m.until.replace(" ", "T") + "Z").toLocaleDateString({ en: "en-GB", zh: "zh-CN" }[getLang()] || "th-TH", { dateStyle: "medium" }) : "";
+  return t("mem_until", { plan: t("pw_" + (m.plan === "yearly" ? "year" : "month")), d });
+}
+function renderMember() {
+  const locked = !isMember();
+  $("#lockBar").hidden = !locked;
+  const am = $("#accMember");
+  if (am) { am.textContent = AUTH.user ? memberText() : ""; am.classList.toggle("is-member", !locked); }
+}
+// Re-read /api/me so a membership opened by the team shows up without restarting the app.
+async function refreshMember() {
+  if (!AUTH.user) return;
+  try {
+    const r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && j.user) { AUTH.user.member = j.user.member; renderMember(); }
+  } catch (_) {}
+}
+function openPaywall() {
+  const box = $("#pwPlans"); box.innerHTML = "";
+  const plan = (key, per, extra, best) => el("div", { class: "pw-plan" + (best ? " is-best" : "") }, [
+    best ? el("span", { class: "pw-best" }, t("pw_save")) : null,
+    el("div", { class: "pw-name" }, t(key)),
+    el("div", { class: "pw-price" }, [el("b", {}, String(PLAN_PRICES[extra])), " ", t(per)]),
+  ]);
+  box.append(
+    plan("pw_month", "pw_per_month", "monthly"),
+    plan("pw_year", "pw_per_year", "yearly", true),
+    plan("pw_life", "pw_forever", "lifetime"),
+  );
+  $("#pwHow").textContent = t("pw_how", { p: (AUTH.user && AUTH.user.phone) || "" });
+  $("#paywall").hidden = false;
+  track("paywall_open", null);
+  refreshMember();
+}
+$("#pwClose").addEventListener("click", () => { $("#paywall").hidden = true; });
+$("#paywall").addEventListener("click", (e) => { if (e.target.id === "paywall") $("#paywall").hidden = true; });
+$("#lockBar").addEventListener("click", openPaywall);
+
 function startSession() {
   renderAccount();
+  renderMember();
+  setInterval(refreshMember, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshMember(); });
   updateHello();
   $("#bellBtn").hidden = false;
   track("app_open", null);
@@ -1163,6 +1216,7 @@ function init() {
   $("#pgResend").textContent = t("pg_resend");
   injectIcons();
   $("#inboxClose").innerHTML = ICON.x;
+  $("#pwClose").innerHTML = ICON.x;
   tickClock();
   setInterval(tickClock, 15000);
   npToggle.innerHTML = ICON.pause;
