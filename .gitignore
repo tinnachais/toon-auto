@@ -4,3 +4,5 @@ Thumbs.db
 *.log
 .vscode/
 .cache/
+# Play upload bundles (build output)
+store/*.aab
