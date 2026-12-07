@@ -451,7 +451,7 @@ function changeLang(l) {
   markLang(l);
   // re-draw the parts that are built in JS
   updateHello();
-  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists();
+  renderServices(); renderRecentSites(); renderWatch(); renderListen(); renderPlaylists(); showVersion();
   if (typeof iptvChannels !== "undefined" && iptvChannels.length) renderChannels($("#m3uSearch").value);
   if (AUTH.user) renderAccount();
   if (!pgTimer) $("#pgResend").textContent = t("pg_resend");
@@ -496,6 +496,20 @@ function initSettings() {
     mf.hidden = false;
     mf.addEventListener("click", () => { try { window.GooDooNative.pickMediaFolder(); } catch (_) {} });
   }
+  showVersion();
+}
+
+/* Version line at the bottom of Settings: web build + native app, if any.
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v19"). */
+const WEB_BUILD = 19;
+function showVersion() {
+  const box = $("#appVer"); if (!box) return;
+  const parts = [t("ver_web") + " v" + WEB_BUILD];
+  try {
+    const nat = window.GooDooNative;
+    if (nat && typeof nat.appVersion === "function") parts.push("Android " + nat.appVersion());
+  } catch (_) {}
+  box.textContent = "GooDoo · " + t("version") + " " + parts.join(" · ");
 }
 
 /* ---------- Driving mode ---------- */

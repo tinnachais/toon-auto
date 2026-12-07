@@ -137,6 +137,13 @@ class MainActivity : Activity() {
     inner class WebBridge {
         @JavascriptInterface
         fun pickMediaFolder() { runOnUiThread { pickFolder() } }
+
+        /** Shown at the bottom of the web Settings screen, e.g. "1.4 (5)". */
+        @JavascriptInterface
+        fun appVersion(): String = try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            "${info.versionName} (${info.longVersionCode})"
+        } catch (_: Exception) { "" }
     }
 
     companion object {

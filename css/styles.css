@@ -328,6 +328,7 @@ body.np-open .scroll { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inse
   transform: scale(1.05); box-shadow: 0 10px 28px rgba(0,0,0,.35);
 }
 .sort-hint { margin: 8px 2px 0; font-size: 12px; color: var(--faint); }
+.app-ver { margin: 18px 0 6px; text-align: center; font-size: 12px; color: var(--faint); }
 .svc-ic {
   width: 38px; height: 38px; flex-shrink: 0;
   border-radius: 9px;
@@ -553,15 +554,6 @@ body.audio-paused .s-card.is-playing .eq i { animation-play-state: paused; }
   color: #3a2a00;
   background: linear-gradient(135deg, #ffe08a 0%, #f4c04b 48%, #e0a62e 100%);
   box-shadow: 0 12px 30px rgba(224,166,46,.3);
-}
-.free-banner {
-  display: flex; align-items: center; gap: 16px;
-  padding: 16px 18px;
-  border-radius: var(--r-lg);
-  margin: 6px 0 10px;
-  background: var(--accent-soft, var(--surface-2));
-  border: 1px solid var(--border);
-  color: var(--text);
 }
 .pb-ic {
   width: 52px; height: 52px; flex-shrink: 0;
