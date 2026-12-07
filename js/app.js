@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v21"). */
-const WEB_BUILD = 21;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v22"). */
+const WEB_BUILD = 22;
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];
