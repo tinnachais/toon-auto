@@ -59,6 +59,70 @@ db.exec(`
   );
 `);
 
+// Facebook Page posts queued from the admin (posted by the scheduler in server.js).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS fb_posts (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    message      TEXT NOT NULL DEFAULT '',
+    link         TEXT,
+    image_url    TEXT,                                -- public URL of the image or video
+    media_type   TEXT,                                -- image | video | NULL (text/link post)
+    scheduled_at TEXT NOT NULL,                       -- UTC 'YYYY-MM-DD HH:MM:SS'
+    status       TEXT NOT NULL DEFAULT 'queued',      -- pending | queued | posting | posted | failed | cancelled | rejected
+    fb_post_id   TEXT,
+    error        TEXT,
+    source       TEXT,                                -- manual | announcement:<id> | kitti | automation
+    created_by   TEXT,
+    approved_by  TEXT,
+    created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    posted_at    TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_fb_posts_due ON fb_posts(status, scheduled_at);
+`);
+/** pending = waits for an admin to approve (posts made by Kitti / automation always start here). */
+export function createFbPost({ message, link, imageUrl, mediaType, scheduledAt, source, createdBy, pending = false }) {
+  const at = scheduledAt || db.prepare(`SELECT datetime('now') t`).get().t;
+  const id = db.prepare(`INSERT INTO fb_posts (message, link, image_url, media_type, scheduled_at, status, source, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(message || "", link || null, imageUrl || null, imageUrl ? (mediaType || "image") : null, at,
+      pending ? "pending" : "queued", source || "manual", createdBy || null).lastInsertRowid;
+  return getFbPost(id);
+}
+export const getFbPost = (id) => db.prepare(`SELECT * FROM fb_posts WHERE id = ?`).get(id) || null;
+export function listFbPosts(limit = 100) {
+  return db.prepare(`
+    SELECT * FROM fb_posts
+    ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'queued' THEN 1 WHEN 'posting' THEN 1 ELSE 2 END,
+             CASE WHEN status IN ('pending','queued') THEN scheduled_at END ASC,
+             scheduled_at DESC, id DESC
+    LIMIT ?`).all(limit);
+}
+/** Approve a pending post: it joins the queue (optionally with new text / time). */
+export function approveFbPost(id, { message, scheduledAt, approvedBy }) {
+  const p = getFbPost(id);
+  if (!p || p.status !== "pending") return null;
+  db.prepare(`UPDATE fb_posts SET status = 'queued', message = ?, scheduled_at = ?, approved_by = ? WHERE id = ?`)
+    .run(message ?? p.message, scheduledAt || db.prepare(`SELECT datetime('now') t`).get().t, approvedBy || null, id);
+  return getFbPost(id);
+}
+/** Queued posts whose time has come; marks them 'posting' so a second tick won't pick them up. */
+export function takeDueFbPosts() {
+  const due = db.prepare(`SELECT * FROM fb_posts WHERE status = 'queued' AND scheduled_at <= datetime('now') ORDER BY scheduled_at LIMIT 5`).all();
+  for (const p of due) db.prepare(`UPDATE fb_posts SET status = 'posting' WHERE id = ?`).run(p.id);
+  return due;
+}
+export function finishFbPost(id, { ok, fbPostId, error }) {
+  db.prepare(`UPDATE fb_posts SET status = ?, fb_post_id = ?, error = ?, posted_at = CASE WHEN ? THEN datetime('now') ELSE posted_at END WHERE id = ?`)
+    .run(ok ? "posted" : "failed", fbPostId || null, error ? String(error).slice(0, 500) : null, ok ? 1 : 0, id);
+}
+export function setFbPostStatus(id, status, onlyFrom) {
+  const r = db.prepare(`UPDATE fb_posts SET status = ?, error = CASE WHEN ? = 'queued' THEN NULL ELSE error END WHERE id = ? AND status IN (${onlyFrom.map(() => "?").join(",")})`)
+    .run(status, status, id, ...onlyFrom);
+  return r.changes > 0;
+}
+export function deleteFbPost(id) {
+  return db.prepare(`DELETE FROM fb_posts WHERE id = ? AND status IN ('pending','queued','failed','cancelled','rejected')`).run(id).changes > 0;
+}
+
 export function getSetting(key, fallback = null) {
   const r = db.prepare(`SELECT value FROM app_settings WHERE key = ?`).get(key);
   return r ? r.value : fallback;
@@ -121,6 +185,7 @@ export const PERMISSIONS = {
   "users.view": "ดูผู้ใช้และการใช้งานรายคน",
   "announcements.manage": "ส่ง/แก้ไขประกาศถึงผู้ใช้",
   "settings.manage": "ตั้งค่าระบบ (Donate, ลิงก์ดาวน์โหลดแอป)",
+  "social.manage": "โพสต์ลงเพจ Facebook (ตั้งเวลา/โพสต์ทันที)",
   "admins.manage": "จัดการผู้ดูแลและบทบาท",
   "audit.view": "ดูบันทึกการทำงานของผู้ดูแล",
 };

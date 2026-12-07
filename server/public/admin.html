@@ -93,6 +93,20 @@
   .badge.on{border-color:var(--ok);color:var(--ok)}
   .badge.off{border-color:var(--faint);color:var(--faint)}
   .badge.sys{border-color:var(--red);color:var(--red)}
+  .fb-status{display:flex;align-items:center;gap:12px;padding:14px 18px;margin-bottom:18px;flex-wrap:wrap;font-size:14px}
+  .fb-list{display:grid;gap:10px;margin-bottom:22px}
+  .fb-item{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:14px;align-items:start;padding:12px 14px}
+  .fb-item .thumb{width:120px;height:120px;border-radius:12px;object-fit:cover;background:var(--bg-2);display:grid;place-items:center;color:var(--faint);font-size:12px}
+  .fb-item video.thumb{background:#000}
+  .fb-item .msg{white-space:pre-wrap;font-size:14px;max-height:9.5em;overflow:auto}
+  .fb-item textarea{width:100%;min-height:110px;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px}
+  .fb-item .meta{font-size:12px;color:var(--muted);margin-top:6px}
+  .fb-item .acts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+  .fb-item .err{color:var(--red-2);font-size:12px;margin-top:4px}
+  .fb-file{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+  .fb-preview img,.fb-preview video{max-width:240px;max-height:240px;border-radius:12px}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px}
+  @media (max-width:700px){ .fb-item{grid-template-columns:1fr} .fb-item .acts{flex-direction:row;flex-wrap:wrap} }
   .donate-card{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;padding:18px;margin-bottom:18px;align-items:start}
   .donate-card h3{margin:0 0 4px;font-size:16px}
   .donate-card .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
@@ -256,6 +270,30 @@
       </div>
     </section>
 
+    <!-- Facebook Page posts: approve Kitti's drafts, compose, schedule, queue -->
+    <section data-panel="social" hidden>
+      <div class="card fb-status" id="fbStatus"></div>
+      <h2>รออนุมัติ</h2>
+      <div id="fbPending" class="fb-list"></div>
+      <h2>สร้างโพสต์</h2>
+      <div class="card">
+        <form class="form" id="fbForm">
+          <textarea id="fbMsg" maxlength="5000" placeholder="ข้อความโพสต์"></textarea>
+          <input id="fbLink" placeholder="ลิงก์ (ไม่บังคับ) เช่น https://goodoo.tv" />
+          <label class="fb-file">รูปหรือวิดีโอ (ไม่บังคับ, วิดีโอไม่เกิน 30 MB)
+            <input type="file" id="fbFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" />
+          </label>
+          <div id="fbPreview" class="fb-preview"></div>
+          <label class="fb-file">ตั้งเวลาโพสต์ (เว้นว่าง = โพสต์ทันที)
+            <input type="datetime-local" id="fbAt" />
+          </label>
+          <div><button class="btn primary" id="fbSend" type="submit">โพสต์</button></div>
+        </form>
+      </div>
+      <h2>คิวและประวัติ</h2>
+      <div id="fbQueue" class="fb-list"></div>
+    </section>
+
     <!-- System settings (donation QR, ...) -->
     <section data-panel="settings" hidden>
       <div class="card donate-card" id="storeCard" hidden></div>
@@ -275,6 +313,7 @@
           <form class="form" id="annForm">
             <input id="annTitle" maxlength="200" placeholder="หัวข้อประกาศ" required />
             <textarea id="annBody" maxlength="4000" placeholder="ข้อความถึงผู้ใช้ทุกคน (แสดงในแอป)" required></textarea>
+            <label class="chk" id="annFbRow" hidden><input type="checkbox" id="annFb" /> โพสต์ลงเพจ Facebook ด้วย</label>
             <div><button class="btn primary" id="annSend" type="submit">ส่งประกาศ</button></div>
           </form>
         </div>
@@ -321,6 +360,9 @@ const ERR = {
   invalid_promptpay: "พร้อมเพย์ต้องเป็นเบอร์มือถือ 10 หลัก, เลขบัตรประชาชน/ผู้เสียภาษี 13 หลัก หรือ e-Wallet 15 หลัก",
   invalid_link: "ลิงก์ต้องขึ้นต้นด้วย https://",
   invalid_email: "รูปแบบอีเมลไม่ถูกต้อง",
+  empty_post: "ใส่ข้อความหรือรูป/วิดีโออย่างน้อยหนึ่งอย่าง", invalid_time: "เวลาไม่ถูกต้อง",
+  bad_media: "รองรับเฉพาะรูป JPG/PNG/WebP/GIF และวิดีโอ MP4/MOV", too_large: "ไฟล์ใหญ่เกินไป (วิดีโอไม่เกิน 30 MB)",
+  not_pending: "โพสต์นี้ไม่ได้อยู่ในสถานะรออนุมัติแล้ว",
   bad_credentials: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", locked: "ลองผิดหลายครั้ง ระบบล็อกไว้ 15 นาที",
   must_change_password: "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", same_password: "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
   bad_username: "ชื่อผู้ใช้ต้องยาว 3–40 ตัว (a-z, 0-9, . _ -)", weak_password: "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร",
@@ -342,6 +384,8 @@ const AUD = {
   "admin.password_reset": "ตั้งรหัสผ่านใหม่ให้ผู้ดูแล", "admin.delete": "ลบผู้ดูแล", "role.create": "เพิ่มบทบาท",
   "role.update": "แก้ไขบทบาท", "role.delete": "ลบบทบาท", "announcement.create": "ส่งประกาศ",
   "announcement.show": "แสดงประกาศ", "announcement.hide": "ซ่อนประกาศ", "announcement.delete": "ลบประกาศ",
+  "fb.post.create": "สร้างโพสต์ Facebook", "fb.post.approve": "อนุมัติโพสต์ Facebook", "fb.post.reject": "ไม่อนุมัติโพสต์ Facebook",
+  "fb.post.cancel": "ยกเลิกโพสต์ Facebook", "fb.post.retry": "ลองโพสต์ Facebook ใหม่", "fb.post.delete": "ลบโพสต์ Facebook",
   "donate.update": "แก้ช่องทางสนับสนุน (Donate)", "store_links.update": "แก้ลิงก์ดาวน์โหลดแอป",
 };
 const VIEW = { browser: "ดูในแอพ", watch: "ดูในรถ", listen: "ฟังในรถ", settings: "ตั้งค่า" };
@@ -483,6 +527,7 @@ const TAB_ICON = {
   admins: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg>',
   roles: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   audit: '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+  social: '<svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
 const TABS = [
@@ -491,6 +536,7 @@ const TABS = [
   { key: "admins", label: "ผู้ดูแล", show: () => can("admins.manage"), load: loadAdmins },
   { key: "roles", label: "บทบาทและสิทธิ์", show: () => can("admins.manage"), load: loadRoles },
   { key: "audit", label: "บันทึกการทำงาน", show: () => can("audit.view"), load: loadAudit },
+  { key: "social", label: "โพสต์ Facebook", show: () => can("social.manage"), load: loadSocial },
   { key: "settings", label: "ตั้งค่าระบบ", show: () => can("settings.manage"), load: () => Promise.all([loadStoreLinks(), loadDonate()]) },
 ];
 function buildTabs() {
@@ -526,6 +572,96 @@ async function loadOverview() {
   }
   if (can("users.view")) await loadUsers();
 }
+/* ---------- Facebook Page posts ---------- */
+const FB_STATUS = {
+  pending: ["badge warn", "รออนุมัติ"], queued: ["badge on", "รอโพสต์"], posting: ["badge live", "กำลังโพสต์"],
+  posted: ["badge on", "โพสต์แล้ว"], failed: ["badge sys", "ไม่สำเร็จ"], cancelled: ["badge off", "ยกเลิก"], rejected: ["badge off", "ไม่อนุมัติ"],
+};
+const FB_SOURCE = (s) => s === "kitti" ? "จาก Kitti" : s && s.startsWith("announcement:") ? "จากประกาศ" : s === "manual" ? "เขียนเอง" : (s || "");
+let fbConfigured = false;
+function mediaThumb(p) {
+  if (!p.image_url) return el("div", { class: "thumb", text: "ข้อความ" });
+  if (p.media_type === "video") { const v = el("video", { class: "thumb", src: p.image_url, controls: true, preload: "metadata" }); return v; }
+  return el("img", { class: "thumb", src: p.image_url, alt: "" });
+}
+async function fbAction(path, body, okMsg) {
+  try { await post(path, body || {}); if (okMsg) alert(okMsg); await loadSocial(); } catch (e) { alert(errText(e)); }
+}
+function fbItem(p) {
+  const [cls, label] = FB_STATUS[p.status] || ["badge", p.status];
+  const meta = el("div", { class: "meta" }, [
+    el("span", { class: cls, text: label }), " ",
+    p.status === "queued" ? `โพสต์เวลา ${fmt(p.scheduled_at)}` : p.status === "posted" ? `โพสต์เมื่อ ${fmt(p.posted_at)}` : `สร้างเมื่อ ${fmt(p.created_at)}`,
+    " · " + FB_SOURCE(p.source),
+  ]);
+  const acts = el("div", { class: "acts" });
+  let body;
+  if (p.status === "pending") {
+    // Approve = posts right away (the text can be edited first).
+    const ta = el("textarea", { maxlength: "5000" }); ta.value = p.message;
+    body = el("div", {}, [ta, meta]);
+    acts.append(
+      el("button", { class: "btn primary sm", text: "อนุมัติและโพสต์", disabled: !fbConfigured || null, title: fbConfigured ? "" : "ยังไม่ได้ตั้งค่า Facebook token",
+        onclick: () => { if (confirm("โพสต์ลงเพจ Facebook ตอนนี้?")) fbAction(`/api/admin/fb/posts/${p.id}/approve`, { message: ta.value }, "อนุมัติแล้ว กำลังโพสต์"); } }),
+      el("button", { class: "btn sm danger", text: "ไม่อนุมัติ", onclick: () => { if (confirm("ไม่อนุมัติโพสต์นี้?")) fbAction(`/api/admin/fb/posts/${p.id}/reject`); } }),
+    );
+  } else {
+    body = el("div", {}, [el("div", { class: "msg", text: p.message || "—" }), meta, p.error ? el("div", { class: "err", text: p.error }) : null]);
+    if (p.status === "queued") acts.append(el("button", { class: "btn sm", text: "ยกเลิก", onclick: () => fbAction(`/api/admin/fb/posts/${p.id}/cancel`) }));
+    if (p.status === "failed" || p.status === "cancelled") acts.append(el("button", { class: "btn sm", text: "ลองใหม่", onclick: () => fbAction(`/api/admin/fb/posts/${p.id}/retry`) }));
+    if (p.url) acts.append(el("a", { class: "btn sm", href: p.url, target: "_blank", rel: "noopener", text: "ดูโพสต์" }));
+  }
+  if (["pending", "queued", "failed", "cancelled", "rejected"].includes(p.status) && p.status !== "pending") {
+    acts.append(el("button", { class: "btn sm ghost", text: "ลบ", onclick: async () => {
+      if (!confirm("ลบรายการนี้?")) return;
+      try { await api(`/api/admin/fb/posts/${p.id}`, { method: "DELETE" }); await loadSocial(); } catch (e) { alert(errText(e)); }
+    } }));
+  }
+  return el("div", { class: "card fb-item" }, [mediaThumb(p), body, acts]);
+}
+async function loadSocial() {
+  const [st, { items }] = await Promise.all([api("/api/admin/fb/status"), api("/api/admin/fb/posts")]);
+  fbConfigured = !!(st.configured && st.ok);
+  const s = $("#fbStatus"); s.innerHTML = "";
+  if (!st.configured) s.append(el("span", { class: "badge warn", text: "ยังไม่ได้เชื่อมเพจ" }), el("span", { class: "muted", text: "ใส่ Page ID และ Page access token ด้วย deploy\\set-facebook.ps1 ก่อน จึงจะโพสต์ได้ (สร้างโพสต์และรออนุมัติได้แล้ว)" }));
+  else if (!st.ok) s.append(el("span", { class: "badge sys", text: "เชื่อมเพจไม่สำเร็จ" }), el("span", { class: "muted", text: st.error || "" }));
+  else s.append(el("span", { class: "badge live", text: "เชื่อมเพจแล้ว" }), st.page.link ? el("a", { href: st.page.link, target: "_blank", rel: "noopener", text: st.page.name }) : el("b", { text: st.page.name }));
+  const pend = items.filter((p) => p.status === "pending"), rest = items.filter((p) => p.status !== "pending");
+  const pb = $("#fbPending"); pb.innerHTML = "";
+  if (!pend.length) pb.append(el("div", { class: "empty", text: "ไม่มีโพสต์รออนุมัติ" })); else pend.forEach((p) => pb.append(fbItem(p)));
+  const qb = $("#fbQueue"); qb.innerHTML = "";
+  if (!rest.length) qb.append(el("div", { class: "empty", text: "ยังไม่มีโพสต์" })); else rest.forEach((p) => qb.append(fbItem(p)));
+  $("#fbSend").disabled = !fbConfigured;
+  $("#fbSend").title = fbConfigured ? "" : "ยังไม่ได้เชื่อมเพจ";
+}
+$("#fbFile").addEventListener("change", () => {
+  const f = $("#fbFile").files[0], box = $("#fbPreview"); box.innerHTML = "";
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  box.append(f.type.startsWith("video/") ? el("video", { src: url, controls: true }) : el("img", { src: url, alt: "" }));
+});
+$("#fbForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const message = $("#fbMsg").value.trim(), link = $("#fbLink").value.trim(), f = $("#fbFile").files[0];
+  if (!message && !f) { alert("ใส่ข้อความหรือรูป/วิดีโออย่างน้อยหนึ่งอย่าง"); return; }
+  const at = $("#fbAt").value ? new Date($("#fbAt").value).toISOString() : "";
+  if (!confirm(at ? `ตั้งเวลาโพสต์ ${new Date(at).toLocaleString("th-TH")}?` : "โพสต์ลงเพจ Facebook ตอนนี้?")) return;
+  $("#fbSend").disabled = true;
+  try {
+    let imageUrl = "";
+    if (f) {
+      const r = await fetch("/api/admin/fb/media", { method: "POST", credentials: "same-origin", headers: { "Content-Type": f.type }, body: f });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(j.error || "upload"), { code: j.error || (r.status === 413 ? "too_large" : "") });
+      imageUrl = j.url;
+    }
+    await post("/api/admin/fb/posts", { message, link, imageUrl, scheduledAt: at });
+    $("#fbMsg").value = ""; $("#fbLink").value = ""; $("#fbFile").value = ""; $("#fbAt").value = ""; $("#fbPreview").innerHTML = "";
+    await loadSocial();
+  } catch (err) { alert(errText(err)); }
+  $("#fbSend").disabled = !fbConfigured;
+});
+
 /* Store links: the Google Play / App Store badges on the landing page (empty = "coming soon"). */
 async function loadStoreLinks() {
   const box = $("#storeCard");
@@ -732,6 +868,8 @@ async function openUser(id) {
 
 /* ---------- announcements ---------- */
 async function loadAnnouncements() {
+  // "Also post to the Facebook Page" only when the Page is connected and this admin may post.
+  if (can("social.manage")) api("/api/admin/fb/status").then((s) => { $("#annFbRow").hidden = !(s.configured && s.ok); }).catch(() => {});
   const { items, totalUsers } = await api("/api/admin/announcements");
   const box = $("#annList"); box.innerHTML = "";
   if (!items.length) { box.append(el("div", { class: "empty", text: "ยังไม่มีประกาศ" })); return; }
@@ -751,7 +889,13 @@ $("#annForm").addEventListener("submit", async (e) => {
   const title = $("#annTitle").value.trim(), body = $("#annBody").value.trim();
   if (!title || !body) return;
   $("#annSend").disabled = true;
-  try { await post("/api/admin/announcements", { title, body }); $("#annTitle").value = ""; $("#annBody").value = ""; await loadAnnouncements(); }
+  const postToFacebook = !$("#annFbRow").hidden && $("#annFb").checked;
+  try {
+    await post("/api/admin/announcements", { title, body, postToFacebook });
+    $("#annTitle").value = ""; $("#annBody").value = ""; $("#annFb").checked = false;
+    await loadAnnouncements();
+    if (postToFacebook) alert("ส่งประกาศแล้ว และกำลังโพสต์ลงเพจ Facebook (ดูสถานะที่เมนู โพสต์ Facebook)");
+  }
   catch (err) { alert(errText(err)); }
   $("#annSend").disabled = false;
 });

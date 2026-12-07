@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as DB from "./db.js";
 import { sendSms, smsProvider, providerManagedOtp, providerOtpRequest, providerOtpVerify } from "./sms.js";
+import * as FB from "./facebook.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", ".."); // repo root (the PWA)
@@ -434,7 +435,13 @@ app.post("/api/admin/announcements", requirePerm("announcements.manage"), (req, 
   if (!title || !body) return res.status(400).json({ error: "title and body required" });
   const item = DB.createAnnouncement({ title, body, createdBy: "admin:" + req.admin.username });
   DB.audit(req.admin.id, "announcement.create", { id: item.id, title });
-  res.json({ item });
+  // Optionally also post it to the Facebook Page right away.
+  let fb = null;
+  if (req.body?.postToFacebook && FB.fbConfigured() && req.admin.perms.includes("social.manage")) {
+    fb = DB.createFbPost({ message: `${title}\n\n${body}`, link: "https://goodoo.tv", source: "announcement:" + item.id, createdBy: "admin:" + req.admin.username });
+    runFbQueue();
+  }
+  res.json({ item, fb });
 });
 app.post("/api/admin/announcements/:id/active", requirePerm("announcements.manage"), (req, res) => {
   DB.setAnnouncementActive(Number(req.params.id), !!req.body?.active);
@@ -582,6 +589,130 @@ app.get("/app", (req, res) => {
   res.sendFile(APP_HTML);
 });
 app.use(express.static(ROOT, { index: false, dotfiles: "ignore" }));
+
+/* ========== Facebook Page auto-posting ========== */
+// Images uploaded for posts live next to the database (kept across releases) and are served at
+// /media/<file> so Facebook can fetch them by URL.
+const MEDIA_DIR = path.join(path.dirname(process.env.DB_PATH || "./data/goodoo.db"), "media");
+try { fs.mkdirSync(MEDIA_DIR, { recursive: true }); } catch (_) {}
+app.use("/media", express.static(MEDIA_DIR, { maxAge: "30d", index: false, dotfiles: "deny" }));
+const MEDIA_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "video/mp4": ".mp4", "video/quicktime": ".mov" };
+const mediaTypeOf = (url) => /\.(mp4|mov)$/i.test(url || "") ? "video" : "image";
+const publicBase = (req) => (APP_BASE_URL || `${req.protocol}://${req.get("host")}`).replace(/\/+$/, "");
+
+app.get("/api/admin/fb/status", requirePerm("social.manage"), async (req, res) => {
+  if (!FB.fbConfigured()) return res.json({ configured: false });
+  try { const p = await FB.pageInfo(); res.json({ configured: true, ok: true, page: { name: p.name, link: p.link } }); }
+  catch (e) { res.json({ configured: true, ok: false, error: e.message }); }
+});
+app.get("/api/admin/fb/posts", requirePerm("social.manage"), (req, res) =>
+  res.json({ items: DB.listFbPosts(100).map((p) => ({ ...p, url: FB.postUrl(p.fb_post_id) })) }));
+// Raw image/video body (Content-Type image/* or video/mp4|quicktime); returns its public URL.
+function saveMedia(req, res) {
+  const ext = MEDIA_EXT[(req.get("content-type") || "").split(";")[0].trim()];
+  if (!ext || !Buffer.isBuffer(req.body) || !req.body.length) return res.status(400).json({ error: "bad_media" });
+  const name = crypto.randomBytes(12).toString("hex") + ext;
+  fs.writeFileSync(path.join(MEDIA_DIR, name), req.body);
+  res.json({ url: `${publicBase(req)}/media/${name}`, mediaType: mediaTypeOf(name) });
+}
+const rawMedia = express.raw({ type: ["image/*", "video/mp4", "video/quicktime"], limit: "200mb" });
+app.post("/api/admin/fb/media", requirePerm("social.manage"), rawMedia, saveMedia);
+app.post("/api/admin/fb/posts", requirePerm("social.manage"), (req, res) => {
+  const message = String(req.body?.message || "").trim().slice(0, 5000);
+  const link = String(req.body?.link || "").trim();
+  const imageUrl = String(req.body?.imageUrl || "").trim();
+  if (!message && !imageUrl) return res.status(400).json({ error: "empty_post" });
+  if (link && !/^https?:\/\/\S+$/i.test(link)) return res.status(400).json({ error: "invalid_link" });
+  if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) return res.status(400).json({ error: "invalid_link" });
+  // scheduledAt: ISO time from the browser; empty = now. Stored as UTC 'YYYY-MM-DD HH:MM:SS'.
+  let at = null;
+  if (req.body?.scheduledAt) {
+    const d = new Date(req.body.scheduledAt);
+    if (isNaN(d)) return res.status(400).json({ error: "invalid_time" });
+    at = d.toISOString().replace("T", " ").slice(0, 19);
+  }
+  const post = DB.createFbPost({ message, link, imageUrl, mediaType: mediaTypeOf(imageUrl), scheduledAt: at, source: "manual", createdBy: "admin:" + req.admin.username });
+  DB.audit(req.admin.id, "fb.post.create", { id: post.id, at: post.scheduled_at });
+  if (!at) runFbQueue();
+  res.json({ item: post });
+});
+// Approve a pending post (e.g. made by Kitti): posts right away unless a later time is given.
+app.post("/api/admin/fb/posts/:id/approve", requirePerm("social.manage"), (req, res) => {
+  let at = null;
+  if (req.body?.scheduledAt) {
+    const d = new Date(req.body.scheduledAt);
+    if (isNaN(d)) return res.status(400).json({ error: "invalid_time" });
+    at = d.toISOString().replace("T", " ").slice(0, 19);
+  }
+  const message = typeof req.body?.message === "string" ? req.body.message.trim().slice(0, 5000) : undefined;
+  const item = DB.approveFbPost(Number(req.params.id), { message, scheduledAt: at, approvedBy: "admin:" + req.admin.username });
+  if (!item) return res.status(409).json({ error: "not_pending" });
+  DB.audit(req.admin.id, "fb.post.approve", { id: item.id, at: item.scheduled_at });
+  runFbQueue();
+  res.json({ item });
+});
+app.post("/api/admin/fb/posts/:id/reject", requirePerm("social.manage"), (req, res) => {
+  const ok = DB.setFbPostStatus(Number(req.params.id), "rejected", ["pending"]);
+  if (ok) DB.audit(req.admin.id, "fb.post.reject", { id: Number(req.params.id) });
+  res.json({ ok });
+});
+app.post("/api/admin/fb/posts/:id/cancel", requirePerm("social.manage"), (req, res) => {
+  const ok = DB.setFbPostStatus(Number(req.params.id), "cancelled", ["queued"]);
+  if (ok) DB.audit(req.admin.id, "fb.post.cancel", { id: Number(req.params.id) });
+  res.json({ ok });
+});
+app.post("/api/admin/fb/posts/:id/retry", requirePerm("social.manage"), (req, res) => {
+  const ok = DB.setFbPostStatus(Number(req.params.id), "queued", ["failed", "cancelled"]);
+  if (ok) { DB.audit(req.admin.id, "fb.post.retry", { id: Number(req.params.id) }); runFbQueue(); }
+  res.json({ ok });
+});
+app.delete("/api/admin/fb/posts/:id", requirePerm("social.manage"), (req, res) => {
+  const ok = DB.deleteFbPost(Number(req.params.id));
+  if (ok) DB.audit(req.admin.id, "fb.post.delete", { id: Number(req.params.id) });
+  res.json({ ok });
+});
+
+// Automation (Kitti via Claude on the team PC): may only create PENDING posts and upload media.
+// Bearer token = GOODOO_AUTOMATION_TOKEN (set by deploy\set-facebook.ps1). Nothing goes out
+// until an admin approves it in admin → โพสต์ Facebook.
+function requireAutomation(req, res, next) {
+  const want = process.env.GOODOO_AUTOMATION_TOKEN || "";
+  const got = (req.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const ok = want.length >= 32 && got.length === want.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  if (!ok) return res.status(401).json({ error: "unauthorized" });
+  next();
+}
+app.post("/api/automation/fb/media", requireAutomation, rawMedia, saveMedia);
+app.post("/api/automation/fb/posts", requireAutomation, (req, res) => {
+  const message = String(req.body?.message || "").trim().slice(0, 5000);
+  const imageUrl = String(req.body?.mediaUrl || req.body?.imageUrl || "").trim();
+  const link = String(req.body?.link || "").trim();
+  if (!message && !imageUrl) return res.status(400).json({ error: "empty_post" });
+  if (imageUrl && !/^https?:\/\/\S+$/i.test(imageUrl)) return res.status(400).json({ error: "invalid_link" });
+  if (link && !/^https?:\/\/\S+$/i.test(link)) return res.status(400).json({ error: "invalid_link" });
+  const source = /^[a-z0-9_-]{1,30}$/i.test(req.body?.source || "") ? req.body.source : "automation";
+  const item = DB.createFbPost({ message, link, imageUrl, mediaType: mediaTypeOf(imageUrl), source, createdBy: source, pending: true });
+  res.json({ item });
+});
+
+// Scheduler: every minute, publish queued posts whose time has come.
+let fbBusy = false;
+async function runFbQueue() {
+  if (fbBusy || !FB.fbConfigured()) return;
+  fbBusy = true;
+  try {
+    for (const p of DB.takeDueFbPosts()) {
+      try {
+        const fbPostId = await FB.publish({ message: p.message, link: p.link, imageUrl: p.image_url, mediaType: p.media_type });
+        DB.finishFbPost(p.id, { ok: true, fbPostId });
+      } catch (e) {
+        DB.finishFbPost(p.id, { ok: false, error: e.message });
+        console.warn(`fb post ${p.id} failed: ${e.message}`);
+      }
+    }
+  } finally { fbBusy = false; }
+}
+setInterval(runFbQueue, 60 * 1000);
 
 app.listen(PORT, () => {
   console.log(`GooDoo server on :${PORT}  (LINE ${lineConfigured ? "configured" : "NOT configured"}${DEV_LOGIN ? ", DEV_LOGIN on" : ""})`);

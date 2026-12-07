@@ -7,7 +7,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $allowed = @('LINE_CHANNEL_ID', 'LINE_CHANNEL_SECRET', 'THAIBULKSMS_API_KEY', 'THAIBULKSMS_API_SECRET',
-             'ADMIN_LINE_IDS', 'SMS_SENDER', 'LINE_REQUEST_EMAIL', 'SMS_PROVIDER', 'REQUIRE_PHONE')
+             'ADMIN_LINE_IDS', 'SMS_SENDER', 'LINE_REQUEST_EMAIL', 'SMS_PROVIDER', 'REQUIRE_PHONE',
+             'FB_PAGE_ID', 'FB_PAGE_TOKEN', 'GOODOO_AUTOMATION_TOKEN')
 
 $incoming = [Console]::In.ReadToEnd() -split "`r?`n" | Where-Object { $_ -match '^[A-Z_]+=' }
 $lines = [System.Collections.Generic.List[string]]::new()
