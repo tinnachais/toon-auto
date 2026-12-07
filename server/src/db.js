@@ -336,14 +336,17 @@ export function setAdmin(id, isAdmin) {
 
 /* ---------- Store links (landing page download badges) ---------- */
 // Also carries the public contact email shown on /privacy and /delete-account.
+// playOn / appstoreOn: show that store's badge on the landing page at all (default on).
 export function getStoreLinks() {
   return {
     play: getSetting("store_play", ""),
     appstore: getSetting("store_appstore", ""),
+    playOn: getSetting("store_play_on", "1") === "1",
+    appstoreOn: getSetting("store_appstore_on", "1") === "1",
     contact: getSetting("contact_email", ""),
   };
 }
-export function setStoreLinks({ play, appstore, contact }) {
+export function setStoreLinks({ play, appstore, contact, playOn, appstoreOn }) {
   const clean = {};
   for (const [k, v] of Object.entries({ play, appstore })) {
     const s = String(v || "").trim();
@@ -355,6 +358,8 @@ export function setStoreLinks({ play, appstore, contact }) {
   setSetting("store_play", clean.play);
   setSetting("store_appstore", clean.appstore);
   setSetting("contact_email", mail.slice(0, 200));
+  if (playOn !== undefined) setSetting("store_play_on", playOn ? "1" : "0");
+  if (appstoreOn !== undefined) setSetting("store_appstore_on", appstoreOn ? "1" : "0");
   return { links: getStoreLinks() };
 }
 

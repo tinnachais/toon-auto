@@ -167,6 +167,7 @@
 
     /* official store badges (Google / Apple artwork, unmodified) */
     .store-badge{display:inline-flex;align-items:center;height:54px}
+    .store-badge[hidden]{display:none}
     .store-badge img{display:block;height:54px;width:auto}
     .store-badge--play img{height:80px;margin:-13px}   /* Google's PNG has built-in padding */
     .store-badge.is-soon{cursor:default}
@@ -377,6 +378,8 @@
     // Store links are set in admin → ตั้งค่าระบบ. Empty = the badge isn't clickable yet ("coming soon").
     function applyStoreLinks(links) {
       document.querySelectorAll("[data-store]").forEach((a) => {
+        // Switched off in admin → hide this store's badge entirely.
+        a.hidden = links[a.dataset.store + "On"] === false;
         const url = links[a.dataset.store];
         if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; a.classList.remove("is-soon"); a.removeAttribute("aria-disabled"); }
         else { a.removeAttribute("href"); a.classList.add("is-soon"); a.setAttribute("aria-disabled", "true"); }

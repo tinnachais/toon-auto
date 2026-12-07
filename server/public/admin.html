@@ -106,6 +106,9 @@
   .fb-file{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
   .fb-preview img,.fb-preview video{max-width:240px;max-height:240px;border-radius:12px}
   .chk{display:flex;align-items:center;gap:8px;font-size:14px}
+  .store-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .sw{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--text);cursor:pointer}
+  .sw input{width:18px;height:18px;accent-color:var(--red)}
   @media (max-width:700px){ .fb-item{grid-template-columns:1fr} .fb-item .acts{flex-direction:row;flex-wrap:wrap} }
   .donate-card{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;padding:18px;margin-bottom:18px;align-items:start}
   .donate-card h3{margin:0 0 4px;font-size:16px}
@@ -668,17 +671,25 @@ async function loadStoreLinks() {
   const { links } = await api("/api/admin/store-links");
   box.hidden = false; box.innerHTML = "";
   const play = el("input", { value: links.play || "", placeholder: "https://play.google.com/store/apps/details?id=com.goodoo.car" });
+  // On/off: show this store's badge on goodoo.tv at all.
+  const toggle = (on) => {
+    const cb = el("input", { type: "checkbox", checked: on ? true : null });
+    const lab = el("span", { class: "sw-lbl", text: on ? "แสดงบนเว็บ" : "ซ่อน" });
+    cb.addEventListener("change", () => { lab.textContent = cb.checked ? "แสดงบนเว็บ" : "ซ่อน"; });
+    const wrap = el("span", { class: "sw" }, [cb, lab]); wrap.cb = cb; return wrap;
+  };
+  const playOn = toggle(links.playOn !== false), iosOn = toggle(links.appstoreOn !== false);
   const ios = el("input", { value: links.appstore || "", placeholder: "https://apps.apple.com/th/app/..." });
   const mail = el("input", { type: "email", value: links.contact || "", placeholder: "เช่น support@goodoo.tv" });
   box.append(el("div", { style: "grid-column:1/-1" }, [
     el("h3", { text: "ลิงก์ดาวน์โหลดแอป และอีเมลติดต่อ" }),
-    el("p", { class: "hint", text: "ปุ่ม Google Play / App Store บนหน้าเว็บ goodoo.tv จะลิงก์ไปที่นี่ ถ้าเว้นว่าง ปุ่มจะขึ้นเป็น \"เร็วๆ นี้\"" }),
+    el("p", { class: "hint", text: "ปุ่ม Google Play / App Store บนหน้าเว็บ goodoo.tv จะลิงก์ไปที่นี่ ถ้าเว้นลิงก์ว่าง ปุ่มจะขึ้นเป็น \"เร็วๆ นี้\" ติ๊ก \"แสดงบนเว็บ\" ออก เพื่อซ่อนปุ่มนั้นทั้งหมด" }),
     el("div", { class: "fields" }, [
-      el("label", {}, ["Google Play", play]),
-      el("label", {}, ["App Store", ios]),
+      el("label", {}, [el("span", { class: "store-row" }, ["Google Play", playOn]), play]),
+      el("label", {}, [el("span", { class: "store-row" }, ["App Store", iosOn]), ios]),
       el("label", {}, ["อีเมลติดต่อ (แสดงในหน้านโยบายความเป็นส่วนตัวและหน้าลบบัญชี)", mail]),
       el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
-        try { await post("/api/admin/store-links", { play: play.value, appstore: ios.value, contact: mail.value }); await loadStoreLinks(); alert("บันทึกแล้ว"); }
+        try { await post("/api/admin/store-links", { play: play.value, appstore: ios.value, contact: mail.value, playOn: playOn.cb.checked, appstoreOn: iosOn.cb.checked }); await loadStoreLinks(); alert("บันทึกแล้ว"); }
         catch (e) { alert(errText(e)); }
       } })),
     ]),
