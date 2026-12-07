@@ -9,3 +9,8 @@
 .cxx
 app/build/
 build/
+
+# Google Play upload key (never commit)
+keystore.properties
+*.jks
+*.keystore

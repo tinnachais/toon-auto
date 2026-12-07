@@ -93,6 +93,8 @@ class MainActivity : Activity() {
         root.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
 
         setContentView(root)
+        SystemUi.padForSystemBars(root)
+        SystemUi.webBack(this) { web }
     }
 
     private fun openInBrowser(url: String) {
@@ -128,6 +130,7 @@ class MainActivity : Activity() {
         CookieManager.getInstance().flush() // persist login cookies to disk
     }
 
+    // Android 12 and older; Android 13+ uses SystemUi.webBack.
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()

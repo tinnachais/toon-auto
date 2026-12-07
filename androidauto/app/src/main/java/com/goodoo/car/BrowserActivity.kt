@@ -70,6 +70,8 @@ class BrowserActivity : Activity() {
         })
 
         setContentView(root)
+        SystemUi.padForSystemBars(root)
+        SystemUi.webBack(this) { web }
     }
 
     override fun onPause() {
@@ -77,6 +79,7 @@ class BrowserActivity : Activity() {
         CookieManager.getInstance().flush()
     }
 
+    // Android 12 and older; Android 13+ uses SystemUi.webBack.
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (web.canGoBack()) web.goBack() else super.onBackPressed()
