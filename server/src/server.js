@@ -562,7 +562,8 @@ app.use((req, res, next) => {
   if (/^\/(server|androidauto|\.git)(\/|$)/.test(req.path)) return res.status(404).end();
   next();
 });
-app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "..", "public", "admin.html")));
+// The admin is one page with its own routes (/admin/<page>, /admin/users/<id>).
+app.get(["/admin", /^\/admin\/[\w%.-]+(\/[^/]+)?\/?$/], (req, res) => res.sendFile(path.join(__dirname, "..", "public", "admin.html")));
 
 // "/"   -> the app for signed-in users, otherwise the landing page
 // "/app" -> always the app (shows the LINE login gate when signed out)

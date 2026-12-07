@@ -553,15 +553,44 @@ function buildTabs() {
     b.append(el("span", { text: t.label }));
     nav.append(b);
   });
-  // A shared/reloaded #user/<id> link opens that user's page directly.
-  if (!routeFromHash()) openTab(visible[0].key);
+  applyRoute();
 }
-function openTab(key) {
-  // Leaving a user page: drop the #user/<id> hash without adding a history entry.
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+
+/* ---------- routes: every page has its own URL ----------
+   /admin/<tab> (overview, announcements, social, admins, roles, audit, settings)
+   /admin/users/<id>  per-user usage. Works with reload, shared links and back/forward. */
+const ADMIN_BASE = "/admin";
+function currentRoute() {
+  const legacy = /^#user\/(.+)$/.exec(location.hash);          // old #user/<id> links
+  if (legacy) return { user: decodeURIComponent(legacy[1]) };
+  const parts = location.pathname.slice(ADMIN_BASE.length).split("/").filter(Boolean);
+  if (parts[0] === "users" && parts[1]) return { user: decodeURIComponent(parts[1]) };
+  return { tab: parts[0] || null };
+}
+function navigate(path) {
+  if (location.pathname + location.hash !== path) history.pushState(null, "", path);
+  applyRoute();
+}
+function applyRoute() {
+  if (!ME) return;
+  const r = currentRoute();
+  if (r.user && can("users.view")) {
+    if (location.hash) history.replaceState(null, "", `${ADMIN_BASE}/users/${encodeURIComponent(r.user)}`);
+    return openUser(r.user);
+  }
+  const visible = TABS.filter((t) => t.show());
+  const tab = visible.find((t) => t.key === r.tab) || visible[0];
+  if (!tab) return;
+  if (r.tab !== tab.key || location.hash) history.replaceState(null, "", `${ADMIN_BASE}/${tab.key}`);
+  showTab(tab.key);
+}
+addEventListener("popstate", applyRoute);
+function openTab(key) { navigate(`${ADMIN_BASE}/${key}`); }
+function showTab(key) {
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === key));
   const tab = TABS.find((t) => t.key === key);
   $("#pageTitle").textContent = tab ? tab.label : "";
+  document.title = (tab ? tab.label + " · " : "") + "GooDoo Admin";
   $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== key; });
   TABS.find((t) => t.key === key).load().catch((e) => { if (e.status === 401) boot(); else alert(errText(e)); });
 }
@@ -818,22 +847,18 @@ function contentSection(rows) {
   return wrap;
 }
 
-/* Per-user usage lives on its own page: #user/<id> (works with the browser's back button). */
-function goUser(id) { location.hash = "#user/" + encodeURIComponent(id); }
-function routeFromHash() {
-  const m = /^#user\/(.+)$/.exec(location.hash);
-  if (m && can("users.view")) { openUser(decodeURIComponent(m[1])); return true; }
-  return false;
-}
-addEventListener("hashchange", () => { if (ME && !routeFromHash()) openTab("overview"); });
+/* Per-user usage lives on its own page: /admin/users/<id>. */
+let cameFromList = false;
+function goUser(id) { cameFromList = true; navigate(`${ADMIN_BASE}/users/${encodeURIComponent(id)}`); }
 $("#userBack").addEventListener("click", () => {
-  if (history.length > 1 && /^#user\//.test(location.hash)) history.back(); else openTab("overview");
+  if (cameFromList) { cameFromList = false; history.back(); } else openTab("overview");
 });
 async function openUser(id) {
   selected = id;
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "overview"));
   $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== "user"; });
   $("#pageTitle").textContent = "การใช้งานรายคน";
+  document.title = "การใช้งานรายคน · GooDoo Admin";
   scrollTo(0, 0);
   const box = $("#detail"); box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
   let d; try { d = await api("/api/admin/users/" + encodeURIComponent(id)); } catch (_) { box.innerHTML = '<div class="empty">โหลดไม่สำเร็จ</div>'; return; }
