@@ -273,11 +273,35 @@ export function setAdmin(id, isAdmin) {
 }
 
 /* ---------- Membership ---------- */
-export const PLANS = {
-  monthly:  { price: 9,  months: 1,  label: "รายเดือน" },
-  yearly:   { price: 59, months: 12, label: "รายปี" },
-  lifetime: { price: 99, months: null, label: "ครั้งเดียว (ตลอดชีพ)" },
+// Default prices (THB); admins can override them, stored as JSON in app_settings "plan_prices".
+const PLAN_DEFAULTS = {
+  monthly:  { price: 10, months: 1,  label: "รายเดือน" },
+  yearly:   { price: 50, months: 12, label: "รายปี" },
+  lifetime: { price: 100, months: null, label: "ครั้งเดียว (ตลอดชีพ)" },
 };
+// Stripe's minimum charge in THB is 10.
+export const PRICE_MIN = 10, PRICE_MAX = 100000;
+
+export function getPlans() {
+  let over = {};
+  try { over = JSON.parse(getSetting("plan_prices", "{}")) || {}; } catch (_) {}
+  const out = {};
+  for (const [k, p] of Object.entries(PLAN_DEFAULTS)) {
+    out[k] = { ...p, price: Number.isInteger(over[k]) ? over[k] : p.price };
+  }
+  return out;
+}
+/** prices: { monthly, yearly, lifetime } whole baht. Returns the new plans, or null if invalid. */
+export function setPlanPrices(prices) {
+  const clean = {};
+  for (const k of Object.keys(PLAN_DEFAULTS)) {
+    const v = Number(prices?.[k]);
+    if (!Number.isInteger(v) || v < PRICE_MIN || v > PRICE_MAX) return null;
+    clean[k] = v;
+  }
+  setSetting("plan_prices", JSON.stringify(clean));
+  return getPlans();
+}
 
 /** { active, plan, until } for a users row. Admin LINE users always count as members. */
 export function memberStatus(u) {
@@ -289,7 +313,7 @@ export function memberStatus(u) {
 
 /** Grant or extend a plan. Monthly/yearly add on top of any time still left. */
 export function grantMembership(userId, plan, { note, by, amount } = {}) {
-  const p = PLANS[plan];
+  const p = getPlans()[plan];
   const u = getUser(userId);
   if (!p || !u) return null;
   let until = null;

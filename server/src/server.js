@@ -250,7 +250,7 @@ app.get("/api/me", (req, res) => {
 });
 
 // Membership prices shown on the in-app paywall.
-app.get("/api/plans", (req, res) => res.json({ plans: DB.PLANS }));
+app.get("/api/plans", (req, res) => res.json({ plans: DB.getPlans() }));
 
 /* ========== Mobile number + SMS OTP ========== */
 const OTP_TTL = 5 * 60 * 1000, OTP_COOLDOWN = 60 * 1000, OTP_MAX_ATTEMPTS = 5, OTP_MAX_SENDS_PER_HOUR = 5;
@@ -405,10 +405,20 @@ app.post("/api/admin/paywall", requirePerm("members.manage"), (req, res) => {
   DB.audit(req.admin.id, on ? "paywall.on" : "paywall.off", null);
   res.json({ on });
 });
+app.post("/api/admin/plans", requirePerm("members.manage"), (req, res) => {
+  const before = DB.getPlans();
+  const plans = DB.setPlanPrices(req.body || {});
+  if (!plans) return res.status(400).json({ error: "invalid_price", min: DB.PRICE_MIN, max: DB.PRICE_MAX });
+  DB.audit(req.admin.id, "plans.update", {
+    from: Object.fromEntries(Object.entries(before).map(([k, p]) => [k, p.price])),
+    to: Object.fromEntries(Object.entries(plans).map(([k, p]) => [k, p.price])),
+  });
+  res.json({ plans });
+});
 // Membership: grant/extend a plan (manual until online payment is connected), or revoke.
 app.post("/api/admin/users/:id/membership", requirePerm("members.manage"), (req, res) => {
   const plan = String(req.body?.plan || "");
-  if (!DB.PLANS[plan]) return res.status(400).json({ error: "invalid plan" });
+  if (!DB.getPlans()[plan]) return res.status(400).json({ error: "invalid plan" });
   const note = req.body?.note ? String(req.body.note).slice(0, 200) : null;
   const member = DB.grantMembership(req.params.id, plan, { note, by: "admin:" + req.admin.username });
   if (!member) return res.status(404).json({ error: "not found" });

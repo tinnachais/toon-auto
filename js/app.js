@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v20"). */
-const WEB_BUILD = 20;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v21"). */
+const WEB_BUILD = 21;
 function showVersion() {
   const box = $("#appVer"); if (!box) return;
   const parts = [t("ver_web") + " v" + WEB_BUILD];
@@ -1015,7 +1015,19 @@ async function authInit() {
 
 /* ---------- Membership (unlocks "ดูในแอพ") ----------
    Without the GooDoo backend (static hosting) the app runs ungated. */
-const PLAN_PRICES = { monthly: 9, yearly: 59, lifetime: 99 };
+// Fallback prices; the real ones are set in admin and read from /api/plans.
+const PLAN_PRICES = { monthly: 10, yearly: 50, lifetime: 100 };
+async function loadPlans() {
+  try {
+    const r = await fetch("/api/plans", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) return;
+    const { plans } = await r.json();
+    for (const k of Object.keys(PLAN_PRICES)) if (plans && plans[k]) PLAN_PRICES[k] = plans[k].price;
+    renderMember();
+  } catch (_) {}
+}
+// Yearly saving vs paying monthly for 12 months, in whole percent (0 when there is none).
+const yearlySave = () => Math.max(0, Math.round((1 - PLAN_PRICES.yearly / (PLAN_PRICES.monthly * 12)) * 100));
 function isMember() {
   if (!AUTH.backend) return true;
   return !!(AUTH.user && AUTH.user.member && AUTH.user.member.active);
@@ -1031,6 +1043,7 @@ function memberText() {
 function renderMember() {
   const locked = !isMember();
   $("#lockBar").hidden = !locked;
+  $("#lockBar .lb-txt").textContent = t("pw_lock", { p: PLAN_PRICES.monthly });
   const am = $("#accMember");
   if (am) { am.textContent = AUTH.user ? memberText() : ""; am.classList.toggle("is-member", !locked); }
 }
@@ -1047,7 +1060,7 @@ async function refreshMember() {
 function openPaywall() {
   const box = $("#pwPlans"); box.innerHTML = "";
   const plan = (key, per, extra, best) => el("div", { class: "pw-plan" + (best ? " is-best" : "") }, [
-    best ? el("span", { class: "pw-best" }, t("pw_save")) : null,
+    best && yearlySave() > 0 ? el("span", { class: "pw-best" }, t("pw_save", { n: yearlySave() })) : null,
     el("div", { class: "pw-name" }, t(key)),
     el("div", { class: "pw-price" }, [el("b", {}, String(PLAN_PRICES[extra])), " ", t(per)]),
   ]);
@@ -1060,6 +1073,14 @@ function openPaywall() {
   $("#paywall").hidden = false;
   track("paywall_open", null);
   refreshMember();
+  // Prices may have changed in admin: refresh, then redraw if the sheet is still open.
+  loadPlans().then(() => { if (!$("#paywall").hidden && box.isConnected) {
+    box.querySelectorAll(".pw-plan").forEach((card, i) => {
+      const k = ["monthly", "yearly", "lifetime"][i];
+      const b = card.querySelector(".pw-price b"); if (b) b.textContent = String(PLAN_PRICES[k]);
+      const tag = card.querySelector(".pw-best"); if (tag) { const n = yearlySave(); tag.hidden = n <= 0; tag.textContent = t("pw_save", { n }); }
+    });
+  } });
 }
 $("#pwClose").addEventListener("click", () => { $("#paywall").hidden = true; });
 $("#paywall").addEventListener("click", (e) => { if (e.target.id === "paywall") $("#paywall").hidden = true; });
@@ -1068,6 +1089,7 @@ $("#lockBar").addEventListener("click", openPaywall);
 function startSession() {
   renderAccount();
   renderMember();
+  loadPlans();
   setInterval(refreshMember, 5 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshMember(); });
   updateHello();

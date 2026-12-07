@@ -98,6 +98,9 @@
   .paywall-card .pw-t{flex:1;min-width:220px}
   .paywall-card b{display:block;font-size:15px}
   .paywall-card span{font-size:13px;color:var(--muted)}
+  .pw-prices{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .pw-prices label{display:grid;gap:4px}
+  .pw-prices input{width:130px;padding:8px 10px;border:1px solid var(--line-2);border-radius:10px;font:inherit;font-weight:700}
   .mem-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .mem-hist{margin-top:10px;font-size:12px;color:var(--muted);display:grid;gap:4px}
   .badge.warn{border-color:#f59e0b;color:#b45309;background:#fff7e6}
@@ -292,6 +295,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const ERR = {
+  invalid_price: "ราคาต้องเป็นจำนวนเต็ม 10–100,000 บาท (Stripe เก็บขั้นต่ำ 10 บาท)",
   bad_credentials: "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง", locked: "ลองผิดหลายครั้ง ระบบล็อกไว้ 15 นาที",
   must_change_password: "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน", same_password: "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม",
   bad_username: "ชื่อผู้ใช้ต้องยาว 3–40 ตัว (a-z, 0-9, . _ -)", weak_password: "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร",
@@ -314,9 +318,11 @@ const AUD = {
   "announcement.show": "แสดงประกาศ", "announcement.hide": "ซ่อนประกาศ", "announcement.delete": "ลบประกาศ",
   "member.grant": "เปิด/ต่ออายุสมาชิก", "member.revoke": "ยกเลิกสมาชิก",
   "paywall.on": "เปิดระบบสมาชิก (ล็อก ดูในแอพ)", "paywall.off": "ปิดระบบสมาชิก (ดูในแอพ ฟรี)",
+  "plans.update": "แก้ราคาสมาชิก",
 };
 const PLAN = { monthly: "รายเดือน", yearly: "รายปี", lifetime: "ตลอดชีพ" };
-const PLAN_PRICE = { monthly: 9, yearly: 59, lifetime: 99 };
+// Current prices; refreshed from /api/plans by loadPaywall().
+const PLAN_PRICE = { monthly: 10, yearly: 50, lifetime: 100 };
 const fmtDay = (s) => { const d = toDate(s); return d ? d.toLocaleDateString("th-TH", { dateStyle: "medium" }) : "—"; };
 /* Membership badge from users.plan / users.member_until (LINE admins count as members). */
 function memberBadge(u) {
@@ -508,8 +514,23 @@ async function loadOverview() {
 /* Paywall switch: off = everyone uses "ดูในแอพ" free; on = members only. */
 async function loadPaywall() {
   const box = $("#paywallCard");
-  const { on } = await api("/api/admin/paywall");
+  const [{ on }, { plans }] = await Promise.all([api("/api/admin/paywall"), api("/api/plans")]);
+  for (const k of Object.keys(PLAN_PRICE)) if (plans[k]) PLAN_PRICE[k] = plans[k].price;
   box.hidden = false; box.innerHTML = "";
+  // Price editor (whole baht, Stripe minimum 10)
+  const inputs = {};
+  const priceRow = el("div", { class: "pw-prices" }, [
+    ...Object.keys(PLAN_PRICE).map((k) => {
+      inputs[k] = el("input", { type: "number", min: "10", max: "100000", step: "1", value: PLAN_PRICE[k] });
+      return el("label", {}, [el("span", { text: PLAN[k] + " (บาท)" }), inputs[k]]);
+    }),
+    el("button", { class: "btn", text: "บันทึกราคา", onclick: async () => {
+      const body = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, Number(i.value)]));
+      const txt = Object.keys(body).map((k) => `${PLAN[k]} ${body[k]} บาท`).join(", ");
+      if (!confirm(`เปลี่ยนราคาเป็น ${txt}?\nแอปและหน้าเว็บจะแสดงราคาใหม่ทันที (สมาชิกเดิมไม่ได้รับผลกระทบ)`)) return;
+      try { await post("/api/admin/plans", body); await loadPaywall(); alert("บันทึกราคาแล้ว"); } catch (e) { alert(errText(e)); }
+    } }),
+  ]);
   box.append(
     el("div", { class: "pw-t" }, [
       el("b", { text: on ? "ระบบสมาชิก: เปิดอยู่" : "ระบบสมาชิก: ปิดอยู่" }),
@@ -524,6 +545,7 @@ async function loadPaywall() {
       if (!confirm(msg)) return;
       try { await post("/api/admin/paywall", { on: !on }); await loadPaywall(); } catch (e) { alert(errText(e)); }
     } }),
+    priceRow,
   );
 }
 let selected = null;
