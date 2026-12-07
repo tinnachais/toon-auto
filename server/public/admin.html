@@ -177,9 +177,15 @@
   .modal h3{margin:0;padding:20px 20px 0;font-size:18px;font-weight:800}
   .modal .form{padding:16px 20px}
   .modal .acts{display:flex;justify-content:flex-end;gap:8px;padding:4px 0 4px}
-  .grid-users{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
-  .grid-users > *, .grid2 > *{min-width:0}
-  @media (max-width:1500px){ .grid-users{grid-template-columns:minmax(0,1fr)} }
+  .grid2 > *{min-width:0}
+  /* user detail page */
+  .back-btn{margin-bottom:14px}
+  .user-page .ucols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .user-page .ucols > *{min-width:0}
+  .user-page .ucols > :first-child{border-right:1px solid var(--line)}
+  .user-page .ucols .sect:last-child{border-bottom:none}
+  .user-page .evs{max-height:none}
+  @media (max-width:900px){ .user-page .ucols{grid-template-columns:minmax(0,1fr)} .user-page .ucols > :first-child{border-right:none;border-bottom:1px solid var(--line)} }
   @media (max-width:1100px){ .grid2{grid-template-columns:minmax(0,1fr)} }
   @media (max-width:900px){ .tiles{grid-template-columns:repeat(2,1fr)} }
 </style>
@@ -235,15 +241,19 @@
       <div class="tiles" id="tiles"></div>
       <div class="card donate-card" id="donateCard" hidden></div>
       <h2>ผู้ใช้งาน &amp; การใช้งานรายคน</h2>
-      <div class="grid-users">
-        <div class="card scroll-x">
-          <table>
-            <thead><tr><th>ผู้ใช้</th><th>เบอร์โทร</th><th>สถานะ</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
-            <tbody id="users"></tbody>
-          </table>
-        </div>
-        <div class="card" id="detail"><div class="empty">เลือกผู้ใช้ในตารางเพื่อดูพฤติกรรมการใช้งาน</div></div>
+      <p class="muted" style="margin:-6px 0 12px;font-size:13px">คลิกที่ผู้ใช้เพื่อดูการใช้งานรายคน</p>
+      <div class="card scroll-x">
+        <table>
+          <thead><tr><th>ผู้ใช้</th><th>เบอร์โทร</th><th>สถานะ</th><th>ใช้งานล่าสุด</th><th class="num">ครั้ง</th><th class="num">วันที่ใช้</th><th>สมัครเมื่อ</th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
       </div>
+    </section>
+
+    <!-- Per-user usage: its own page (#user/<id>), opened from the users table -->
+    <section data-panel="user" hidden>
+      <button class="btn back-btn" id="userBack" type="button">← กลับไปรายชื่อผู้ใช้</button>
+      <div class="card user-page" id="detail"></div>
     </section>
 
     <section data-panel="announcements" hidden>
@@ -477,9 +487,12 @@ function buildTabs() {
     b.append(el("span", { text: t.label }));
     nav.append(b);
   });
-  openTab(visible[0].key);
+  // A shared/reloaded #user/<id> link opens that user's page directly.
+  if (!routeFromHash()) openTab(visible[0].key);
 }
 function openTab(key) {
+  // Leaving a user page: drop the #user/<id> hash without adding a history entry.
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === key));
   const tab = TABS.find((t) => t.key === key);
   $("#pageTitle").textContent = tab ? tab.label : "";
@@ -528,7 +541,9 @@ async function loadDonate() {
     ]),
     qr,
   );
-}let selected = null;
+}
+
+let selected = null;
 /* +66812345678 -> 081-234-5678 (Thai mobile); anything else is shown as stored */
 function fmtPhone(p) {
   const s = String(p || "");
@@ -552,7 +567,7 @@ async function loadUsers() {
   const tb = $("#users"); tb.innerHTML = "";
   if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
   users.forEach((u) => {
-    const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => openUser(u.id, tr) }, [
+    const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => goUser(u.id) }, [
       el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id })])),
       el("td", {}, u.phone
         ? [el("span", { class: "phone", text: fmtPhone(u.phone) }), u.phone_verified_at ? el("span", { class: "vok", title: "ยืนยันแล้ว " + fmt(u.phone_verified_at), text: "✓" }) : null]
@@ -565,7 +580,6 @@ async function loadUsers() {
     ]);
     tb.append(tr);
   });
-  if (selected) openUser(selected);
 }
 function metaText(type, metaStr) {
   let m = null; try { m = metaStr ? JSON.parse(metaStr) : null; } catch (_) {}
@@ -573,9 +587,23 @@ function metaText(type, metaStr) {
   if (type === "view") return VIEW[m.view] || m.view || "";
   return m.name || m.url || m.method || "";
 }
-async function openUser(id, tr) {
+/* Per-user usage lives on its own page: #user/<id> (works with the browser's back button). */
+function goUser(id) { location.hash = "#user/" + encodeURIComponent(id); }
+function routeFromHash() {
+  const m = /^#user\/(.+)$/.exec(location.hash);
+  if (m && can("users.view")) { openUser(decodeURIComponent(m[1])); return true; }
+  return false;
+}
+addEventListener("hashchange", () => { if (ME && !routeFromHash()) openTab("overview"); });
+$("#userBack").addEventListener("click", () => {
+  if (history.length > 1 && /^#user\//.test(location.hash)) history.back(); else openTab("overview");
+});
+async function openUser(id) {
   selected = id;
-  $$("#users tr").forEach((r) => r.classList.remove("sel")); if (tr) tr.classList.add("sel");
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "overview"));
+  $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== "user"; });
+  $("#pageTitle").textContent = "การใช้งานรายคน";
+  scrollTo(0, 0);
   const box = $("#detail"); box.innerHTML = '<div class="empty">กำลังโหลด…</div>';
   let d; try { d = await api("/api/admin/users/" + encodeURIComponent(id)); } catch (_) { box.innerHTML = '<div class="empty">โหลดไม่สำเร็จ</div>'; return; }
   box.innerHTML = "";
@@ -600,7 +628,6 @@ async function openUser(id, tr) {
     hover(row, `${evLabel(x.type)}: ${n(x.n)} ครั้ง · ล่าสุด ${fmt(x.last)}`);
     s1.append(row);
   });
-  box.append(s1);
   const s2 = el("div", { class: "sect" }, el("h3", { text: "ปริมาณการใช้งานรายวัน" }));
   const days = [...d.daily].reverse();
   if (!days.length) s2.append(el("div", { class: "faint", text: "ยังไม่มีข้อมูล" }));
@@ -610,7 +637,6 @@ async function openUser(id, tr) {
     days.forEach((x) => { const bar = el("div", { class: "bar" }); bar.style.height = (x.n / dmax * 100) + "%"; const col = el("div", { class: "col" }, bar); hover(col, `${x.day}: ${n(x.n)} ครั้ง`); chart.append(col); });
     s2.append(chart, el("div", { class: "vaxis" }, [el("span", { text: days[0].day }), el("span", { text: "สูงสุด " + n(dmax) + "/วัน" }), el("span", { text: days[days.length - 1].day })]));
   }
-  box.append(s2);
   const s3 = el("div", { class: "sect", style: "border-bottom:none" }, el("h3", { text: "กิจกรรมล่าสุด" }));
   const list = el("div", { class: "evs" });
   d.recent.forEach((e) => list.append(el("div", { class: "ev" }, [
@@ -618,7 +644,9 @@ async function openUser(id, tr) {
     el("div", { class: "d", text: fmt(e.created_at) }),
   ])));
   if (!d.recent.length) list.append(el("div", { class: "faint", text: "—" }));
-  s3.append(list); box.append(s3);
+  s3.append(list);
+  // Wide page: usage charts on the left, recent activity on the right (stacked on narrow screens).
+  box.append(el("div", { class: "ucols" }, [el("div", {}, [s1, s2]), el("div", {}, s3)]));
 }
 
 /* ---------- announcements ---------- */
