@@ -145,18 +145,18 @@ if (!DB.adminCount()) {
 }
 
 /* ========== Auth: LINE OAuth ========== */
-// Where to land after signing in: ?next=donate opens the donate sheet. Fixed list only (no open redirect).
-const AFTER_LOGIN = { donate: "donate=1" };
+// Where to land after signing in: the app (/app; a normal web browser is sent on to the landing page),
+// or ?next=donate → the landing page's donate card. Fixed list only (no open redirect).
+const AFTER_LOGIN = { donate: "/?donate=1" };
 function setAfterLogin(req, res) {
   const next = String(req.query.next || "");
   if (AFTER_LOGIN[next]) res.cookie("goodoo_after_login", next, { httpOnly: true, sameSite: "lax", secure: PROD, maxAge: 600000, path: "/" });
   else res.clearCookie("goodoo_after_login", { path: "/" });
 }
 function afterLoginUrl(req, res) {
-  const base = APP_BASE_URL || "/";
-  const q = AFTER_LOGIN[req.cookies?.goodoo_after_login];
+  const to = AFTER_LOGIN[req.cookies?.goodoo_after_login];
   res.clearCookie("goodoo_after_login", { path: "/" });
-  return q ? base + (base.includes("?") ? "&" : "?") + q : base;
+  return to || "/app";
 }
 app.get("/auth/line/login", (req, res) => {
   if (!lineConfigured) return res.status(500).send("LINE login not configured on server.");
@@ -265,7 +265,7 @@ app.get("/auth/dev", (req, res) => {
   const user = DB.upsertUser({ id, displayName: name, pictureUrl: null, isAdmin: false });
   DB.logEvent(user.id, "login", { method: "dev" });
   issueSession(res, user);
-  res.redirect(AFTER_LOGIN[req.query.next] ? "/?" + AFTER_LOGIN[req.query.next] : "/");
+  res.redirect(AFTER_LOGIN[req.query.next] || "/app");
 });
 
 app.post("/auth/logout", (req, res) => {
@@ -639,8 +639,8 @@ app.use((req, res, next) => {
 // The admin is one page with its own routes (/admin/<page>, /admin/users/<id>).
 app.get(["/admin", /^\/admin\/[\w%.-]+(\/[^/]+)?\/?$/], (req, res) => res.sendFile(path.join(__dirname, "..", "public", "admin.html")));
 
-// "/"   -> the app for signed-in users, otherwise the landing page
-// "/app" -> always the app (shows the LINE login gate when signed out)
+// "/"   -> the landing page (download + donate), signed in or not
+// "/app" -> the app (LINE login gate when signed out); index.html sends normal web browsers back to "/"
 const APP_HTML = path.join(ROOT, "index.html");
 const LANDING_HTML = path.join(ROOT, "promo", "index.html");
 // Public pages the Google Play listing links to.
@@ -648,8 +648,7 @@ app.get("/privacy", (req, res) => res.sendFile(path.join(ROOT, "promo", "privacy
 app.get("/delete-account", (req, res) => res.sendFile(path.join(ROOT, "promo", "delete-account.html")));
 app.get("/", (req, res) => {
   res.set("Cache-Control", "no-store");
-  const s = readSession(req);
-  if (s && DB.getUser(s.sub)) return res.sendFile(APP_HTML);
+  // Always the landing page: the app itself is used inside the Android/iOS apps (/app).
   // The landing lives in /promo/; a <base> keeps its relative links working at "/".
   const html = fs.readFileSync(LANDING_HTML, "utf8").replace("<head>", '<head>\n  <base href="/promo/">');
   res.type("html").send(html);

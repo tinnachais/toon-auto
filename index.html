@@ -3,7 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <script>/* the old public GitHub Pages copy forwards to the login-protected app */
-    if (/\.github\.io$/i.test(location.hostname)) location.replace("https://goodoo.tv/app");</script>
+    if (/\.github\.io$/i.test(location.hostname)) location.replace("https://goodoo.tv/app");
+  /* The app runs only inside the GooDoo Android/iOS apps (and their car screen). In a normal web
+     browser, send people to the landing page (download + donate). localhost stays open for dev. */
+  (function () {
+    var ua = navigator.userAgent, h = location.hostname;
+    var social = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly/i.test(ua);   // in-app browsers of other apps
+    var inApp = !!window.GooDooNative ||
+      (!social && (/; wv\)/.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua))));
+    if (!inApp && h !== "localhost" && h !== "127.0.0.1") location.replace("/" + location.search + location.hash);
+  })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#08080a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />

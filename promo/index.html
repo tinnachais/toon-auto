@@ -2,7 +2,9 @@
 <html lang="th">
 <head>
   <meta charset="utf-8" />
-  <script>if (/\.github\.io$/i.test(location.hostname)) location.replace("https://goodoo.tv/");</script>
+  <script>if (/\.github\.io$/i.test(location.hostname)) location.replace("https://goodoo.tv/");
+    // Inside the GooDoo Android/iOS app this page should never show: go to the app itself.
+    else if (window.GooDooNative) location.replace("/app" + location.search);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GooDoo — ดูทีวี ฟังวิทยุ บนจอรถ</title>
   <meta name="description" content="GooDoo (กูดู) ศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto และ CarPlay — เปิดบริการสตรีมมิ่ง ดูทีวีออนไลน์ IPTV ฟังวิทยุ ใช้ฟรีทั้งหมด" />
@@ -145,13 +147,20 @@
     .damts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
     .damt{padding:10px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
     .damt.on{border-color:var(--red);background:rgba(255,45,85,.1)}
+    .dlink[hidden],.dcustom[hidden]{display:none}
+    .dcustom{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:14px;font-weight:700;color:var(--ink-2)}
+    .dcustom input{width:120px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;font-weight:800;text-align:center}
+    .dcustom input:focus{outline:none;border-color:var(--red)}
     .dpay{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:16px;padding:12px 28px}
     .dpay[disabled]{opacity:.6}
     .dnote{margin-top:8px;font-size:13px;color:var(--ink-3)}
     .dor{margin-top:18px}
-    .dlogin{margin-top:14px;padding:14px;border-radius:var(--r-sm);border:1px dashed var(--line)}
-    .dline{display:block;padding:12px 16px;border-radius:12px;background:#06C755;color:#fff;font-weight:800;text-decoration:none}
+    .dlogin{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:var(--ink-2);text-decoration:none}
+    .dlogin:hover{color:var(--ink)}
+    .dlogin[hidden]{display:none}
+    .dline{display:inline-block;margin-right:4px;padding:3px 10px;border-radius:999px;background:#06C755;color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;vertical-align:1px}
     .dwho{margin-top:12px;font-weight:800}
+    .dout{margin-left:6px;font-size:13px;font-weight:700;color:var(--ink-3);text-decoration:underline}
     @media (max-width:860px){.price{grid-template-columns:1fr}}
 
     /* download */
@@ -315,12 +324,10 @@
             <p class="dthanks" id="donateThanks" hidden>ขอบคุณที่สนับสนุน GooDoo ❤ ได้รับแล้วครับ</p>
             <div class="dstripe" id="donateStripe" hidden>
               <p class="pc-sub">บริจาคด้วยบัตรหรือพร้อมเพย์ ผ่าน Stripe</p>
-              <div class="dlogin" id="donateLogin">
-                <a class="dline" href="/auth/line/login?next=donate">เข้าสู่ระบบด้วย LINE เพื่อรับป้าย ❤ ผู้สนับสนุน</a>
-                <p class="dnote">ใช้ LINE บัญชีเดียวกับในแอป ป้ายจะขึ้นในแอปด้วย · หรือบริจาคด้านล่างได้เลยโดยไม่ล็อกอิน (จะไม่ได้ป้าย)</p>
-              </div>
+              <a class="dlogin" id="donateLogin" href="/auth/line/login?next=donate" title="ใช้ LINE บัญชีเดียวกับในแอป ป้ายจะขึ้นในแอปด้วย · บริจาคโดยไม่ล็อกอินก็ได้ แต่จะไม่ได้ป้าย"><span class="dline">LINE</span> เข้าสู่ระบบเพื่อรับป้าย ❤ ผู้สนับสนุน</a>
               <p class="dwho" id="donateWho" hidden></p>
               <div class="damts" id="donateAmts"></div>
+              <label class="dcustom">หรือใส่จำนวนเอง <input id="donateAmount" type="number" inputmode="numeric" step="1" placeholder="เช่น 199" /> บาท</label>
               <button class="dlink dpay" id="donatePay" type="button">บริจาค</button>
               <p class="dnote" id="donateNote"></p>
               <p class="pc-sub dor">หรือสแกน QR พร้อมเพย์ ใส่จำนวนเงินเองได้ ไม่มีขั้นต่ำ</p>
@@ -452,13 +459,20 @@
       if (d.stripe) {
         const s = d.stripe; let amt = s.presets[1] || s.min;
         const wrap = document.getElementById("donateAmts"), pay = document.getElementById("donatePay");
-        const paint = () => { for (const b of wrap.children) b.classList.toggle("on", Number(b.dataset.v) === amt); pay.textContent = "บริจาค ฿" + amt; };
+        const own = document.getElementById("donateAmount");
+        own.min = s.min; own.max = s.max;
+        const paint = () => {
+          for (const b of wrap.children) b.classList.toggle("on", Number(b.dataset.v) === amt);
+          pay.textContent = amt ? "บริจาค ฿" + amt.toLocaleString("th-TH") : "บริจาค";
+        };
         for (const v of s.presets) {
           const b = document.createElement("button");
           b.type = "button"; b.className = "damt"; b.dataset.v = v; b.textContent = "฿" + v;
-          b.onclick = () => { amt = v; paint(); };
+          b.onclick = () => { amt = v; own.value = ""; paint(); };
           wrap.appendChild(b);
         }
+        // Typing an amount overrides the preset buttons; clearing it goes back to the default.
+        own.oninput = () => { const v = Math.floor(Number(own.value)); amt = own.value ? (v > 0 ? v : 0) : (s.presets[1] || s.min); paint(); };
         paint();
         document.getElementById("donateNote").textContent = `ขั้นต่ำ ${s.min} บาท · ชำระผ่าน Stripe อย่างปลอดภัย`;
         // Already signed in (e.g. opened /promo/ directly): donate in their name, no login prompt.
@@ -466,12 +480,18 @@
           if (!j || !j.user) return;
           document.getElementById("donateLogin").hidden = true;
           const who = document.getElementById("donateWho");
-          who.textContent = "บริจาคในชื่อ " + (j.user.name || "บัญชี LINE ของคุณ") + " ❤"; who.hidden = false;
+          who.textContent = (j.user.donor ? "คุณเป็นผู้สนับสนุนแล้ว ❤ ขอบคุณครับ · " : "") + "บริจาคในชื่อ " + (j.user.name || "บัญชี LINE ของคุณ") + " ";
+          const out = document.createElement("a");
+          out.href = "#"; out.className = "dout"; out.textContent = "ออกจากระบบ";
+          out.onclick = async (e) => { e.preventDefault(); try { await fetch("/auth/logout", { method: "POST", credentials: "same-origin" }); } catch (_) {} location.reload(); };
+          who.appendChild(out); who.hidden = false;
         }).catch(() => {});
         document.getElementById("donateStripe").hidden = false;
         document.getElementById("donateQrSub").hidden = true;
+        document.getElementById("donateLink").hidden = true;   // the old card link is redundant next to Stripe
         if (!d.qr) { box.hidden = true; document.querySelector(".dor").hidden = true; }
         pay.onclick = async () => {
+          if (!(amt >= s.min && amt <= s.max)) { alert(`ใส่จำนวน ${s.min}–${s.max.toLocaleString("th-TH")} บาท`); own.focus(); return; }
           pay.disabled = true;
           try {
             const r = await fetch("/api/donate/checkout", { method: "POST", credentials: "same-origin",
@@ -484,6 +504,11 @@
       }
     }).catch(() => {});
     // Back from Stripe Checkout
+    // Back from "sign in with LINE to get the badge": go straight to the donate card.
+    if (/[?&]donate=1\b/.test(location.search)) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      setTimeout(() => { const c = document.getElementById("donateStripe").closest(".pc"); c.classList.add("in"); c.scrollIntoView({ behavior: "smooth", block: "center" }); }, 400);
+    }
     if (/[?&]donated=1\b/.test(location.search)) {
       history.replaceState(null, "", location.pathname + location.hash);
       const th = document.getElementById("donateThanks"); th.hidden = false;
