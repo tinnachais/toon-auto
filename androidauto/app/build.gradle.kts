@@ -11,8 +11,8 @@ android {
         applicationId = "com.goodoo.car"
         minSdk = 29
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     buildTypes {
@@ -45,4 +45,6 @@ dependencies {
     // Local media playback (video + audio) — TextureView composites onto the car VirtualDisplay
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
+    // Radio as an Android Auto media app (RadioService)
+    implementation("androidx.media3:media3-session:1.3.1")
 }

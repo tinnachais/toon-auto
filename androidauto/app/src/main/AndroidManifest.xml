@@ -7,9 +7,13 @@
          host does not list the app in the car launcher; ACCESS_SURFACE lets us draw on the car screen. -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <!-- Radio playback (RadioService) keeps running as a media foreground service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:allowBackup="true"
+        android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_app"
         android:label="GooDoo"
         android:supportsRtl="true"
@@ -30,6 +34,19 @@
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+        </service>
+
+        <!-- Android Auto MEDIA app: radio on the car screen. Sideloaded Car App Library apps are not
+             listed by Android Auto, sideloaded media apps are (with Unknown sources on). Thai stations
+             mostly stream over plain http, hence usesCleartextTraffic above. -->
+        <service
+            android:name=".RadioService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 

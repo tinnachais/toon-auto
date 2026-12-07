@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <automotiveApp>
+    <!-- media: the radio (RadioService); Android Auto lists it for sideloaded installs too -->
+    <uses name="media" />
+    <!-- template: the web screen (CarWebService); Android Auto shows it only for Play installs -->
     <uses name="template" />
 </automotiveApp>
