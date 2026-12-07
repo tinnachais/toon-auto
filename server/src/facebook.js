@@ -49,6 +49,7 @@ export async function pageInfo() {
  */
 export async function publish({ message, link, imageUrl, mediaType }) {
   const { id } = cfg();
+  if (imageUrl && mediaType === "reel") return publishReel({ message, videoUrl: imageUrl });
   if (imageUrl && mediaType === "video") {
     // Facebook downloads the video from our public URL and processes it (can take a few minutes).
     const j = await graph(`/${encodeURIComponent(id)}/videos`, { file_url: imageUrl, description: message || "" }, "POST");
@@ -64,5 +65,28 @@ export async function publish({ message, link, imageUrl, mediaType }) {
   return j.id;
 }
 
-/** Public URL of a post id like "<pageId>_<postId>". */
-export const postUrl = (fbPostId) => fbPostId ? `https://www.facebook.com/${fbPostId}` : null;
+/**
+ * Facebook Reel (9:16, 3-90 s): start an upload session, let Facebook fetch the hosted file,
+ * then finish with video_state PUBLISHED. Returns "reel:<video_id>".
+ */
+async function publishReel({ message, videoUrl }) {
+  const { id } = cfg();
+  const start = await graph(`/${encodeURIComponent(id)}/video_reels`, { upload_phase: "start" }, "POST");
+  const videoId = start.video_id;
+  if (!videoId) throw new Error("Reel upload did not start");
+  const token = await publishToken();
+  const up = await fetch(`https://rupload.facebook.com/video-upload/v23.0/${videoId}`, {
+    method: "POST", headers: { Authorization: `OAuth ${token}`, file_url: videoUrl },
+  });
+  const uj = await up.json().catch(() => ({}));
+  if (!up.ok || uj.error || uj.success === false) throw new Error(uj.error?.message || uj.debug_info?.message || `Reel upload failed (HTTP ${up.status})`);
+  await graph(`/${encodeURIComponent(id)}/video_reels`, {
+    upload_phase: "finish", video_id: videoId, video_state: "PUBLISHED", description: message || "",
+  }, "POST");
+  return `reel:${videoId}`;
+}
+
+/** Public URL of a post id like "<pageId>_<postId>", or a Reel ("reel:<video_id>"). */
+export const postUrl = (fbPostId) => !fbPostId ? null
+  : fbPostId.startsWith("reel:") ? `https://www.facebook.com/reel/${fbPostId.slice(5)}`
+  : `https://www.facebook.com/${fbPostId}`;

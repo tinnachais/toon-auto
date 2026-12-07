@@ -287,6 +287,7 @@
             <input type="file" id="fbFile" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" />
           </label>
           <div id="fbPreview" class="fb-preview"></div>
+          <label class="chk" id="fbReelRow" hidden><input type="checkbox" id="fbReel" checked /> โพสต์เป็น Reel (วิดีโอแนวตั้ง 3–90 วินาที)</label>
           <label class="fb-file">ตั้งเวลาโพสต์ (เว้นว่าง = โพสต์ทันที)
             <input type="datetime-local" id="fbAt" />
           </label>
@@ -584,7 +585,7 @@ const FB_SOURCE = (s) => s === "kitti" ? "จาก Kitti" : s && s.startsWith("
 let fbConfigured = false;
 function mediaThumb(p) {
   if (!p.image_url) return el("div", { class: "thumb", text: "ข้อความ" });
-  if (p.media_type === "video") { const v = el("video", { class: "thumb", src: p.image_url, controls: true, preload: "metadata" }); return v; }
+  if (p.media_type === "video" || p.media_type === "reel") { const v = el("video", { class: "thumb", src: p.image_url, controls: true, preload: "metadata" }); return v; }
   return el("img", { class: "thumb", src: p.image_url, alt: "" });
 }
 async function fbAction(path, body, okMsg) {
@@ -595,7 +596,7 @@ function fbItem(p) {
   const meta = el("div", { class: "meta" }, [
     el("span", { class: cls, text: label }), " ",
     p.status === "queued" ? `โพสต์เวลา ${fmt(p.scheduled_at)}` : p.status === "posted" ? `โพสต์เมื่อ ${fmt(p.posted_at)}` : `สร้างเมื่อ ${fmt(p.created_at)}`,
-    " · " + FB_SOURCE(p.source),
+    " · " + FB_SOURCE(p.source) + (p.media_type === "reel" ? " · Reel" : ""),
   ]);
   const acts = el("div", { class: "acts" });
   let body;
@@ -642,6 +643,7 @@ $("#fbFile").addEventListener("change", () => {
   if (!f) return;
   const url = URL.createObjectURL(f);
   box.append(f.type.startsWith("video/") ? el("video", { src: url, controls: true }) : el("img", { src: url, alt: "" }));
+  $("#fbReelRow").hidden = !f.type.startsWith("video/");
 });
 $("#fbForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -658,7 +660,9 @@ $("#fbForm").addEventListener("submit", async (e) => {
       if (!r.ok) throw Object.assign(new Error(j.error || "upload"), { code: j.error || (r.status === 413 ? "too_large" : "") });
       imageUrl = j.url;
     }
-    await post("/api/admin/fb/posts", { message, link, imageUrl, scheduledAt: at });
+    const asReel = !!f && f.type.startsWith("video/") && $("#fbReel").checked;
+    await post("/api/admin/fb/posts", { message, link, imageUrl, scheduledAt: at, asReel });
+    $("#fbReelRow").hidden = true;
     $("#fbMsg").value = ""; $("#fbLink").value = ""; $("#fbFile").value = ""; $("#fbAt").value = ""; $("#fbPreview").innerHTML = "";
     await loadSocial();
   } catch (err) { alert(errText(err)); }

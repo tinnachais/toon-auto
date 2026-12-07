@@ -635,7 +635,8 @@ app.post("/api/admin/fb/posts", requirePerm("social.manage"), (req, res) => {
     if (isNaN(d)) return res.status(400).json({ error: "invalid_time" });
     at = d.toISOString().replace("T", " ").slice(0, 19);
   }
-  const post = DB.createFbPost({ message, link, imageUrl, mediaType: mediaTypeOf(imageUrl), scheduledAt: at, source: "manual", createdBy: "admin:" + req.admin.username });
+  const mediaType = mediaTypeOf(imageUrl) === "video" && req.body?.asReel ? "reel" : mediaTypeOf(imageUrl);
+  const post = DB.createFbPost({ message, link, imageUrl, mediaType, scheduledAt: at, source: "manual", createdBy: "admin:" + req.admin.username });
   DB.audit(req.admin.id, "fb.post.create", { id: post.id, at: post.scheduled_at });
   if (!at) runFbQueue();
   res.json({ item: post });
@@ -695,7 +696,9 @@ app.post("/api/automation/fb/posts", requireAutomation, (req, res) => {
   if (imageUrl && !/^https?:\/\/\S+$/i.test(imageUrl)) return res.status(400).json({ error: "invalid_link" });
   if (link && !/^https?:\/\/\S+$/i.test(link)) return res.status(400).json({ error: "invalid_link" });
   const source = /^[a-z0-9_-]{1,30}$/i.test(req.body?.source || "") ? req.body.source : "automation";
-  const item = DB.createFbPost({ message, link, imageUrl, mediaType: mediaTypeOf(imageUrl), source, createdBy: source, pending: true });
+  // asReel: a vertical video goes out as a Facebook Reel instead of a regular video post.
+  const mediaType = mediaTypeOf(imageUrl) === "video" && req.body?.asReel ? "reel" : mediaTypeOf(imageUrl);
+  const item = DB.createFbPost({ message, link, imageUrl, mediaType, source, createdBy: source, pending: true });
   res.json({ item });
 });
 
