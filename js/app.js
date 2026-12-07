@@ -499,8 +499,8 @@ function initSettings() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v26"). */
-const WEB_BUILD = 26;
-/* ---------- หนังในรถ: movies in the folder picked on the phone (Android app only) ---------- */
+const WEB_BUILD = 27;
+/* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
 function fmtSize(b) {
@@ -530,7 +530,7 @@ function renderLocalMovies() {
     el("span", { class: "li-txt" }, [el("span", { class: "li-name" }, m.title), el("span", { class: "li-sub" }, fmtSize(m.size))]),
   ])));
 }
-window.goodooMediaChanged = renderLocalMovies;   // called by the Android app after a folder is picked
+window.goodooMediaChanged = renderLocalMovies;   // called by the Android/iOS app after a folder is picked
 if (hasLocalMovies()) $("#localPick").addEventListener("click", () => NATIVE.pickMediaFolder());
 
 function showVersion() {
@@ -538,7 +538,10 @@ function showVersion() {
   const parts = [t("ver_web") + " v" + WEB_BUILD];
   try {
     const nat = window.GooDooNative;
-    if (nat && typeof nat.appVersion === "function") parts.push("Android " + nat.appVersion());
+    if (nat && typeof nat.appVersion === "function") {
+      const os = typeof nat.platform === "function" ? nat.platform() : "Android";  // the Android app has no platform()
+      parts.push(os + " " + nat.appVersion());
+    }
   } catch (_) {}
   box.textContent = "GooDoo · " + t("version") + " " + parts.join(" · ");
 }
