@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v28"). */
-const WEB_BUILD = 28;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v29"). */
+const WEB_BUILD = 29;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1083,6 +1083,10 @@ async function loadDonate() {
     history.replaceState(null, "", location.pathname + location.hash);
     if (on) openDonate(true);
     setTimeout(refreshDonor, 4000);   // the webhook usually lands within a few seconds
+  } else if (/[?&]donate=1\b/.test(location.search)) {
+    // Signed in from the landing page's "LINE login to get the badge" button: continue to donating.
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (on) openDonate();
   }
 }
 async function refreshDonor() {
@@ -1115,7 +1119,8 @@ function renderStripeDonate() {
     amts.appendChild(b);
   }
   const inp = $("#dnAmount"); inp.min = s.min; inp.max = s.max; inp.placeholder = t("dn_other");
-  $("#dnNote").textContent = t("dn_stripe_note", { min: s.min });
+  $("#dnNote").textContent = t("dn_stripe_note", { min: s.min }) +
+    (AUTH.user ? " · " + t("dn_as", { name: AUTH.user.name || t("line_user") }) : "");
   setDnAmount(dnAmount || s.presets[1] || s.min);
 }
 $("#dnAmount").addEventListener("input", (e) => setDnAmount(Math.floor(Number(e.target.value)) || 0));

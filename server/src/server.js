@@ -145,10 +145,24 @@ if (!DB.adminCount()) {
 }
 
 /* ========== Auth: LINE OAuth ========== */
+// Where to land after signing in: ?next=donate opens the donate sheet. Fixed list only (no open redirect).
+const AFTER_LOGIN = { donate: "donate=1" };
+function setAfterLogin(req, res) {
+  const next = String(req.query.next || "");
+  if (AFTER_LOGIN[next]) res.cookie("goodoo_after_login", next, { httpOnly: true, sameSite: "lax", secure: PROD, maxAge: 600000, path: "/" });
+  else res.clearCookie("goodoo_after_login", { path: "/" });
+}
+function afterLoginUrl(req, res) {
+  const base = APP_BASE_URL || "/";
+  const q = AFTER_LOGIN[req.cookies?.goodoo_after_login];
+  res.clearCookie("goodoo_after_login", { path: "/" });
+  return q ? base + (base.includes("?") ? "&" : "?") + q : base;
+}
 app.get("/auth/line/login", (req, res) => {
   if (!lineConfigured) return res.status(500).send("LINE login not configured on server.");
   const state = crypto.randomBytes(16).toString("hex");
   res.cookie("goodoo_oauth_state", state, { httpOnly: true, sameSite: "lax", secure: PROD, maxAge: 600000, path: "/" });
+  setAfterLogin(req, res);
   const url = new URL("https://access.line.me/oauth2/v2.1/authorize");
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", LINE_CHANNEL_ID);
@@ -236,7 +250,7 @@ app.get("/auth/line/callback", async (req, res) => {
     });
     DB.logEvent(user.id, "login", { method: "line" });
     issueSession(res, user);
-    res.redirect(APP_BASE_URL || "/");
+    res.redirect(afterLoginUrl(req, res));
   } catch (e) {
     console.error("[line] callback error:", e && e.message);
     loginErrorPage(res, 500, "callback_error");
@@ -251,7 +265,7 @@ app.get("/auth/dev", (req, res) => {
   const user = DB.upsertUser({ id, displayName: name, pictureUrl: null, isAdmin: false });
   DB.logEvent(user.id, "login", { method: "dev" });
   issueSession(res, user);
-  res.redirect("/");
+  res.redirect(AFTER_LOGIN[req.query.next] ? "/?" + AFTER_LOGIN[req.query.next] : "/");
 });
 
 app.post("/auth/logout", (req, res) => {

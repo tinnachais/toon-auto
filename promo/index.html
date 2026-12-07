@@ -149,6 +149,9 @@
     .dpay[disabled]{opacity:.6}
     .dnote{margin-top:8px;font-size:13px;color:var(--ink-3)}
     .dor{margin-top:18px}
+    .dlogin{margin-top:14px;padding:14px;border-radius:var(--r-sm);border:1px dashed var(--line)}
+    .dline{display:block;padding:12px 16px;border-radius:12px;background:#06C755;color:#fff;font-weight:800;text-decoration:none}
+    .dwho{margin-top:12px;font-weight:800}
     @media (max-width:860px){.price{grid-template-columns:1fr}}
 
     /* download */
@@ -312,6 +315,11 @@
             <p class="dthanks" id="donateThanks" hidden>ขอบคุณที่สนับสนุน GooDoo ❤ ได้รับแล้วครับ</p>
             <div class="dstripe" id="donateStripe" hidden>
               <p class="pc-sub">บริจาคด้วยบัตรหรือพร้อมเพย์ ผ่าน Stripe</p>
+              <div class="dlogin" id="donateLogin">
+                <a class="dline" href="/auth/line/login?next=donate">เข้าสู่ระบบด้วย LINE เพื่อรับป้าย ❤ ผู้สนับสนุน</a>
+                <p class="dnote">ใช้ LINE บัญชีเดียวกับในแอป ป้ายจะขึ้นในแอปด้วย · หรือบริจาคด้านล่างได้เลยโดยไม่ล็อกอิน (จะไม่ได้ป้าย)</p>
+              </div>
+              <p class="dwho" id="donateWho" hidden></p>
               <div class="damts" id="donateAmts"></div>
               <button class="dlink dpay" id="donatePay" type="button">บริจาค</button>
               <p class="dnote" id="donateNote"></p>
@@ -452,7 +460,14 @@
           wrap.appendChild(b);
         }
         paint();
-        document.getElementById("donateNote").textContent = `ขั้นต่ำ ${s.min} บาท · ถ้าเข้าสู่ระบบในแอปไว้ จะได้ป้าย ❤ ผู้สนับสนุน`;
+        document.getElementById("donateNote").textContent = `ขั้นต่ำ ${s.min} บาท · ชำระผ่าน Stripe อย่างปลอดภัย`;
+        // Already signed in (e.g. opened /promo/ directly): donate in their name, no login prompt.
+        fetch("/api/me", { credentials: "same-origin", cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((j) => {
+          if (!j || !j.user) return;
+          document.getElementById("donateLogin").hidden = true;
+          const who = document.getElementById("donateWho");
+          who.textContent = "บริจาคในชื่อ " + (j.user.name || "บัญชี LINE ของคุณ") + " ❤"; who.hidden = false;
+        }).catch(() => {});
         document.getElementById("donateStripe").hidden = false;
         document.getElementById("donateQrSub").hidden = true;
         if (!d.qr) { box.hidden = true; document.querySelector(".dor").hidden = true; }
