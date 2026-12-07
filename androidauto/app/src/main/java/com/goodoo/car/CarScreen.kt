@@ -33,6 +33,11 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
             .setOnClickListener { renderer.showFiles() }
             .build()
 
+        val mirror = Action.Builder()
+            .setTitle("จอมือถือ")
+            .setOnClickListener { renderer.showMirror() }
+            .build()
+
         val reload = Action.Builder()
             .setTitle("⟳")
             .setOnClickListener { renderer.reload() }
@@ -41,6 +46,7 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         val strip = ActionStrip.Builder()
             .addAction(web)
             .addAction(files)
+            .addAction(mirror)
             .addAction(reload)
             .build()
 

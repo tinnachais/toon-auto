@@ -167,6 +167,16 @@ class MainActivity : Activity() {
             }
         }
 
+        /** Settings → สะท้อนจอขึ้นรถ: phone screen on the car's "จอมือถือ" page. */
+        @JavascriptInterface
+        fun startMirror() { runOnUiThread { Mirror.requestStart(this@MainActivity) } }
+
+        @JavascriptInterface
+        fun stopMirror() { runOnUiThread { Mirror.requestStop(this@MainActivity) } }
+
+        @JavascriptInterface
+        fun isMirroring(): Boolean = Mirror.active
+
         /** Shown at the bottom of the web Settings screen, e.g. "1.4 (5)". */
         @JavascriptInterface
         fun appVersion(): String = try {

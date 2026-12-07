@@ -3,7 +3,10 @@ package com.goodoo.car
 import android.app.Presentation
 import android.content.Context
 import android.graphics.Color
+import android.graphics.SurfaceTexture
 import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
 import android.os.Bundle
 import android.view.Display
 import android.view.Gravity
@@ -27,6 +30,7 @@ import androidx.media3.ui.PlayerView
  * The actual UI shown on the car screen (hosted on the VirtualDisplay).
  *  - "เว็บ"  : a WebView that loads the configured PWA URL
  *  - "ไฟล์" : a list of local media files; tapping one plays it with ExoPlayer
+ *  - "จอมือถือ": the phone's screen mirrored here (see Mirror.kt)
  */
 class CarPresentation(private val ctx: Context, display: Display) : Presentation(ctx, display) {
 
@@ -51,6 +55,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         }
         bar.addView(barButton("🌐 เว็บ") { showWeb() })
         bar.addView(barButton("📁 ไฟล์") { showFiles() })
+        bar.addView(barButton("📱 จอมือถือ") { showMirror() })
         bar.addView(barButton("⟳") { reload() })
         root.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
 
@@ -72,9 +77,76 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
         fileList = ListView(ctx).apply { setBackgroundColor(Color.parseColor("#070A10")) }
+        buildMirrorPage()
 
         setContentView(root)
         showWeb()
+    }
+
+    /* ---------- "จอมือถือ": the phone's screen mirrored onto the car (view only) ---------- */
+    private lateinit var mirrorPage: FrameLayout
+    private lateinit var mirrorHint: LinearLayout
+    private lateinit var mirrorStop: Button
+    private var mirrorSurface: Surface? = null
+    private val mirrorChanged: () -> Unit = { updateMirrorUi() }
+
+    private fun buildMirrorPage() {
+        mirrorPage = FrameLayout(ctx).apply { setBackgroundColor(Color.BLACK) }
+        val tv = TextureView(ctx)
+        tv.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                val s = Surface(st); mirrorSurface = s
+                Mirror.attach(s, w, h, context.resources.displayMetrics.densityDpi)
+            }
+            override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                mirrorSurface?.let { Mirror.attach(it, w, h, context.resources.displayMetrics.densityDpi) }
+            }
+            override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                mirrorSurface?.let { Mirror.detach(it); it.release() }
+                mirrorSurface = null
+                return true
+            }
+            override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+        }
+        mirrorPage.addView(tv, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        mirrorHint = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#070A10"))
+            setPadding(48, 32, 48, 32)
+        }
+        mirrorHint.addView(TextView(ctx).apply {
+            text = "📱 สะท้อนจอมือถือขึ้นจอรถ\n\nกด \"เริ่ม\" แล้วกดอนุญาตบนมือถือ (เลือก \"ทั้งหน้าจอ\")\n" +
+                "ถ้าบนมือถือไม่มีหน้าต่างขึ้น: เปิดแอป GooDoo → ตั้งค่า → สะท้อนจอขึ้นรถ\n\n⚠ ดูเฉพาะตอนจอดรถ · จอรถแสดงภาพอย่างเดียว สั่งงานที่มือถือ"
+            setTextColor(Color.parseColor("#C9D4E0"))
+            textSize = 18f
+            gravity = Gravity.CENTER
+        })
+        mirrorHint.addView(barButton("▶ เริ่ม") { Mirror.requestStart(ctx) }.apply {
+            (layoutParams as LinearLayout.LayoutParams).topMargin = 24
+        })
+        mirrorPage.addView(mirrorHint, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        mirrorStop = barButton("■ หยุด") { Mirror.requestStop(ctx) }
+        mirrorPage.addView(mirrorStop, FrameLayout.LayoutParams(WRAP, WRAP).apply {
+            gravity = Gravity.TOP or Gravity.END; topMargin = 12; rightMargin = 12
+        })
+        Mirror.addListener(mirrorChanged)
+        updateMirrorUi()
+    }
+
+    private fun updateMirrorUi() {
+        mirrorHint.visibility = if (Mirror.active) android.view.View.GONE else android.view.View.VISIBLE
+        mirrorStop.visibility = if (Mirror.active) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    fun showMirror() {
+        releasePlayer()
+        content.removeAllViews()
+        if (mirrorPage.parent != null) (mirrorPage.parent as ViewGroup).removeView(mirrorPage)
+        content.addView(mirrorPage)
+        updateMirrorUi()
     }
 
     private fun barButton(label: String, onClick: () -> Unit): Button =
@@ -160,6 +232,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
 
     override fun onStop() {
         super.onStop()
+        Mirror.removeListener(mirrorChanged)
         releasePlayer()
         CookieManager.getInstance().flush()
     }

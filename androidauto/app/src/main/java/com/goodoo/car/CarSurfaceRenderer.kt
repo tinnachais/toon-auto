@@ -65,6 +65,7 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
 
     fun showWeb() = presentation?.showWeb()
     fun showFiles() = presentation?.showFiles()
+    fun showMirror() = presentation?.showMirror()
     fun reload() = presentation?.reload()
 
     companion object {

@@ -494,12 +494,33 @@ function initSettings() {
     mf.hidden = false;
     mf.addEventListener("click", () => { try { window.GooDooNative.pickMediaFolder(); } catch (_) {} });
   }
+  initMirror();
   showVersion();
 }
 
+/* สะท้อนจอขึ้นรถ (Android app 1.10+): the phone screen on the car's "จอมือถือ" page. The switch
+   follows the real state, which can also change from the car or the notification. */
+function initMirror() {
+  const nat = window.GooDooNative, row = $("#rowMirror");
+  if (!row || !nat || typeof nat.startMirror !== "function") return;
+  row.hidden = false;
+  const sync = () => { let on = false; try { on = !!nat.isMirroring(); } catch (_) {} setSwitch("swMirror", on);
+    $("#mirrorNote").textContent = t(on ? "mirror_on" : "mirror_note"); };
+  $("#swMirror").addEventListener("click", () => {
+    let on = false; try { on = !!nat.isMirroring(); } catch (_) {}
+    try { on ? nat.stopMirror() : nat.startMirror(); } catch (_) {}
+    if (!on) track("mirror_start", null);
+    setTimeout(sync, 800);
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") sync(); });
+  addEventListener("focus", sync);
+  setInterval(() => { if (document.visibilityState === "visible" && !$("#rowMirror").hidden) sync(); }, 3000);
+  sync();
+}
+
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v31"). */
-const WEB_BUILD = 31;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v32"). */
+const WEB_BUILD = 32;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
