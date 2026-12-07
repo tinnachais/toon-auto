@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.github.triplet.play")
 }
 
 // Upload key for Google Play, created by make-upload-key.ps1. keystore.properties and the key
@@ -53,6 +54,24 @@ android {
     buildFeatures {
         viewBinding = false
     }
+    // Only the signed release build goes to Play; never the debug build.
+    playConfigs {
+        register("debug") { enabled.set(false) }
+    }
+}
+
+// Google Play Developer API (Gradle Play Publisher). The service-account JSON key lives outside the
+// repo at %USERPROFILE%\.goodoo\play-api.json (or "playApiKey" in keystore.properties).
+//   gradlew :app:publishBundle                 -> build + upload to the internal testing track
+//   gradlew :app:promoteArtifact --from-track internal --promote-track production
+play {
+    serviceAccountCredentials.set(file(
+        keystoreProps.getProperty("playApiKey")
+            ?: "${System.getProperty("user.home")}/.goodoo/play-api.json"
+    ))
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    releaseStatus.set(com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED)
 }
 
 dependencies {
