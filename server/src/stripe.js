@@ -39,7 +39,8 @@ export async function createDonationCheckout({ baht, userId, successUrl, cancelU
     cancel_url: cancelUrl,
     client_reference_id: userId || undefined,
     metadata: { purpose: "goodoo_donation", user_id: userId || undefined },
-    payment_intent_data: { description: "GooDoo donation", metadata: { user_id: userId || undefined } },
+    // Card statements read "<shortened descriptor>* GOODOO" when the account has a shortened descriptor set.
+    payment_intent_data: { description: "GooDoo donation", statement_descriptor_suffix: "GOODOO", metadata: { user_id: userId || undefined } },
   }, crypto.randomUUID());
 }
 
