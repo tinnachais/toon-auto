@@ -40,6 +40,7 @@ if ($NewAutomationKey -or -not (Test-Path $keyFile)) {
 $payload = ($vals.GetEnumerator() | Where-Object { $_.Value } | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n"
 if (-not $payload) { Write-Host 'Nothing entered - no changes.'; exit 0 }
 
+$OutputEncoding = New-Object Text.UTF8Encoding($false)   # no BOM on the pipe to ssh
 $ssh = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15')
 scp @ssh -q 'deploy\apply-settings.ps1' "${HostAlias}:C:/goodoo/apply-settings.ps1"
 $payload | ssh @ssh $HostAlias 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\goodoo\apply-settings.ps1'

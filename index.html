@@ -162,7 +162,7 @@
           <div class="set-row">
             <img id="accAvatar" class="acc-avatar" alt="" referrerpolicy="no-referrer" />
             <div class="sr-main">
-              <div class="sr-label" id="accName">—</div>
+              <div class="sr-label"><span id="accName">—</span> <span class="donor-badge" id="accDonor" hidden data-i18n="dn_badge">❤ ผู้สนับสนุน</span></div>
               <div class="sr-note" id="accSub">เข้าสู่ระบบด้วย LINE</div>
             </div>
             <button class="btn-ghost" id="logoutBtn" data-i18n="logout">ออกจากระบบ</button>
@@ -348,10 +348,18 @@
         <button id="dnClose" class="np-btn" data-i18n-title="close" title="ปิด"></button>
       </div>
       <div class="dn-body">
+        <p class="dn-thanks" id="dnThanks" hidden data-i18n="dn_thanks">ขอบคุณที่สนับสนุน GooDoo ❤ ได้รับแล้วครับ</p>
         <p class="dn-sub" data-i18n="dn_sub">GooDoo ใช้ฟรีทุกฟีเจอร์ ถ้าชอบ ช่วยเป็นค่าเซิร์ฟเวอร์ได้ บาทเดียวก็ช่วยได้</p>
+        <div class="dn-stripe" id="dnStripe" hidden>
+          <div class="dn-amts" id="dnAmts"></div>
+          <label class="dn-custom"><input id="dnAmount" type="number" inputmode="numeric" step="1" /><span data-i18n="dn_baht">บาท</span></label>
+          <button class="btn-primary dn-pay" id="dnPay" data-i18n="dn_pay">บริจาคด้วยบัตร / พร้อมเพย์</button>
+          <p class="dn-note" id="dnNote"></p>
+        </div>
+        <div class="dn-or" id="dnOr" hidden data-i18n="dn_or">หรือสแกน QR พร้อมเพย์ (ไม่บันทึกชื่อผู้บริจาค)</div>
         <div class="dn-qr" id="dnQr"></div>
         <div class="dn-name" id="dnName"></div>
-        <p class="dn-how" data-i18n="dn_how">สแกนด้วยแอปธนาคาร แล้วใส่จำนวนเงินเอง · ถ้าเปิดบนมือถือเครื่องเดียวกัน ให้แคปหน้าจอแล้วเลือกรูปในแอปธนาคาร</p>
+        <p class="dn-how" id="dnHow" data-i18n="dn_how">สแกนด้วยแอปธนาคาร แล้วใส่จำนวนเงินเอง · ถ้าเปิดบนมือถือเครื่องเดียวกัน ให้แคปหน้าจอแล้วเลือกรูปในแอปธนาคาร</p>
         <button class="btn-primary dn-card-btn" id="dnLink" hidden data-i18n="dn_card">สนับสนุนด้วยบัตร</button>
       </div>
     </div>

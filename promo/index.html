@@ -141,6 +141,14 @@
     .dqr span{display:block;padding:40px 8px}
     .dname{margin-top:10px;font-weight:800}
     .dlink{display:inline-block;margin-top:12px;padding:10px 18px;border-radius:999px;background:var(--grad);color:#fff;font-weight:800}
+    .dthanks{margin-top:12px;padding:10px 14px;border-radius:var(--r-sm);background:rgba(255,45,85,.1);font-weight:800}
+    .damts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+    .damt{padding:10px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+    .damt.on{border-color:var(--red);background:rgba(255,45,85,.1)}
+    .dpay{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:16px;padding:12px 28px}
+    .dpay[disabled]{opacity:.6}
+    .dnote{margin-top:8px;font-size:13px;color:var(--ink-3)}
+    .dor{margin-top:18px}
     @media (max-width:860px){.price{grid-template-columns:1fr}}
 
     /* download */
@@ -301,7 +309,15 @@
           </div>
           <div class="pc is-mem donate rise">
             <h3>สนับสนุน GooDoo</h3>
-            <p class="pc-sub">สแกนด้วยแอปธนาคาร แล้วใส่จำนวนเงินเองได้ ไม่มีขั้นต่ำ</p>
+            <p class="dthanks" id="donateThanks" hidden>ขอบคุณที่สนับสนุน GooDoo ❤ ได้รับแล้วครับ</p>
+            <div class="dstripe" id="donateStripe" hidden>
+              <p class="pc-sub">บริจาคด้วยบัตรหรือพร้อมเพย์ ผ่าน Stripe</p>
+              <div class="damts" id="donateAmts"></div>
+              <button class="dlink dpay" id="donatePay" type="button">บริจาค</button>
+              <p class="dnote" id="donateNote"></p>
+              <p class="pc-sub dor">หรือสแกน QR พร้อมเพย์ ใส่จำนวนเงินเองได้ ไม่มีขั้นต่ำ</p>
+            </div>
+            <p class="pc-sub" id="donateQrSub">สแกนด้วยแอปธนาคาร แล้วใส่จำนวนเงินเองได้ ไม่มีขั้นต่ำ</p>
             <div class="dqr" id="donateQr"><span>QR สำหรับสนับสนุนจะแสดงที่นี่เร็วๆ นี้</span></div>
             <div class="dname" id="donateName"></div>
             <a class="dlink" id="donateLink" hidden target="_blank" rel="noopener">สนับสนุนด้วยบัตร</a>
@@ -424,7 +440,40 @@
         document.getElementById("donateName").textContent = "PromptPay" + (d.name ? " · " + d.name : "");
       } else box.hidden = true;
       if (d.link) { const a = document.getElementById("donateLink"); a.href = d.link; a.hidden = false; }
+      // Stripe Checkout (card / PromptPay), preset amounts.
+      if (d.stripe) {
+        const s = d.stripe; let amt = s.presets[1] || s.min;
+        const wrap = document.getElementById("donateAmts"), pay = document.getElementById("donatePay");
+        const paint = () => { for (const b of wrap.children) b.classList.toggle("on", Number(b.dataset.v) === amt); pay.textContent = "บริจาค ฿" + amt; };
+        for (const v of s.presets) {
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "damt"; b.dataset.v = v; b.textContent = "฿" + v;
+          b.onclick = () => { amt = v; paint(); };
+          wrap.appendChild(b);
+        }
+        paint();
+        document.getElementById("donateNote").textContent = `ขั้นต่ำ ${s.min} บาท · ถ้าเข้าสู่ระบบในแอปไว้ จะได้ป้าย ❤ ผู้สนับสนุน`;
+        document.getElementById("donateStripe").hidden = false;
+        document.getElementById("donateQrSub").hidden = true;
+        if (!d.qr) { box.hidden = true; document.querySelector(".dor").hidden = true; }
+        pay.onclick = async () => {
+          pay.disabled = true;
+          try {
+            const r = await fetch("/api/donate/checkout", { method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: amt }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok || !j.url) throw new Error(j.error || r.status);
+            location.href = j.url;
+          } catch (_) { alert("เปิดหน้าชำระเงินไม่สำเร็จ ลองใหม่อีกครั้ง"); pay.disabled = false; }
+        };
+      }
     }).catch(() => {});
+    // Back from Stripe Checkout
+    if (/[?&]donated=1\b/.test(location.search)) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      const th = document.getElementById("donateThanks"); th.hidden = false;
+      setTimeout(() => th.closest(".pc").scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    }
   </script>
 </body>
 </html>

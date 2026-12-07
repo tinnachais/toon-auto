@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import * as DB from "./db.js";
 import { sendSms, smsProvider, providerManagedOtp, providerOtpRequest, providerOtpVerify } from "./sms.js";
 import * as FB from "./facebook.js";
+import * as Stripe from "./stripe.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", ".."); // repo root (the PWA)
@@ -33,6 +34,30 @@ const lineConfigured = !!(LINE_CHANNEL_ID && LINE_CHANNEL_SECRET && LINE_CALLBAC
 
 const app = express();
 app.set("trust proxy", 1);
+
+// Stripe webhook: needs the exact raw body for the signature, so it is mounted before express.json.
+// In the Stripe Dashboard send checkout.session.completed, .async_payment_succeeded and .async_payment_failed.
+app.post("/api/stripe/webhook", express.raw({ type: "*/*", limit: "256kb" }), (req, res) => {
+  let ev;
+  try { ev = Stripe.verifyWebhook(req.body, req.get("stripe-signature")); }
+  catch (e) { console.warn("[stripe] webhook rejected:", e.message); return res.status(400).json({ error: "bad_signature" }); }
+  const cs = ev.data?.object;
+  const status = {
+    "checkout.session.completed": cs?.payment_status === "paid" ? "paid" : "pending",
+    "checkout.session.async_payment_succeeded": "paid",
+    "checkout.session.async_payment_failed": "failed",
+    "checkout.session.expired": "failed",
+  }[ev.type];
+  if (status && cs?.object === "checkout.session" && cs.metadata?.purpose === "goodoo_donation") {
+    try {
+      const d = DB.recordDonation({ sessionId: cs.id, userId: cs.client_reference_id || cs.metadata?.user_id || null,
+        amount: cs.amount_total, currency: cs.currency, status, livemode: ev.livemode });
+      console.log(`[stripe] donation ${cs.id.slice(0, 14)}… ${d.status} ${d.amount / 100} ${d.currency}`);
+    } catch (e) { console.error("[stripe] record:", e.message); return res.status(500).json({ error: "record_failed" }); }
+  }
+  res.json({ received: true });
+});
+
 app.use(express.json({ limit: "64kb" }));
 app.use(cookieParser());
 
@@ -245,20 +270,51 @@ app.get("/api/me", (req, res) => {
     phone: u.phone_verified_at ? maskPhone(u.phone) : null,
     phoneVerified: !!u.phone_verified_at,
     requirePhone,
+    donor: DB.isDonor(u.id),
   } });
 });
 
 // Store links for the landing page badges (empty = "coming soon").
 app.get("/api/store-links", (req, res) => res.json(DB.getStoreLinks()));
 // Donations: public, so the landing page can show the QR too. Only what the QR already encodes is exposed.
+const DONATE_MIN = 20, DONATE_MAX = 50000, DONATE_PRESETS = [20, 50, 100, 300];
+const stripeDonateOn = () => Stripe.stripeConfigured() && DB.getDonate().stripeOn;
 app.get("/api/donate", (req, res) => {
   const d = DB.getDonate();
+  const stripe = stripeDonateOn();
   res.json({
-    enabled: !!(d.promptpay || d.link),
+    enabled: !!(d.promptpay || d.link || stripe),
     qr: d.promptpay ? DB.promptPayPayload(d.promptpay) : null,
     name: d.name || null,
     link: d.link || null,
+    stripe: stripe ? { min: DONATE_MIN, max: DONATE_MAX, presets: DONATE_PRESETS } : null,
   });
+});
+// Start a Stripe Checkout donation; signed-in users are linked so they get the supporter badge.
+const checkoutHits = new Map();
+app.post("/api/donate/checkout", async (req, res) => {
+  if (!stripeDonateOn()) return res.status(404).json({ error: "stripe_off" });
+  const ipKey = req.ip || "?"; const now = Date.now();
+  const hits = (checkoutHits.get(ipKey) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (hits.length >= 10) return res.status(429).json({ error: "too_many" });
+  hits.push(now); checkoutHits.set(ipKey, hits);
+  const baht = Math.floor(Number(req.body?.amount));
+  if (!Number.isFinite(baht) || baht < DONATE_MIN || baht > DONATE_MAX) return res.status(400).json({ error: "bad_amount", min: DONATE_MIN, max: DONATE_MAX });
+  const s = readSession(req);
+  // Back to the app or the landing page; both thank the donor on ?donated=1.
+  const back = (PUBLIC_URL || `${req.protocol}://${req.get("host")}`) + (req.body?.from === "app" ? "/app" : "/");
+  try {
+    const cs = await Stripe.createDonationCheckout({
+      baht, userId: s?.sub || null,
+      successUrl: `${back}?donated=1`,
+      cancelUrl: back,
+    });
+    DB.recordDonation({ sessionId: cs.id, userId: s?.sub || null, amount: baht * 100, currency: "thb", status: "pending", livemode: cs.livemode });
+    res.json({ url: cs.url });
+  } catch (e) {
+    console.error("[stripe] checkout:", e.message);
+    res.status(502).json({ error: "stripe_failed" });
+  }
 });
 
 /* ========== Mobile number + SMS OTP ========== */
@@ -421,13 +477,17 @@ app.post("/api/admin/store-links", requirePerm("settings.manage"), (req, res) =>
   DB.audit(req.admin.id, "store_links.update", r.links);
   res.json(r);
 });
-app.get("/api/admin/donate", requirePerm("settings.manage"), (req, res) => res.json({ donate: DB.getDonate() }));
+app.get("/api/admin/donate", requirePerm("settings.manage"), (req, res) =>
+  res.json({ donate: DB.getDonate(), stripe: { configured: Stripe.stripeConfigured(), testMode: Stripe.stripeTestMode() } }));
 app.post("/api/admin/donate", requirePerm("settings.manage"), (req, res) => {
   const r = DB.setDonate(req.body || {});
   if (r.error) return res.status(400).json({ error: r.error });
-  DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay });
+  DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay, stripe: r.donate.stripeOn });
   res.json(r);
 });
+// Who donated (Stripe). Visible to whoever can see users.
+app.get("/api/admin/donations", requirePerm("users.view"), (req, res) =>
+  res.json({ items: DB.listDonations(), summary: DB.donationSummary(), stripe: { configured: Stripe.stripeConfigured(), testMode: Stripe.stripeTestMode() } }));
 app.get("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) =>
   res.json({ items: DB.listAnnouncements({ activeOnly: false }), totalUsers: DB.overview().totalUsers }));
 app.post("/api/admin/announcements", requirePerm("announcements.manage"), (req, res) => {

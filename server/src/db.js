@@ -395,9 +395,11 @@ export function getDonate() {
     promptpay: getSetting("donate_promptpay", ""),
     name: getSetting("donate_name", ""),
     link: getSetting("donate_link", ""),
+    stripeOn: getSetting("donate_stripe_on", "1") === "1",
   };
 }
-export function setDonate({ promptpay, name, link }) {
+export function setDonate({ promptpay, name, link, stripeOn }) {
+  if (stripeOn !== undefined) setSetting("donate_stripe_on", stripeOn ? "1" : "0");
   const pp = String(promptpay || "").trim();
   if (pp && !normalizePromptPay(pp)) return { error: "invalid_promptpay" };
   const ln = String(link || "").trim();
@@ -407,6 +409,52 @@ export function setDonate({ promptpay, name, link }) {
   setSetting("donate_link", ln.slice(0, 500));
   return { donate: getDonate() };
 }
+
+/* ---------- Donations via Stripe Checkout (recorded from the webhook) ---------- */
+db.exec(`
+  CREATE TABLE IF NOT EXISTS donations (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id  TEXT NOT NULL UNIQUE,              -- Stripe Checkout Session id (cs_…)
+    user_id     TEXT,                              -- GooDoo user (NULL = donated without signing in)
+    amount      INTEGER NOT NULL,                  -- smallest unit (satang)
+    currency    TEXT NOT NULL DEFAULT 'thb',
+    status      TEXT NOT NULL,                     -- pending | paid | failed
+    livemode    INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    paid_at     TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_donations_user ON donations(user_id);
+`);
+/** Upsert by Checkout Session id (webhooks can repeat or arrive out of order; 'paid' is final). */
+export function recordDonation({ sessionId, userId, amount, currency, status, livemode }) {
+  db.prepare(`
+    INSERT INTO donations (session_id, user_id, amount, currency, status, livemode, paid_at)
+    VALUES (?, ?, ?, ?, ?, ?, CASE WHEN ? = 'paid' THEN datetime('now') END)
+    ON CONFLICT(session_id) DO UPDATE SET
+      status  = CASE WHEN donations.status = 'paid' THEN 'paid' ELSE excluded.status END,
+      paid_at = COALESCE(donations.paid_at, excluded.paid_at),
+      user_id = COALESCE(donations.user_id, excluded.user_id)
+  `).run(sessionId, userId && getUser(userId) ? userId : null, Math.round(amount) || 0,
+    String(currency || "thb").toLowerCase(), status, livemode ? 1 : 0, status);
+  return db.prepare(`SELECT * FROM donations WHERE session_id = ?`).get(sessionId);
+}
+/** Recent donations with the donor's name (live payments first-class; test ones flagged). */
+export function listDonations(limit = 200) {
+  return db.prepare(`
+    SELECT d.*, u.display_name, u.picture_url FROM donations d
+    LEFT JOIN users u ON u.id = d.user_id
+    ORDER BY d.id DESC LIMIT ?`).all(limit);
+}
+export function donationSummary() {
+  return db.prepare(`
+    SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total, COUNT(DISTINCT user_id) AS donors
+    FROM donations WHERE status = 'paid' AND livemode = 1`).get();
+}
+export function userDonations(userId) {
+  return db.prepare(`SELECT amount, currency, status, livemode, created_at, paid_at FROM donations WHERE user_id = ? ORDER BY id DESC`).all(userId);
+}
+/** A supporter = at least one paid, live donation. */
+export const isDonor = (userId) => !!db.prepare(`SELECT 1 FROM donations WHERE user_id = ? AND status = 'paid' AND livemode = 1 LIMIT 1`).get(userId);
 
 /* ---------- Events ---------- */
 export function logEvent(userId, type, meta) {
@@ -433,7 +481,9 @@ export function listUsersWithStats() {
            u.is_admin, u.created_at, u.last_login_at,
            COUNT(e.id) AS event_count,
            MAX(e.created_at) AS last_active,
-           COUNT(DISTINCT substr(e.created_at,1,10)) AS active_days
+           COUNT(DISTINCT substr(e.created_at,1,10)) AS active_days,
+           (SELECT COALESCE(SUM(d.amount), 0) FROM donations d
+             WHERE d.user_id = u.id AND d.status = 'paid' AND d.livemode = 1) AS donated
     FROM users u
     LEFT JOIN events e ON e.user_id = u.id
     GROUP BY u.id
@@ -468,7 +518,7 @@ export function userDetail(id) {
     GROUP BY type, name
     ORDER BY n DESC
   `).all(id);
-  return { user, total, byType, daily, recent, content };
+  return { user, total, byType, daily, recent, content, donations: userDonations(id) };
 }
 
 /* ---------- Announcements (admin -> users) ---------- */

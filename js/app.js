@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v26"). */
-const WEB_BUILD = 27;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v28"). */
+const WEB_BUILD = 28;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1074,12 +1074,69 @@ async function loadDonate() {
     if (!r.ok) return;
     DONATE = await r.json();
   } catch (_) { return; }
-  const on = !!(DONATE && DONATE.enabled);
+  // Inside the native app only the PromptPay QR / link counts (Stripe is web-only).
+  const on = !!(DONATE && (DONATE.qr || DONATE.link || (DONATE.stripe && !IN_NATIVE_APP)));
   $("#donateBtn").hidden = !on;
   $("#donateCard").hidden = !on;
+  // Back from Stripe Checkout: say thanks once and refresh the supporter badge.
+  if (/[?&]donated=1\b/.test(location.search)) {
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (on) openDonate(true);
+    setTimeout(refreshDonor, 4000);   // the webhook usually lands within a few seconds
+  }
 }
-function openDonate() {
+async function refreshDonor() {
+  try {
+    const r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.user && AUTH.user) { AUTH.user.donor = j.user.donor; renderAccount(); }
+  } catch (_) {}
+}
+// Stripe (card / PromptPay with the donor's name recorded) is web-only: store rules don't allow
+// a developer tip jar with outside payments inside the Android/iOS app.
+const IN_NATIVE_APP = !!window.GooDooNative;
+let dnAmount = 0;
+function setDnAmount(v) {
+  dnAmount = v;
+  $("#dnAmount").value = v || "";
+  for (const b of $("#dnAmts").children) b.classList.toggle("on", Number(b.dataset.v) === v);
+}
+function renderStripeDonate() {
+  const s = DONATE && DONATE.stripe;
+  const on = !!s && !IN_NATIVE_APP;
+  $("#dnStripe").hidden = !on;
+  $("#dnOr").hidden = !(on && DONATE.qr);
+  if (!on) return;
+  const amts = $("#dnAmts"); amts.innerHTML = "";
+  for (const v of s.presets) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "dn-amt"; b.dataset.v = v; b.textContent = "฿" + v;
+    b.addEventListener("click", () => setDnAmount(v));
+    amts.appendChild(b);
+  }
+  const inp = $("#dnAmount"); inp.min = s.min; inp.max = s.max; inp.placeholder = t("dn_other");
+  $("#dnNote").textContent = t("dn_stripe_note", { min: s.min });
+  setDnAmount(dnAmount || s.presets[1] || s.min);
+}
+$("#dnAmount").addEventListener("input", (e) => setDnAmount(Math.floor(Number(e.target.value)) || 0));
+$("#dnPay").addEventListener("click", async () => {
+  const s = DONATE && DONATE.stripe; if (!s) return;
+  if (!(dnAmount >= s.min && dnAmount <= s.max)) { alert(t("dn_min", { min: s.min, max: s.max })); return; }
+  const btn = $("#dnPay"); btn.disabled = true;
+  try {
+    const r = await fetch("/api/donate/checkout", { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount: dnAmount, from: location.pathname.startsWith("/app") ? "app" : "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.url) throw new Error(j.error || "http " + r.status);
+    track("donate_checkout", { amount: dnAmount });
+    location.href = j.url;
+  } catch (_) { alert(t("dn_fail")); btn.disabled = false; }
+});
+function openDonate(thanks) {
   if (!DONATE || !DONATE.enabled) return;
+  $("#dnThanks").hidden = thanks !== true;
+  $("#dnPay").disabled = false;
+  renderStripeDonate();
   const box = $("#dnQr"); box.innerHTML = "";
   if (DONATE.qr && window.qrcode) {
     const q = qrcode(0, "M"); q.addData(DONATE.qr); q.make();
@@ -1087,13 +1144,14 @@ function openDonate() {
     box.hidden = false;
   } else box.hidden = true;
   $("#dnName").textContent = DONATE.qr ? "PromptPay" + (DONATE.name ? " · " + DONATE.name : "") : "";
+  $("#dnHow").hidden = !DONATE.qr;
   const ln = $("#dnLink"); ln.hidden = !DONATE.link;
   ln.onclick = () => window.open(DONATE.link, "_blank", "noopener");
   $("#donate").hidden = false;
   track("donate_open", null);
 }
-$("#donateBtn").addEventListener("click", openDonate);
-$("#rowDonate").addEventListener("click", openDonate);
+$("#donateBtn").addEventListener("click", () => openDonate());
+$("#rowDonate").addEventListener("click", () => openDonate());
 $("#dnClose").addEventListener("click", () => { $("#donate").hidden = true; });
 $("#donate").addEventListener("click", (e) => { if (e.target.id === "donate") $("#donate").hidden = true; });
 
@@ -1195,6 +1253,7 @@ function renderAccount() {
   $("#deleteAccBtn").hidden = false;
   $("#accName").textContent = u.name || t("line_user");
   $("#accSub").textContent = u.phone ? `LINE · ${u.phone}` : t("acc_line");
+  $("#accDonor").hidden = !u.donor;
   const av = $("#accAvatar");
   if (u.picture) av.src = u.picture; else av.removeAttribute("src");
 }

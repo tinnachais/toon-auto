@@ -112,6 +112,7 @@
   @media (max-width:700px){ .fb-item{grid-template-columns:1fr} .fb-item .acts{flex-direction:row;flex-wrap:wrap} }
   .donate-card{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;padding:18px;margin-bottom:18px;align-items:start}
   .donate-card h3{margin:0 0 4px;font-size:16px}
+  .badge.donor{background:rgba(255,45,85,.12);color:#e0244d;border-color:transparent}
   .donate-card .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
   .donate-card .fields{display:grid;gap:10px}
   .donate-card label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
@@ -273,6 +274,20 @@
       </div>
     </section>
 
+    <!-- Donations made through Stripe Checkout (who donated, how much) -->
+    <section data-panel="donations" hidden>
+      <div class="card fb-status" id="dnStripeStatus"></div>
+      <div class="tiles" id="dnTiles"></div>
+      <h2>รายการบริจาค</h2>
+      <p class="muted" style="margin:-6px 0 12px;font-size:13px">ผู้ที่ล็อกอินอยู่ตอนบริจาคจะได้ป้าย ❤ ผู้สนับสนุน · คลิกชื่อเพื่อดูการใช้งานรายคน · การสแกน QR พร้อมเพย์ตรงไม่มีชื่อผู้โอน จึงไม่แสดงที่นี่</p>
+      <div class="card scroll-x">
+        <table>
+          <thead><tr><th>ผู้บริจาค</th><th class="num">จำนวน</th><th>สถานะ</th><th>เวลา</th></tr></thead>
+          <tbody id="donations"></tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Facebook Page posts: approve Kitti's drafts, compose, schedule, queue -->
     <section data-panel="social" hidden>
       <div class="card fb-status" id="fbStatus"></div>
@@ -379,7 +394,7 @@ const errText = (e) => ERR[e && e.code] || "เกิดข้อผิดพล
 const EV = {
   login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ", open_web: "เปิดเว็บ",
   play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ", play_podcast: "ฟังพอดแคสต์",
-  listen_time: "เวลาฟัง", play_local: "ดูหนังในรถ", donate_open: "เปิดหน้าสนับสนุน",
+  listen_time: "เวลาฟัง", play_local: "ดูหนังในรถ", donate_open: "เปิดหน้าสนับสนุน", donate_checkout: "กดบริจาคผ่าน Stripe",
   announcement_read: "อ่านประกาศ", otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
 };
 const AUD = {
@@ -531,6 +546,7 @@ const TAB_ICON = {
   admins: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/></svg>',
   roles: '<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
   audit: '<svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+  donations: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
   social: '<svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v2H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>',
   settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
@@ -540,6 +556,7 @@ const TABS = [
   { key: "admins", label: "ผู้ดูแล", show: () => can("admins.manage"), load: loadAdmins },
   { key: "roles", label: "บทบาทและสิทธิ์", show: () => can("admins.manage"), load: loadRoles },
   { key: "audit", label: "บันทึกการทำงาน", show: () => can("audit.view"), load: loadAudit },
+  { key: "donations", label: "ผู้บริจาค", show: () => can("users.view"), load: loadDonations },
   { key: "social", label: "โพสต์ Facebook", show: () => can("social.manage"), load: loadSocial },
   { key: "settings", label: "ตั้งค่าระบบ", show: () => can("settings.manage"), load: () => Promise.all([loadStoreLinks(), loadDonate()]) },
 ];
@@ -557,7 +574,7 @@ function buildTabs() {
 }
 
 /* ---------- routes: every page has its own URL ----------
-   /admin/<tab> (overview, announcements, social, admins, roles, audit, settings)
+   /admin/<tab> (overview, announcements, donations, social, admins, roles, audit, settings)
    /admin/users/<id>  per-user usage. Works with reload, shared links and back/forward. */
 const ADMIN_BASE = "/admin";
 function currentRoute() {
@@ -731,8 +748,17 @@ async function loadStoreLinks() {
 /* Donation settings: PromptPay QR (any amount) shown in the app and on the landing page. */
 async function loadDonate() {
   const box = $("#donateCard");
-  const [{ donate }, pub] = await Promise.all([api("/api/admin/donate"), api("/api/donate")]);
+  const [{ donate, stripe }, pub] = await Promise.all([api("/api/admin/donate"), api("/api/donate")]);
   box.hidden = false; box.innerHTML = "";
+  // Stripe Checkout (card / PromptPay, donor recorded → supporter badge). Keys are set on the server only.
+  const stOn = el("input", { type: "checkbox", checked: donate.stripeOn ? true : null, disabled: stripe.configured ? null : true });
+  const stripeRow = el("label", {}, [
+    el("span", { class: "store-row" }, ["บริจาคผ่าน Stripe (บัตร / พร้อมเพย์ · ขั้นต่ำ 20 บาท)",
+      el("span", { class: "sw" }, [stOn, el("span", { class: "sw-lbl", text: "เปิดใช้" })])]),
+    stripe.configured
+      ? el("span", { class: "muted", style: "font-weight:600", text: (stripe.testMode ? "เชื่อมแล้ว (โหมดทดสอบ)" : "เชื่อมแล้ว") + " · ปุ่มนี้แสดงบนเว็บเท่านั้น ไม่แสดงในแอป Android ตามกฎ Google Play" })
+      : el("span", { class: "muted", style: "font-weight:600", text: "ยังไม่ได้ใส่คีย์ Stripe: รัน deploy\\set-stripe.ps1 ก่อน" }),
+  ]);
   const pp = el("input", { value: donate.promptpay || "", placeholder: "เช่น 0812345678", inputmode: "numeric" });
   const nm = el("input", { value: donate.name || "", placeholder: "ชื่อบัญชีที่แสดง เช่น GooDoo" });
   const ln = el("input", { value: donate.link || "", placeholder: "https://… (ไม่บังคับ)" });
@@ -749,9 +775,10 @@ async function loadDonate() {
       el("div", { class: "fields" }, [
         el("label", {}, ["พร้อมเพย์ (เบอร์มือถือ / เลข 13 หลัก)", pp]),
         el("label", {}, ["ชื่อที่แสดงใต้ QR", nm]),
-        el("label", {}, ["ลิงก์จ่ายด้วยบัตร เช่น Stripe Payment Link", ln]),
+        stripeRow,
+        el("label", {}, ["ลิงก์จ่ายด้วยบัตรแบบเดิม เช่น Stripe Payment Link (ไม่บังคับ, ไม่บันทึกชื่อผู้บริจาค)", ln]),
         el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
-          try { await post("/api/admin/donate", { promptpay: pp.value, name: nm.value, link: ln.value }); await loadDonate(); alert("บันทึกแล้ว"); }
+          try { await post("/api/admin/donate", { promptpay: pp.value, name: nm.value, link: ln.value, stripeOn: stOn.checked }); await loadDonate(); alert("บันทึกแล้ว"); }
           catch (e) { alert(errText(e)); }
         } })),
       ]),
@@ -785,7 +812,7 @@ async function loadUsers() {
   if (!users.length) { tb.append(el("tr", {}, el("td", { colspan: 7, class: "empty", text: "ยังไม่มีผู้ใช้" }))); return; }
   users.forEach((u) => {
     const tr = el("tr", { class: "click" + (u.id === selected ? " sel" : ""), onclick: () => goUser(u.id) }, [
-      el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id })])),
+      el("td", {}, el("div", { class: "u" }, [avatar(u), el("span", { text: u.display_name || u.id }), donorBadge(u.donated)])),
       el("td", {}, u.phone
         ? [el("span", { class: "phone", text: fmtPhone(u.phone) }), u.phone_verified_at ? el("span", { class: "vok", title: "ยืนยันแล้ว " + fmt(u.phone_verified_at), text: "✓" }) : null]
         : el("span", { class: "faint", text: "—" })),
@@ -847,6 +874,36 @@ function contentSection(rows) {
   return wrap;
 }
 
+/* ---------- donations (Stripe) ---------- */
+const baht = (satang) => "฿" + (Number(satang || 0) / 100).toLocaleString("th-TH", { maximumFractionDigits: 2 });
+// "❤ ผู้สนับสนุน" next to anyone with a paid donation (amount in satang).
+const donorBadge = (satang) => satang > 0 ? el("span", { class: "badge donor", style: "margin-left:6px", title: "บริจาครวม " + baht(satang), text: "❤ ผู้สนับสนุน" }) : null;
+const DN_STATUS = { paid: ["badge on", "ได้รับแล้ว"], pending: ["badge warn", "รอชำระ"], failed: ["badge off", "ไม่สำเร็จ/หมดเวลา"] };
+async function loadDonations() {
+  const { items, summary, stripe } = await api("/api/admin/donations");
+  const st = $("#dnStripeStatus"); st.innerHTML = "";
+  if (!stripe.configured) st.append(el("span", { class: "badge warn", text: "ยังไม่ได้เชื่อม Stripe" }), el("span", { class: "muted", text: " ใส่คีย์ด้วย deploy\\set-stripe.ps1 แล้วปุ่มบริจาคผ่าน Stripe จะขึ้นในแอปและหน้าเว็บ" }));
+  else st.append(el("span", { class: "badge live", text: stripe.testMode ? "Stripe โหมดทดสอบ" : "เชื่อม Stripe แล้ว" }),
+    el("span", { class: "muted", text: stripe.testMode ? " รายการทดสอบไม่นับเป็นผู้สนับสนุน" : " เปิด/ปิดปุ่มบริจาคได้ที่ ตั้งค่าระบบ" }));
+  const tiles = $("#dnTiles"); tiles.innerHTML = "";
+  [["ยอดบริจาครวม", baht(summary.total)], ["จำนวนครั้ง", n(summary.count)], ["ผู้สนับสนุน (ล็อกอิน)", n(summary.donors)]]
+    .forEach(([k, v]) => tiles.append(el("div", { class: "tile" }, [el("div", { class: "k", text: k }), el("div", { class: "v", text: v })])));
+  const tb = $("#donations"); tb.innerHTML = "";
+  if (!items.length) { tb.append(el("tr", {}, el("td", { colspan: 4, class: "empty", text: "ยังไม่มีการบริจาคผ่าน Stripe" }))); return; }
+  items.forEach((d) => {
+    const [cls, label] = DN_STATUS[d.status] || ["badge", d.status];
+    const who = d.user_id
+      ? el("div", { class: "u" }, [avatar(d), el("span", { text: d.display_name || d.user_id })])
+      : el("span", { class: "faint", text: "ไม่ได้ล็อกอิน" });
+    tb.append(el("tr", { class: d.user_id ? "click" : "", onclick: d.user_id ? () => goUser(d.user_id) : null }, [
+      el("td", {}, who),
+      el("td", { class: "num", text: baht(d.amount) }),
+      el("td", {}, [el("span", { class: cls, text: label }), d.livemode ? null : el("span", { class: "badge", style: "margin-left:6px", text: "ทดสอบ" })]),
+      el("td", { class: "faint", text: fmt(d.paid_at || d.created_at) }),
+    ]));
+  });
+}
+
 /* Per-user usage lives on its own page: /admin/users/<id>. */
 let cameFromList = false;
 function goUser(id) { cameFromList = true; navigate(`${ADMIN_BASE}/users/${encodeURIComponent(id)}`); }
@@ -864,8 +921,11 @@ async function openUser(id) {
   let d; try { d = await api("/api/admin/users/" + encodeURIComponent(id)); } catch (_) { box.innerHTML = '<div class="empty">โหลดไม่สำเร็จ</div>'; return; }
   box.innerHTML = "";
   const u = d.user;
+  const paid = (d.donations || []).filter((x) => x.status === "paid" && x.livemode);
+  const donated = paid.reduce((s, x) => s + x.amount, 0);
   box.append(el("div", { class: "dhead" }, [avatar(u), el("div", {}, [
-    el("div", { class: "nm", text: u.display_name || "(ไม่มีชื่อ)" }),
+    el("div", { class: "nm" }, [u.display_name || "(ไม่มีชื่อ)", donorBadge(donated)]),
+    paid.length ? el("div", { class: "muted", style: "font-size:13px", text: `บริจาค ${n(paid.length)} ครั้ง รวม ${baht(donated)} · ล่าสุด ${fmt(paid[0].paid_at || paid[0].created_at)}` }) : null,
     u.phone ? el("div", { class: "muted", style: "font-size:13px", text: "📱 " + fmtPhone(u.phone) + (u.phone_verified_at ? " (ยืนยันแล้ว)" : "") }) : el("div", { class: "faint", style: "font-size:13px", text: "ยังไม่ยืนยันเบอร์" }),
     u.email ? el("div", { class: "muted", style: "font-size:13px", text: u.email }) : null,
     el("code", { text: u.id }),

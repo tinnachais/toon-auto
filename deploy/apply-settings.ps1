@@ -8,9 +8,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $allowed = @('LINE_CHANNEL_ID', 'LINE_CHANNEL_SECRET', 'THAIBULKSMS_API_KEY', 'THAIBULKSMS_API_SECRET',
              'ADMIN_LINE_IDS', 'SMS_SENDER', 'LINE_REQUEST_EMAIL', 'SMS_PROVIDER', 'REQUIRE_PHONE',
-             'FB_PAGE_ID', 'FB_PAGE_TOKEN', 'GOODOO_AUTOMATION_TOKEN')
+             'FB_PAGE_ID', 'FB_PAGE_TOKEN', 'GOODOO_AUTOMATION_TOKEN',
+             'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET')
 
-$incoming = [Console]::In.ReadToEnd() -split "`r?`n" | Where-Object { $_ -match '^[A-Z_]+=' }
+# A PowerShell pipe on the sending side may prepend a BOM; strip it so the first key isn't lost.
+$incoming = [Console]::In.ReadToEnd().TrimStart([char]0xFEFF) -split "`r?`n" |
+  ForEach-Object { $_.Trim([char]0xFEFF, ' ') } | Where-Object { $_ -match '^[A-Z_]+=' }
 $lines = [System.Collections.Generic.List[string]]::new()
 foreach ($l in (Get-Content $EnvFile)) { $lines.Add($l) }
 
