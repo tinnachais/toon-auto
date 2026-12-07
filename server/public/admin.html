@@ -394,7 +394,7 @@ const errText = (e) => ERR[e && e.code] || "เกิดข้อผิดพล
 const EV = {
   login: "เข้าสู่ระบบ", app_open: "เปิดแอป", view: "สลับแท็บ", open_service: "เปิดบริการ", open_web: "เปิดเว็บ",
   play_channel: "ดูช่อง IPTV", play_station: "ฟังวิทยุ", play_video: "ดูวิดีโอ", play_podcast: "ฟังพอดแคสต์",
-  listen_time: "เวลาฟัง", play_local: "ดูหนังในรถ", donate_open: "เปิดหน้าสนับสนุน", donate_checkout: "กดบริจาคผ่าน Stripe",
+  listen_time: "เวลาฟัง", play_local: "ดูหนังในรถ", donate_open: "เปิดหน้าสนับสนุน", donate_checkout: "กดบริจาคผ่าน Stripe", open_site: "เปิดเว็บไซต์จากแอป",
   announcement_read: "อ่านประกาศ", otp_requested: "ขอรหัส OTP", phone_verified: "ยืนยันเบอร์แล้ว",
 };
 const AUD = {
@@ -759,6 +759,13 @@ async function loadDonate() {
       ? el("span", { class: "muted", style: "font-weight:600", text: (stripe.testMode ? "เชื่อมแล้ว (โหมดทดสอบ)" : "เชื่อมแล้ว") + " · ปุ่มนี้แสดงบนเว็บเท่านั้น ไม่แสดงในแอป Android ตามกฎ Google Play" })
       : el("span", { class: "muted", style: "font-weight:600", text: "ยังไม่ได้ใส่คีย์ Stripe: รัน deploy\\set-stripe.ps1 ก่อน" }),
   ]);
+  // In the Android/iOS app the heart button opens goodoo.tv's donate card (donations happen on the web).
+  const inApp = el("input", { type: "checkbox", checked: donate.inAppOn ? true : null });
+  const inAppRow = el("label", {}, [
+    el("span", { class: "store-row" }, ["ลิงก์ \"เว็บไซต์ GooDoo\" ในแอปมือถือ (หน้าตั้งค่า → เปิด goodoo.tv)",
+      el("span", { class: "sw" }, [inApp, el("span", { class: "sw-lbl", text: "แสดง" })])]),
+    el("span", { class: "muted", style: "font-weight:600", text: "ในแอปไม่มีคำว่าบริจาค ผู้ใช้กดไปบริจาคบนเว็บเองได้ในชื่อของตัวเอง · ถ้า Google Play / App Store ทัก ปิดสวิตช์นี้ได้ทันที ไม่ต้องออกแอปใหม่" }),
+  ]);
   const pp = el("input", { value: donate.promptpay || "", placeholder: "เช่น 0812345678", inputmode: "numeric" });
   const nm = el("input", { value: donate.name || "", placeholder: "ชื่อบัญชีที่แสดง เช่น GooDoo" });
   const ln = el("input", { value: donate.link || "", placeholder: "https://… (ไม่บังคับ)" });
@@ -776,9 +783,10 @@ async function loadDonate() {
         el("label", {}, ["พร้อมเพย์ (เบอร์มือถือ / เลข 13 หลัก)", pp]),
         el("label", {}, ["ชื่อที่แสดงใต้ QR", nm]),
         stripeRow,
+        inAppRow,
         el("label", {}, ["ลิงก์จ่ายด้วยบัตรแบบเดิม เช่น Stripe Payment Link (ไม่บังคับ, ไม่บันทึกชื่อผู้บริจาค)", ln]),
         el("div", {}, el("button", { class: "btn primary", text: "บันทึก", onclick: async () => {
-          try { await post("/api/admin/donate", { promptpay: pp.value, name: nm.value, link: ln.value, stripeOn: stOn.checked }); await loadDonate(); alert("บันทึกแล้ว"); }
+          try { await post("/api/admin/donate", { promptpay: pp.value, name: nm.value, link: ln.value, stripeOn: stOn.checked, inAppOn: inApp.checked }); await loadDonate(); alert("บันทึกแล้ว"); }
           catch (e) { alert(errText(e)); }
         } })),
       ]),

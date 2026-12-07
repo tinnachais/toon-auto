@@ -302,6 +302,7 @@ app.get("/api/donate", (req, res) => {
     name: d.name || null,
     link: d.link || null,
     stripe: stripe ? { min: DONATE_MIN, max: DONATE_MAX, presets: DONATE_PRESETS } : null,
+    inApp: d.inAppOn,
   });
 });
 // Start a Stripe Checkout donation; signed-in users are linked so they get the supporter badge.
@@ -496,7 +497,7 @@ app.get("/api/admin/donate", requirePerm("settings.manage"), (req, res) =>
 app.post("/api/admin/donate", requirePerm("settings.manage"), (req, res) => {
   const r = DB.setDonate(req.body || {});
   if (r.error) return res.status(400).json({ error: r.error });
-  DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay, stripe: r.donate.stripeOn });
+  DB.audit(req.admin.id, "donate.update", { name: r.donate.name, link: !!r.donate.link, promptpay: !!r.donate.promptpay, stripe: r.donate.stripeOn, inApp: r.donate.inAppOn });
   res.json(r);
 });
 // Who donated (Stripe). Visible to whoever can see users.

@@ -498,8 +498,8 @@ function initSettings() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v30"). */
-const WEB_BUILD = 30;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v31"). */
+const WEB_BUILD = 31;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1074,10 +1074,12 @@ async function loadDonate() {
     if (!r.ok) return;
     DONATE = await r.json();
   } catch (_) { return; }
-  // Inside the native app only the PromptPay QR / link counts (Stripe is web-only).
-  const on = !!(DONATE && (DONATE.qr || DONATE.link || (DONATE.stripe && !IN_NATIVE_APP)));
+  // Inside the Android/iOS app there is no donate UI at all: only a plain "website" row in Settings
+  // (switchable in admin). Donating happens on goodoo.tv.
+  const on = !!DONATE && !IN_NATIVE_APP && !!(DONATE.qr || DONATE.link || DONATE.stripe);
   $("#donateBtn").hidden = !on;
   $("#donateCard").hidden = !on;
+  $("#siteCard").hidden = !(IN_NATIVE_APP && DONATE && DONATE.inApp);
   // Back from Stripe Checkout: say thanks once and refresh the supporter badge.
   if (/[?&]donated=1\b/.test(location.search)) {
     history.replaceState(null, "", location.pathname + location.hash);
@@ -1089,6 +1091,11 @@ async function loadDonate() {
     if (on) openDonate();
   }
 }
+function backFromWebDonate() {
+  if (document.visibilityState === "visible" && donateOpenedWeb) { donateOpenedWeb = false; refreshDonor(); }
+}
+document.addEventListener("visibilitychange", backFromWebDonate);
+addEventListener("focus", backFromWebDonate);
 async function refreshDonor() {
   try {
     const r = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
@@ -1137,8 +1144,16 @@ $("#dnPay").addEventListener("click", async () => {
     location.href = j.url;
   } catch (_) { alert(t("dn_fail")); btn.disabled = false; }
 });
+// App: "เว็บไซต์ GooDoo" opens goodoo.tv in the app's browser, which shares this login (so a
+// donation there is in the user's name); the supporter badge is re-checked when they come back.
+let donateOpenedWeb = false;
+$("#rowSite").addEventListener("click", () => {
+  donateOpenedWeb = true;
+  track("open_site", null);
+  window.open(location.origin + "/", "_blank", "noopener");
+});
 function openDonate(thanks) {
-  if (!DONATE || !DONATE.enabled) return;
+  if (!DONATE || !DONATE.enabled || IN_NATIVE_APP) return;
   $("#dnThanks").hidden = thanks !== true;
   $("#dnPay").disabled = false;
   renderStripeDonate();

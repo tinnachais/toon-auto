@@ -396,10 +396,12 @@ export function getDonate() {
     name: getSetting("donate_name", ""),
     link: getSetting("donate_link", ""),
     stripeOn: getSetting("donate_stripe_on", "1") === "1",
+    inAppOn: getSetting("donate_in_app", "1") === "1",   // donate button in the Android/iOS app (opens goodoo.tv)
   };
 }
-export function setDonate({ promptpay, name, link, stripeOn }) {
+export function setDonate({ promptpay, name, link, stripeOn, inAppOn }) {
   if (stripeOn !== undefined) setSetting("donate_stripe_on", stripeOn ? "1" : "0");
+  if (inAppOn !== undefined) setSetting("donate_in_app", inAppOn ? "1" : "0");
   const pp = String(promptpay || "").trim();
   if (pp && !normalizePromptPay(pp)) return { error: "invalid_promptpay" };
   const ln = String(link || "").trim();
