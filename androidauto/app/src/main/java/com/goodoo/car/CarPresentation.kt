@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ArrayAdapter
@@ -65,11 +66,40 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             webChromeClient = FsChromeClient(content)
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) = pushRightInset()
+                // Netflix/Disney+/Prime/Max refuse the WebView's mobile user-agent: give them a
+                // desktop one, and the WebView default back for everything else.
+                override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+                    if (!req.isForMainFrame) return false
+                    if (WebCompat.appFor(req.url.toString()) != null) { blockAppOnly(req.url.toString()); return true }
+                    return WebCompat.switchUaFor(view, req.url.toString(), null)
+                }
+                // Backup for navigations that skip shouldOverrideUrlLoading (e.g. window.open).
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    if (WebCompat.appFor(url) != null) {
+                        view.stopLoading()
+                        if (view.canGoBack()) view.goBack() else view.loadUrl(Config.CAR_URL)
+                        blockAppOnly(url)
+                    }
+                }
             }
             loadUrl(Config.CAR_URL)   // ?car=1 → the web app's compact car layout
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webHolder = FrameLayout(ctx).apply { addView(webView, FrameLayout.LayoutParams(MATCH, MATCH)) }
+        notice = TextView(ctx).apply {
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setPadding(40, 24, 40, 24)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor("#F0141820")); cornerRadius = 28f
+                setStroke(3, Color.parseColor("#FF3B3B"))
+            }
+            visibility = android.view.View.GONE
+        }
+        webHolder = FrameLayout(ctx).apply {
+            addView(webView, FrameLayout.LayoutParams(MATCH, MATCH))
+            addView(notice, FrameLayout.LayoutParams(WRAP, WRAP).apply { gravity = Gravity.CENTER; leftMargin = 48; rightMargin = 48 })
+        }
 
         fileList = ListView(ctx).apply { setBackgroundColor(Color.parseColor("#070A10")) }
         buildMirrorPage()
@@ -175,6 +205,24 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
 
     // The page is made bigger by the car display's density (CarSurfaceRenderer), not by scaling.
     private lateinit var webHolder: FrameLayout
+    private lateinit var notice: TextView
+    private val hideNotice = Runnable { notice.visibility = android.view.View.GONE; redraw() }
+
+    /** Netflix/Disney+/Prime/Max only play in their own phone apps; say so instead of opening them. */
+    private fun blockAppOnly(url: String?) {
+        val name = when {
+            url == null -> "บริการนี้"
+            url.contains("netflix") -> "Netflix"
+            url.contains("disneyplus") -> "Disney+"
+            url.contains("primevideo") -> "Prime Video"
+            else -> "Max"
+        }
+        notice.text = "$name ดูบนจอรถไม่ได้\nบริการนี้เล่นได้เฉพาะในแอปของ $name บนมือถือ"
+        notice.visibility = android.view.View.VISIBLE
+        notice.removeCallbacks(hideNotice)
+        notice.postDelayed(hideNotice, 4000)
+        redraw()
+    }
 
     /**
      * Push a fresh frame to the car after a page switch. Switches that come from the Android Auto

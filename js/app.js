@@ -149,7 +149,8 @@ const db = {
 const save = (k) => store.set(k, db[k]);
 
 const settings = Object.assign(
-  { theme: "dark", autoTheme: false, uiScale: null, desktopWeb: true, driving: false },
+  // desktopSite replaces the old desktopWeb flag, which was saved but never used (default on).
+  { theme: "dark", autoTheme: false, uiScale: null, desktopSite: false, driving: false },
   store.get("settings", {})
 );
 const saveSettings = () => store.set("settings", settings);
@@ -477,7 +478,14 @@ function initSettings() {
     const b = e.target.closest("button[data-val]"); if (b) changeLang(b.dataset.val);
   });
   setSwitch("swAutoTheme", settings.autoTheme);
-  setSwitch("swDesktop", settings.desktopWeb);
+  // เปิดเว็บแบบเดสก์ท็อป works through the Android app's in-app browser only; hide it elsewhere.
+  const canDesktop = !!(window.GooDooNative && typeof window.GooDooNative.setDesktopWeb === "function");
+  if (canDesktop) {
+    try { window.GooDooNative.setDesktopWeb(!!settings.desktopSite); } catch (_) {}
+  } else {
+    const row = $("#swDesktop").closest(".set-row"); if (row) row.style.display = "none";
+  }
+  setSwitch("swDesktop", settings.desktopSite);
   setSwitch("swDrive", settings.driving);
 
   $("#segTheme").addEventListener("click", (e) => {
@@ -493,7 +501,8 @@ function initSettings() {
     saveSettings(); applyTheme();
   });
   $("#swDesktop").addEventListener("click", () => {
-    settings.desktopWeb = !settings.desktopWeb; setSwitch("swDesktop", settings.desktopWeb); saveSettings();
+    settings.desktopSite = !settings.desktopSite; setSwitch("swDesktop", settings.desktopSite); saveSettings();
+    if (canDesktop) try { window.GooDooNative.setDesktopWeb(settings.desktopSite); } catch (_) {}
   });
   $("#swDrive").addEventListener("click", () => setDriving(!state.driving));
   const mf = $("#rowMediaFolder");
@@ -527,7 +536,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 37;
+const WEB_BUILD = 38;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");

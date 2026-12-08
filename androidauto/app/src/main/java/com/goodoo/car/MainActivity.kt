@@ -98,6 +98,7 @@ class MainActivity : Activity() {
     }
 
     private fun openInBrowser(url: String) {
+        WebCompat.appFor(url)?.let { WebCompat.openInApp(this, url, it); return }
         startActivity(Intent(this, BrowserActivity::class.java).putExtra(BrowserActivity.EXTRA_URL, url))
     }
 
@@ -176,6 +177,10 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun isMirroring(): Boolean = Mirror.active
+
+        /** Settings → เปิดเว็บแบบเดสก์ท็อป; the web app sends it on load and on every toggle. */
+        @JavascriptInterface
+        fun setDesktopWeb(on: Boolean) = Config.setDesktopWeb(this@MainActivity, on)
 
         /** Shown at the bottom of the web Settings screen, e.g. "1.4 (5)". */
         @JavascriptInterface

@@ -21,4 +21,10 @@ object Config {
 
     fun setMediaTreeUri(ctx: Context, uri: String) =
         prefs(ctx).edit().putString("mediaTree", uri).apply()
+
+    /** ตั้งค่า → เปิดเว็บแบบเดสก์ท็อป: sites in the in-app browser get the computer version. */
+    fun desktopWeb(ctx: Context): Boolean = prefs(ctx).getBoolean("desktopWeb", false)
+
+    fun setDesktopWeb(ctx: Context, on: Boolean) =
+        prefs(ctx).edit().putBoolean("desktopWeb", on).apply()
 }

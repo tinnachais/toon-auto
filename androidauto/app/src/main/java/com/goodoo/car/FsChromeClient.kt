@@ -2,6 +2,7 @@ package com.goodoo.car
 
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
 
@@ -22,6 +23,13 @@ open class FsChromeClient(private val host: FrameLayout) : WebChromeClient() {
         host.addView(view, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         host.keepScreenOn = true
+    }
+
+    // Netflix/Disney+/Prime play DRM video (Widevine); WebView denies it unless granted here.
+    // Only protected media is granted, nothing else (camera, mic, …).
+    override fun onPermissionRequest(request: PermissionRequest) {
+        val drm = request.resources.filter { it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID }
+        if (drm.isNotEmpty()) request.grant(drm.toTypedArray()) else request.deny()
     }
 
     override fun onHideCustomView() {
