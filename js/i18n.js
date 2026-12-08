@@ -2,7 +2,7 @@
 (function () {
   const I18N = {
     th: {
-      tab_browser: "ดูในแอพ", tab_watch: "ดูในรถ", tab_listen: "ฟังในรถ", tab_settings: "ตั้งค่า",
+      tab_browser: "ดูในแอพ", tab_watch: "ดูในรถ", tab_listen: "ฟังในรถ", tab_nav: "นำทาง", tab_settings: "ตั้งค่า",
       hello_late: "ดึกแล้ว ขับขี่ปลอดภัยนะ", hello_morning: "สวัสดีตอนเช้า", hello_afternoon: "สวัสดีตอนบ่าย", hello_evening: "สวัสดีตอนเย็น",
       hello_q: "วันนี้จะดูอะไรดี?",
       bell_title: "ข่าวสารจากทีมงาน", inbox_empty: "ยังไม่มีข่าวสาร",
@@ -67,7 +67,7 @@
       otp_need6: "กรุณากรอกรหัส OTP ให้ครบ", otp_ref: " (รหัสอ้างอิง {r})", otp_fail: "ยืนยันไม่สำเร็จ", otp_left: " (เหลือ {n} ครั้ง)",
     },
     en: {
-      tab_browser: "Browse", tab_watch: "Watch", tab_listen: "Listen", tab_settings: "Settings",
+      tab_browser: "Browse", tab_watch: "Watch", tab_listen: "Listen", tab_nav: "Navigate", tab_settings: "Settings",
       hello_late: "It's late — drive safe", hello_morning: "Good morning", hello_afternoon: "Good afternoon", hello_evening: "Good evening",
       hello_q: "What are we watching today?",
       bell_title: "News from the team", inbox_empty: "No news yet",
@@ -132,7 +132,7 @@
       otp_need6: "Enter the full OTP code", otp_ref: " (ref. {r})", otp_fail: "Couldn't verify", otp_left: " ({n} tries left)",
     },
     zh: {
-      tab_browser: "浏览", tab_watch: "观看", tab_listen: "收听", tab_settings: "设置",
+      tab_browser: "浏览", tab_watch: "观看", tab_listen: "收听", tab_nav: "导航", tab_settings: "设置",
       hello_late: "夜深了，注意驾驶安全", hello_morning: "早上好", hello_afternoon: "下午好", hello_evening: "晚上好",
       hello_q: "今天看点什么？",
       bell_title: "团队消息", inbox_empty: "暂无消息",

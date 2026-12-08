@@ -9,6 +9,7 @@ const ICON = {
   globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
   car: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5l1.6-4.3A3 3 0 0 1 8 6.3h8a3 3 0 0 1 2.9 1.9l1.6 4.3V17a1 1 0 0 1-1 1H18a1 1 0 0 1-1-1v-.6H7V17a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"/><path d="M3.8 12.5h16.4"/><circle cx="7.6" cy="14.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.4" cy="14.4" r="1.15" fill="currentColor" stroke="none"/></svg>',
   music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V5.8l10-2v10"/><circle cx="6.3" cy="17.5" r="2.7" fill="currentColor" stroke="none"/><circle cx="16.3" cy="15.3" r="2.7" fill="currentColor" stroke="none"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg>',
   sliders: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4"/><circle cx="16" cy="7" r="2.1" fill="currentColor" stroke="none"/><circle cx="8" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="14" cy="17" r="2.1" fill="currentColor" stroke="none"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/></svg>',
   go: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
@@ -228,6 +229,20 @@ $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest(".tab-btn[data-view]");
   if (b) switchView(b.dataset.view);
 });
+
+/* นำทาง: the iPhone app's own map screen (search, route, spoken guidance). Not on the car
+   screen, which has its own map button. */
+{
+  const nav = $("#navTab");
+  const can = window.GooDooNative && typeof window.GooDooNative.openNavigation === "function";
+  if (nav && can && !document.documentElement.classList.contains("car")) {
+    nav.hidden = false;
+    nav.addEventListener("click", () => {
+      try { window.GooDooNative.openNavigation(); } catch (_) {}
+      track("view", { view: "nav" });
+    });
+  }
+}
 
 /* ---------- Browser tab ---------- */
 function openService(url, meta) {
@@ -536,7 +551,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 39;
+const WEB_BUILD = 40;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");

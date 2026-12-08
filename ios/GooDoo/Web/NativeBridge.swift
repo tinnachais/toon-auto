@@ -75,6 +75,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
             pickMediaFolder: function () { post({ cmd: "pickMediaFolder" }); },
             setDesktopWeb: function (on) { post({ cmd: "setDesktopWeb", on: !!on }); },
             signInWithApple: function (nonce) { post({ cmd: "signInWithApple", nonce: String(nonce || "") }); },
+            openNavigation: function () { post({ cmd: "openNavigation" }); },
             playMovie: function (uri, title) { post({ cmd: "playMovie", uri: String(uri), title: String(title || "") }); }
           };
           window.__goodooSetMedia = function (n) {
@@ -106,6 +107,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
                       let json = String(data: data, encoding: .utf8) else { return }
                 self?.webView?.evaluateJavaScript("window.goodooAppleResult && window.goodooAppleResult(\(json));")
             }
+        case "openNavigation":
+            // Tab bar → นำทาง: the native map screen (search, route, spoken guidance).
+            host?.present(NavigationViewController(), animated: true)
         case "playMovie":
             guard let s = body["uri"] as? String, let url = URL(string: s), url.isFileURL,
                   LocalMedia.isInsideFolder(url) else { return }

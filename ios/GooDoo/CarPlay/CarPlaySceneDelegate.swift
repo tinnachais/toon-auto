@@ -6,10 +6,10 @@ import UIKit
 /// for the com.apple.developer.carplay-audio entitlement.
 ///
 /// With the navigation entitlement (com.apple.developer.carplay-maps) CarPlay instead hands the
-/// app a window to draw in, and the whole GooDoo web app is shown there (CarWebViewController),
-/// like on Android Auto. Our team doesn't hold that entitlement yet, so only Simulator builds
-/// get this mode (GooDoo/GooDoo-CarSim.entitlements).
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPSessionConfigurationDelegate {
+/// app a window to draw in, and GooDoo's car screen is shown there (CarScreenController: the web
+/// app and the navigation map), like on Android Auto. Our team doesn't hold that entitlement yet,
+/// so only Simulator builds get this mode (GooDoo/GooDoo-CarSim.entitlements).
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
 
     private var interfaceController: CPInterfaceController?
     private var thaiTemplate: CPListTemplate?
@@ -17,18 +17,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     private var favoriteTemplate: CPListTemplate?
     private var libraryObserver: NSObjectProtocol?
     private var carWindow: CPWindow?
-    private var carWeb: CarWebViewController?
-    private var session: CPSessionConfiguration?
+    private var carScreen: CarScreenController?
 
     // MARK: - Full GooDoo web on the car screen (navigation-app window)
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
         self.interfaceController = interfaceController
-        let web = CarWebViewController()
-        window.rootViewController = web
+        let screen = CarScreenController()
+        window.rootViewController = screen
         carWindow = window
-        carWeb = web
+        carScreen = screen
 
         // A navigation app's root template must be a map template; it only carries buttons here.
         let map = CPMapTemplate()
@@ -37,31 +36,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         map.trailingNavigationBarButtons = [radio]
         interfaceController.setRootTemplate(map, animated: false, completion: nil)
 
-        session = CPSessionConfiguration(delegate: self)
-        updateDriving()
         resumeIfInterrupted()
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
         rememberIfInterrupted()
+        carScreen?.disconnect()
         window.rootViewController = nil
         carWindow = nil
-        carWeb = nil
-        session = nil
+        carScreen = nil
         self.interfaceController = nil
         thaiTemplate = nil
-    }
-
-    /// CarPlay limits keyboards and long lists while the car is moving: treat that as driving.
-    private func updateDriving() {
-        let limited = session?.limitedUserInterfaces ?? []
-        carWeb?.setDriving(limited.contains(.keyboard))
-    }
-
-    func sessionConfiguration(_ sessionConfiguration: CPSessionConfiguration,
-                              limitedUserInterfacesChanged limitedUserInterfaces: CPLimitableUserInterface) {
-        updateDriving()
     }
 
     /// Thai radio as a CarPlay list on top of the web screen (the web's ฟังในรถ works too).

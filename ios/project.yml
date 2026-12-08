@@ -53,6 +53,12 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIBackgroundModes:
           - audio
+          # Spoken turn-by-turn guidance keeps going with the screen locked (NavigationEngine).
+          - location
+        NSLocationWhenInUseUsageDescription: GooDoo ใช้ตำแหน่งเพื่อนำทางไปยังจุดหมาย และเพื่อรู้ว่ารถจอดอยู่หรือไม่ ภาพวิดีโอบนจอรถจะแสดงเฉพาะตอนจอด
+        # Thai first: Apple Maps route instructions follow the app's language.
+        CFBundleDevelopmentRegion: th
+        CFBundleLocalizations: [th, en]
         # HTTPS only, no custom crypto: skips the export-compliance question on every upload
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:
@@ -68,6 +74,11 @@ targets:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Default
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+            # Car screen as a plain window (CarWindowSceneDelegate). Not a public SDK role: see
+            # that file and ios/README.md before shipping to the App Store.
+            UIWindowSceneSessionRoleCarPlay:
+              - UISceneConfigurationName: CarScreen
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarWindowSceneDelegate
             CPTemplateApplicationSceneSessionRoleApplication:
               - UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
