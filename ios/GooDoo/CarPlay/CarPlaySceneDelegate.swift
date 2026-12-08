@@ -4,13 +4,73 @@ import UIKit
 /// CarPlay audio app: Thai radio, international, recent and favourite stations -> Now Playing.
 /// Uses only audio-app templates (tab bar, list, now playing), as Apple requires
 /// for the com.apple.developer.carplay-audio entitlement.
-final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
+///
+/// With the navigation entitlement (com.apple.developer.carplay-maps) CarPlay instead hands the
+/// app a window to draw in, and the whole GooDoo web app is shown there (CarWebViewController),
+/// like on Android Auto. Our team doesn't hold that entitlement yet, so only Simulator builds
+/// get this mode (GooDoo/GooDoo-CarSim.entitlements).
+final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate, CPSessionConfigurationDelegate {
 
     private var interfaceController: CPInterfaceController?
     private var thaiTemplate: CPListTemplate?
     private var recentTemplate: CPListTemplate?
     private var favoriteTemplate: CPListTemplate?
     private var libraryObserver: NSObjectProtocol?
+    private var carWindow: CPWindow?
+    private var carWeb: CarWebViewController?
+    private var session: CPSessionConfiguration?
+
+    // MARK: - Full GooDoo web on the car screen (navigation-app window)
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
+                                  didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
+        self.interfaceController = interfaceController
+        let web = CarWebViewController()
+        window.rootViewController = web
+        carWindow = window
+        carWeb = web
+
+        // A navigation app's root template must be a map template; it only carries buttons here.
+        let map = CPMapTemplate()
+        map.automaticallyHidesNavigationBar = false
+        let radio = CPBarButton(title: "วิทยุ") { [weak self] _ in self?.showRadioList() }
+        map.trailingNavigationBarButtons = [radio]
+        interfaceController.setRootTemplate(map, animated: false, completion: nil)
+
+        session = CPSessionConfiguration(delegate: self)
+        updateDriving()
+        resumeIfInterrupted()
+    }
+
+    func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
+                                  didDisconnect interfaceController: CPInterfaceController, from window: CPWindow) {
+        rememberIfInterrupted()
+        window.rootViewController = nil
+        carWindow = nil
+        carWeb = nil
+        session = nil
+        self.interfaceController = nil
+        thaiTemplate = nil
+    }
+
+    /// CarPlay limits keyboards and long lists while the car is moving: treat that as driving.
+    private func updateDriving() {
+        let limited = session?.limitedUserInterfaces ?? []
+        carWeb?.setDriving(limited.contains(.keyboard))
+    }
+
+    func sessionConfiguration(_ sessionConfiguration: CPSessionConfiguration,
+                              limitedUserInterfacesChanged limitedUserInterfaces: CPLimitableUserInterface) {
+        updateDriving()
+    }
+
+    /// Thai radio as a CarPlay list on top of the web screen (the web's ฟังในรถ works too).
+    private func showRadioList() {
+        let thai = CPListTemplate(title: "วิทยุไทย", sections: [loadingSection()])
+        thaiTemplate = thai
+        interfaceController?.pushTemplate(thai, animated: true, completion: nil)
+        loadThaiStations()
+    }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {

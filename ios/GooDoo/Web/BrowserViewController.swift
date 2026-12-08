@@ -161,16 +161,16 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
 
     // MARK: - Scripts
 
-    private static let macSafariUA =
+    static let macSafariUA =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
-    private static let safariUA =
+    static let safariUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
     /// Same as HIDE_OPEN_APP_JS in the Android BrowserActivity: hides "Open app" style buttons and
     /// app-install banners now and whenever the page redraws (YouTube is a single-page site).
     /// Only short clickable labels are matched, so normal page content is left alone.
-    private static let hideOpenAppJS = """
+    static let hideOpenAppJS = """
     (function () {
       if (window.__gdNoOpenApp) return; window.__gdNoOpenApp = true;
       var css = document.createElement('style');
