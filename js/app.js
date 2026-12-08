@@ -536,7 +536,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 38;
+const WEB_BUILD = 39;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1231,8 +1231,37 @@ async function showLoginGate() {
   try {
     const c = await (await fetch("/api/config", { credentials: "same-origin" })).json();
     if (c.devLogin) $("#devLogin").hidden = false;
+    // Sign in with Apple: in the iPhone app only (its native sheet), when the server supports it.
+    if (c.apple && window.GooDooNative && typeof GooDooNative.signInWithApple === "function") {
+      $("#appleLogin").hidden = false;
+      $("#lgPrompt").dataset.i18n = "login_prompt_any";
+      $("#lgPrompt").textContent = t("login_prompt_any");
+    }
   } catch (_) {}
 }
+$("#appleLogin").addEventListener("click", async () => {
+  const btn = $("#appleLogin"); btn.disabled = true; $("#lgMsg").textContent = "";
+  try {
+    const r = await fetch("/auth/apple/nonce", { method: "POST", credentials: "same-origin" });
+    const { nonce } = await r.json();
+    GooDooNative.signInWithApple(nonce);   // answers through window.goodooAppleResult
+  } catch (_) { btn.disabled = false; $("#lgMsg").textContent = t("login_apple_fail"); }
+});
+window.goodooAppleResult = async (res) => {
+  const btn = $("#appleLogin");
+  if (!res || res.error) {
+    btn.disabled = false;
+    if (!res || res.error !== "cancelled") $("#lgMsg").textContent = t("login_apple_fail");
+    return;
+  }
+  try {
+    const r = await fetch("/auth/apple", { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(res) });
+    if (!r.ok) throw new Error("rejected");
+    $("#loginGate").hidden = true;
+    authInit();                            // signed in: same path as opening the app with a session
+  } catch (_) { btn.disabled = false; $("#lgMsg").textContent = t("login_apple_fail"); }
+};
 
 /* ---------- Mobile number + SMS OTP gate ---------- */
 // Server error code -> translated message (null when unknown).

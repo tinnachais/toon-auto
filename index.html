@@ -331,8 +331,11 @@
     <div class="lg-card">
       <img src="icons/icon.svg" alt="" class="lg-logo" />
       <h2>GooDoo</h2>
-      <p data-i18n="login_prompt">เข้าสู่ระบบด้วย LINE เพื่อเริ่มใช้งาน</p>
+      <p id="lgPrompt" data-i18n="login_prompt">เข้าสู่ระบบด้วย LINE เพื่อเริ่มใช้งาน</p>
+      <!-- Sign in with Apple: iPhone app only (App Store guideline 4.8) -->
+      <button class="btn-apple" id="appleLogin" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 1.43c0 1.14-.5 2.27-1.18 3.08-.74.9-1.99 1.57-2.99 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.57-2.27 1.21-2.98.8-.94 2.14-1.64 3.25-1.68.03.13.05.28.05.43zm4.56 15.71c-.03.07-.46 1.58-1.52 3.12-.94 1.34-1.94 2.71-3.43 2.71-1.52 0-1.9-.88-3.63-.88-1.7 0-2.3.91-3.67.91-1.38 0-2.33-1.26-3.43-2.8C3.96 18.38 2.92 15.57 2.92 12.92c0-4.28 2.8-6.55 5.55-6.55 1.45 0 2.68.95 3.6.95.87 0 2.22-1.01 3.9-1.01.62 0 2.89.06 4.38 2.19-.13.09-2.38 1.37-2.38 4.19 0 3.26 2.85 4.42 2.96 4.45z"/></svg> <span data-i18n="login_apple">ลงชื่อเข้าด้วย Apple</span></button>
       <a class="btn-line" href="/auth/line/login"><span data-ic="chat"></span> <span data-i18n="login_btn">เข้าสู่ระบบด้วย LINE</span></a>
+      <div class="pg-msg" id="lgMsg" role="status"></div>
       <a class="lg-dev" id="devLogin" href="/auth/dev" hidden data-i18n="dev_login">Dev login (ทดสอบในเครื่อง)</a>
       <div class="lg-lang" id="gateLang">
         <button data-val="th">ไทย</button><button data-val="en">English</button><button data-val="zh">中文</button>

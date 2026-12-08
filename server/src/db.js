@@ -51,6 +51,8 @@ db.exec(`
 try { db.exec(`ALTER TABLE users ADD COLUMN email TEXT`); } catch (_) { /* already exists */ }
 try { db.exec(`ALTER TABLE users ADD COLUMN phone TEXT`); } catch (_) {}
 try { db.exec(`ALTER TABLE users ADD COLUMN phone_verified_at TEXT`); } catch (_) {}
+// Sign in with Apple: refresh token, kept only to revoke it when the user deletes the account.
+try { db.exec(`ALTER TABLE users ADD COLUMN apple_refresh_token TEXT`); } catch (_) {}
 // Key/value settings edited in admin (e.g. the donation PromptPay ID).
 db.exec(`
   CREATE TABLE IF NOT EXISTS app_settings (
@@ -304,7 +306,7 @@ export function upsertUser({ id, displayName, pictureUrl, email, isAdmin }) {
     INSERT INTO users (id, display_name, picture_url, email, is_admin, last_login_at)
     VALUES (?, ?, ?, ?, ?, datetime('now'))
     ON CONFLICT(id) DO UPDATE SET
-      display_name = excluded.display_name,
+      display_name = COALESCE(excluded.display_name, users.display_name),   -- Apple sends the name only once
       picture_url  = excluded.picture_url,
       email        = COALESCE(excluded.email, users.email),
       is_admin     = MAX(users.is_admin, excluded.is_admin),
@@ -312,10 +314,13 @@ export function upsertUser({ id, displayName, pictureUrl, email, isAdmin }) {
   `).run(id, displayName || null, pictureUrl || null, email || null, isAdmin ? 1 : 0);
   return getUser(id);
 }
+export function setAppleRefreshToken(id, token) {
+  db.prepare(`UPDATE users SET apple_refresh_token = ? WHERE id = ?`).run(token, id);
+}
 export function getUser(id) {
   return db.prepare(`SELECT * FROM users WHERE id = ?`).get(id) || null;
 }
-/** Delete an end user and everything stored about them (Play policy: in-app account deletion). */
+/** Delete an end user and everything stored about them (Play and App Store rules: in-app account deletion). */
 export function deleteUserData(id) {
   db.exec("BEGIN");
   try {
@@ -494,8 +499,9 @@ export function listUsersWithStats() {
 }
 
 export function userDetail(id) {
-  const user = getUser(id);
-  if (!user) return null;
+  const row = getUser(id);
+  if (!row) return null;
+  const { apple_refresh_token, ...user } = row;   // a secret: never sent to the admin pages
   const byType = db.prepare(`
     SELECT type, COUNT(*) AS n, MAX(created_at) AS last
     FROM events WHERE user_id = ? GROUP BY type ORDER BY n DESC

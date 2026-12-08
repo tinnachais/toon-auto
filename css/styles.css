@@ -885,6 +885,16 @@ body.driving .player-wrap { display: none !important; }
 }
 .btn-line svg { width: 24px; height: 24px; }
 .btn-line:active { transform: scale(.97); }
+/* Sign in with Apple: Apple's white style on the dark gate, same size as the LINE button */
+.btn-apple {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 16px 20px; margin-bottom: 12px; border: 0; border-radius: 14px;
+  background: #fff; color: #000; font-family: -apple-system, system-ui, sans-serif;
+  font-weight: 600; font-size: 17px; cursor: pointer;
+}
+.btn-apple svg { width: 20px; height: 20px; margin-top: -3px; }
+.btn-apple:active { transform: scale(.97); }
+.btn-apple:disabled { opacity: .6; }
 .lg-dev { display: inline-block; margin-top: 16px; color: var(--muted); font-size: 14px; }
 .lg-lang { display: flex; justify-content: center; gap: 6px; margin-top: 28px; }
 .lg-lang button {

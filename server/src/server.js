@@ -10,6 +10,7 @@ import * as DB from "./db.js";
 import { sendSms, smsProvider, providerManagedOtp, providerOtpRequest, providerOtpVerify } from "./sms.js";
 import * as FB from "./facebook.js";
 import * as Stripe from "./stripe.js";
+import * as Apple from "./apple.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..", ".."); // repo root (the PWA)
@@ -24,9 +25,12 @@ const {
   DEV_LOGIN = "",
   LINE_REQUEST_EMAIL = "",   // set to 1 only after LINE approves "Email address permission"
   REQUIRE_PHONE = "1",       // 1 = users must verify a mobile number (SMS OTP) before using the app
+  APPLE_REQUIRE_PHONE = "0", // Apple accounts are already verified by Apple (2FA with a phone); 1 = ask for OTP too
   NODE_ENV = "development",
 } = process.env;
 const requirePhone = REQUIRE_PHONE !== "0";
+const isAppleId = (id) => String(id).startsWith("apple_");
+const phoneRequiredFor = (id) => requirePhone && (!isAppleId(id) || APPLE_REQUIRE_PHONE === "1");
 
 const PROD = NODE_ENV === "production";
 const COOKIE = "goodoo_session";
@@ -268,6 +272,41 @@ app.get("/auth/dev", (req, res) => {
   res.redirect(AFTER_LOGIN[req.query.next] || "/app");
 });
 
+/* ========== Auth: Sign in with Apple (iOS app) ========== */
+// 1. The page asks for a one-time nonce (also kept in a short-lived cookie).
+// 2. The iOS app shows Apple's sign-in sheet with that nonce and gives the page the identity token.
+// 3. The page posts the token here; Apple's signature, our bundle ID and the nonce are checked.
+app.post("/auth/apple/nonce", (req, res) => {
+  const nonce = crypto.randomBytes(16).toString("hex");
+  res.cookie("goodoo_apple_nonce", nonce, { httpOnly: true, sameSite: "lax", secure: PROD, maxAge: 600000, path: "/" });
+  res.json({ nonce });
+});
+app.post("/auth/apple", async (req, res) => {
+  const nonce = req.cookies?.goodoo_apple_nonce;
+  res.clearCookie("goodoo_apple_nonce", { path: "/" });
+  let who;
+  try { who = await Apple.verifyIdentityToken(req.body?.identityToken, nonce); }
+  catch (e) {
+    console.warn("[apple] sign-in rejected:", e.message);
+    return res.status(401).json({ error: "apple_rejected" });
+  }
+  const id = "apple_" + who.sub;
+  const isNew = !DB.getUser(id);
+  // Apple sends the name only the first time the user signs in to GooDoo.
+  const name = String(req.body?.name || "").trim().slice(0, 80);
+  const user = DB.upsertUser({
+    id, displayName: name || (isNew ? "Apple" : null), pictureUrl: null,
+    email: who.email, isAdmin: false,
+  });
+  try {
+    const rt = await Apple.refreshTokenFor(req.body?.authorizationCode);
+    if (rt) DB.setAppleRefreshToken(id, rt);
+  } catch (e) { console.warn("[apple] token exchange:", e.message); }
+  DB.logEvent(user.id, "login", { method: "apple" });
+  issueSession(res, user);
+  res.json({ ok: true });
+});
+
 app.post("/auth/logout", (req, res) => {
   res.clearCookie(COOKIE, { path: "/" });
   res.json({ ok: true });
@@ -283,7 +322,7 @@ app.get("/api/me", (req, res) => {
     id: u.id, name: u.display_name, picture: u.picture_url, isAdmin: !!u.is_admin,
     phone: u.phone_verified_at ? maskPhone(u.phone) : null,
     phoneVerified: !!u.phone_verified_at,
-    requirePhone,
+    requirePhone: phoneRequiredFor(u.id),
     donor: DB.isDonor(u.id),
   } });
 });
@@ -417,7 +456,10 @@ app.post("/api/phone/verify", requireAuth, async (req, res) => {
 });
 
 // The user deletes their own account and all data stored about them, then is signed out.
-app.post("/api/account/delete", requireAuth, (req, res) => {
+app.post("/api/account/delete", requireAuth, async (req, res) => {
+  // Sign in with Apple: tell Apple too, so GooDoo leaves the user's Apple ID (App Store rule).
+  const rt = DB.getUser(req.userId)?.apple_refresh_token;
+  if (rt) { try { await Apple.revoke(rt); } catch (e) { console.warn("[apple] revoke:", e.message); } }
   DB.deleteUserData(req.userId);
   res.clearCookie(COOKIE, { path: "/" });
   res.json({ ok: true });
@@ -627,7 +669,7 @@ app.get("/api/admin/audit", requirePerm("audit.view"), (req, res) => res.json({ 
 
 /* ========== Config for the frontend ========== */
 app.get("/api/config", (req, res) => {
-  res.json({ auth: true, lineConfigured, devLogin: !!DEV_LOGIN, requirePhone });
+  res.json({ auth: true, lineConfigured, devLogin: !!DEV_LOGIN, requirePhone, apple: true });
 });
 
 /* ========== Static (the PWA) ========== */

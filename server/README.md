@@ -39,6 +39,15 @@ npm start                 # http://localhost:8080
 
 > **ห้ามตั้ง `DEV_LOGIN` บน production** — มันเปิดทางเข้าแบบไม่ต้อง login
 
+## Sign in with Apple (แอป iPhone)
+
+App Store บังคับว่าแอปที่ให้เข้าสู่ระบบด้วย LINE ต้องมี Sign in with Apple ด้วย (ข้อ 4.8)
+
+- แอป iPhone เปิดหน้าลงชื่อเข้าของ Apple เอง แล้วส่งผลให้หน้าเว็บ หน้าเว็บส่งต่อมาที่ `POST /auth/apple` เซิร์ฟเวอร์ตรวจลายเซ็นกับกุญแจของ Apple, bundle ID `tv.goodoo.app` และ nonce (`src/apple.js`)
+- บัญชี Apple ใช้ id `apple_<sub>` และ **ไม่ต้องยืนยันเบอร์ OTP** (Apple ยืนยันตัวตนแล้ว) ถ้าอยากให้ยืนยันด้วย ตั้ง `APPLE_REQUIRE_PHONE=1`
+- ปุ่ม Apple ขึ้นเฉพาะในแอป iPhone (เว็บและ Android ไม่มี)
+- **ควรตั้งเพิ่ม** `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (กุญแจ .p8 จาก developer.apple.com → Keys ติ๊ก Sign in with Apple) เพื่อให้ตอนผู้ใช้ลบบัญชี เซิร์ฟเวอร์แจ้งยกเลิกกับ Apple ด้วย ถ้าไม่ตั้ง ลงชื่อเข้าได้ปกติ แต่ข้ามขั้นนี้
+
 ## Email / ข้อมูลเพิ่มเติมจาก LINE
 
 - ชื่อ + รูปโปรไฟล์: ได้เลย

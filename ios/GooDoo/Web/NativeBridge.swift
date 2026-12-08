@@ -74,6 +74,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
             listMovies: function () { return JSON.stringify(s.movies || []); },
             pickMediaFolder: function () { post({ cmd: "pickMediaFolder" }); },
             setDesktopWeb: function (on) { post({ cmd: "setDesktopWeb", on: !!on }); },
+            signInWithApple: function (nonce) { post({ cmd: "signInWithApple", nonce: String(nonce || "") }); },
             playMovie: function (uri, title) { post({ cmd: "playMovie", uri: String(uri), title: String(title || "") }); }
           };
           window.__goodooSetMedia = function (n) {
@@ -97,6 +98,14 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
         case "setDesktopWeb":
             // Settings → เปิดเว็บแบบเดสก์ท็อป: used by the in-app browser (BrowserViewController).
             WebCompat.desktopWeb = body["on"] as? Bool ?? false
+        case "signInWithApple":
+            // Login screen: Apple's sign-in sheet; the result goes back to window.goodooAppleResult.
+            let nonce = body["nonce"] as? String ?? ""
+            AppleSignIn.start(nonce: nonce, from: host) { [weak self] result in
+                guard let data = try? JSONSerialization.data(withJSONObject: result),
+                      let json = String(data: data, encoding: .utf8) else { return }
+                self?.webView?.evaluateJavaScript("window.goodooAppleResult && window.goodooAppleResult(\(json));")
+            }
         case "playMovie":
             guard let s = body["uri"] as? String, let url = URL(string: s), url.isFileURL,
                   LocalMedia.isInsideFolder(url) else { return }
