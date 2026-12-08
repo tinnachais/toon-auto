@@ -12,6 +12,9 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
 
     private let startURL: URL
     private var webView: WKWebView!
+    private let titleLabel = UILabel()
+    private var urlObservation: NSKeyValueObservation?
+    private static let barColor = UIColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1)
 
     init(url: URL) {
         startURL = url
@@ -36,31 +39,54 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
 
+        // A thin bar above the page holds ✕ and the site name, so nothing covers the page
+        // (a floating ✕ sat on top of sites' logos).
         let root = UIView()
-        root.backgroundColor = .black
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(webView)
+        root.backgroundColor = Self.barColor
+        let bar = UIView()
+        bar.backgroundColor = Self.barColor
 
-        var cfg = UIButton.Configuration.filled()
-        cfg.title = "✕"
+        var cfg = UIButton.Configuration.plain()
+        cfg.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         cfg.baseForegroundColor = .white
-        cfg.baseBackgroundColor = UIColor(red: 0x1F / 255, green: 0x2C / 255, blue: 0x3E / 255, alpha: 0.8)
-        cfg.cornerStyle = .capsule
+        cfg.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14)
         let close = UIButton(configuration: cfg, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
         })
         close.accessibilityLabel = "ปิด"
-        close.translatesAutoresizingMaskIntoConstraints = false
-        root.addSubview(close)
+
+        titleLabel.font = .systemFont(ofSize: 15, weight: .medium)
+        titleLabel.textColor = UIColor(white: 1, alpha: 0.7)
+        titleLabel.textAlignment = .center
+        titleLabel.lineBreakMode = .byTruncatingMiddle
+
+        for v in [bar, webView!, close, titleLabel] as [UIView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        root.addSubview(bar)
+        root.addSubview(webView)
+        bar.addSubview(close)
+        bar.addSubview(titleLabel)
 
         NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            bar.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bar.heightAnchor.constraint(equalToConstant: 44),
+            close.leadingAnchor.constraint(equalTo: bar.safeAreaLayoutGuide.leadingAnchor, constant: 2),
+            close.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            titleLabel.centerXAnchor.constraint(equalTo: bar.centerXAnchor),
+            titleLabel.centerYAnchor.constraint(equalTo: bar.centerYAnchor),
+            titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: close.trailingAnchor, constant: 8),
+            webView.topAnchor.constraint(equalTo: bar.bottomAnchor),
             webView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            close.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 10),
-            close.leadingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.leadingAnchor, constant: 10),
         ])
+        // Site name in the bar, e.g. "youtube.com".
+        urlObservation = webView.observe(\.url, options: [.initial, .new]) { [weak self] wv, _ in
+            var host = wv.url?.host ?? ""
+            if host.hasPrefix("www.") { host.removeFirst(4) } else if host.hasPrefix("m.") { host.removeFirst(2) }
+            self?.titleLabel.text = host
+        }
         view = root
     }
 
