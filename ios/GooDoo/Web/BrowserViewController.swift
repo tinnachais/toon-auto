@@ -34,7 +34,7 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
             WKUserScript(source: Self.hideOpenAppJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
 
         webView = WKWebView(frame: .zero, configuration: config)
-        webView.customUserAgent = Self.safariUA
+        webView.customUserAgent = Self.safariUA   // desktop sites switch it in setDesktop(_:)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -92,7 +92,25 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        setDesktop(Self.wantsDesktop(startURL))
         webView.load(URLRequest(url: startURL))
+    }
+
+    // MARK: - Desktop sites
+
+    /// Sites that refuse to play in a phone browser ("get the app") get the desktop site instead,
+    /// like Safari's "Request Desktop Website". Netflix only, for now.
+    private static let desktopHosts = ["netflix.com"]
+    private var isDesktop = false
+
+    private static func wantsDesktop(_ url: URL?) -> Bool {
+        guard let host = url?.host?.lowercased() else { return false }
+        return desktopHosts.contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    private func setDesktop(_ on: Bool) {
+        isDesktop = on
+        webView.customUserAgent = on ? Self.macSafariUA : Self.safariUA
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -100,16 +118,29 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
     // MARK: - Navigation
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        let scheme = navigationAction.request.url?.scheme?.lowercased() ?? ""
+                 preferences: WKWebpagePreferences,
+                 decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
+        let url = navigationAction.request.url
+        let scheme = url?.scheme?.lowercased() ?? ""
         guard ["http", "https", "about", "blob", "data"].contains(scheme) else {
-            decisionHandler(.cancel)   // youtube://, intent:// … would open another app
+            decisionHandler(.cancel, preferences)   // youtube://, intent:// … would open another app
             return
         }
+        // Moving between a desktop site and a mobile one: the user agent is fixed when a load
+        // starts, so switch it and load the same request again.
+        if navigationAction.targetFrame?.isMainFrame == true, ["http", "https"].contains(scheme),
+           Self.wantsDesktop(url) != isDesktop {
+            setDesktop(!isDesktop)
+            decisionHandler(.cancel, preferences)
+            webView.load(navigationAction.request)
+            return
+        }
+        preferences.preferredContentMode = isDesktop ? .desktop : .mobile
         // allow + 2 is WebKit's "allow without trying app links": a tap on a link that a native
         // app claims as a universal link (youtube.com, netflix.com …) stays in this web view
         // instead of switching apps. Older WebKit treats an unknown value as plain allow.
-        decisionHandler(WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow)
+        decisionHandler(WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow,
+                        preferences)
     }
 
     // target=_blank / window.open: open in this same view (no pop-up windows).
@@ -135,6 +166,9 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
     }
 
     // MARK: - Scripts
+
+    private static let macSafariUA =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
 
     private static let safariUA =
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
