@@ -8,7 +8,6 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
-import androidx.car.app.navigation.model.MapActionStrip
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
 
@@ -44,7 +43,7 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         val b = NavigationTemplate.Builder()
         if (carContext.carAppApiLevel >= 2) {
             b.setMapActionStrip(
-                MapActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).build()
+                ActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).build()
             )
             b.setActionStrip(ActionStrip.Builder().addAction(reload).build())
         } else {
