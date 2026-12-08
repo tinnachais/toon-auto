@@ -18,8 +18,8 @@ import android.widget.TextView
  * In-app fullscreen web browser. Streaming tiles open here instead of bouncing to the
  * native YouTube/Netflix app or an external browser:
  *  - a standard Chrome user-agent (no "wv" marker) so sites serve the full web experience
- *    and Google/YouTube sign-in is allowed. Netflix/Disney+/Prime/Max open in their own
- *    apps instead (they don't play in a WebView), see WebCompat
+ *    and Google/YouTube sign-in is allowed. Netflix/Disney+/Prime/Max/Apple TV+ get a desktop
+ *    one (they refuse phone browsers), see WebCompat
  *  - http/https stays inside this WebView; app-deep-link schemes (intent://, youtube://, …)
  *    are swallowed, so no native app is ever launched
  *  - cookies + storage persist, so logins are remembered
@@ -34,10 +34,6 @@ class BrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra(EXTRA_URL) ?: "https://www.google.com"
-        WebCompat.appFor(this, url)?.let { WebCompat.openInApp(this, url, it); finish(); return }
-        // ตั้งค่า → เปิดเว็บแบบเดสก์ท็อป
-        val baseUa = if (Config.desktopWeb(this)) WebCompat.DESKTOP_UA else WebCompat.MOBILE_UA
-
         CookieManager.getInstance().setAcceptCookie(true)
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -50,7 +46,8 @@ class BrowserActivity : Activity() {
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.setSupportMultipleWindows(false)
-            settings.userAgentString = if (WebCompat.needsDesktop(url)) WebCompat.DESKTOP_UA else baseUa
+            settings.userAgentString =
+                if (WebCompat.wantsDesktop(this@BrowserActivity, url)) WebCompat.DESKTOP_UA else WebCompat.MOBILE_UA
             // Pinch-zoom for computer-version pages (no on-screen +/- buttons).
             settings.setSupportZoom(true)
             settings.builtInZoomControls = true
@@ -62,10 +59,8 @@ class BrowserActivity : Activity() {
                     // Keep web navigation inside the WebView; swallow everything that would
                     // hand off to a native app.
                     if (!(scheme == "http" || scheme == "https")) return true
-                    if (req.isForMainFrame) WebCompat.appFor(this@BrowserActivity, req.url.toString())?.let {
-                        WebCompat.openInApp(this@BrowserActivity, req.url.toString(), it); return true
-                    }
-                    return req.isForMainFrame && WebCompat.switchUaFor(v, req.url.toString(), baseUa)
+                    // Desktop site for Netflix & co. (or every site with เปิดเว็บแบบเดสก์ท็อป on).
+                    return req.isForMainFrame && WebCompat.switchUaFor(v, req.url.toString(), WebCompat.MOBILE_UA)
                 }
                 // Sites show "Open app" buttons/banners; app hand-offs are blocked here, so hide them.
                 override fun onPageCommitVisible(v: WebView, url: String?) { v.evaluateJavascript(HIDE_OPEN_APP_JS, null) }

@@ -4,9 +4,9 @@ import Foundation
 ///
 /// Netflix, Disney+, Prime Video, Max and Apple TV+ refuse phone browsers ("get the app"), so they
 /// load as their desktop site, like Safari's "Request Desktop Website", and stay in GooDoo.
-/// (The Android app opens the first four in their own apps instead: in an Android WebView their
-/// DRM player fails even as the desktop site, Netflix M7702-1003. Whether iOS plays them is
-/// still to be seen on a real account.)
+/// The Android app does the same (androidauto WebCompat.kt). In an Android WebView their DRM
+/// player still failed as the desktop site (Netflix M7702-1003); whether iOS plays them is
+/// still to be seen on a real account.
 enum WebCompat {
 
     private static let desktopHosts = [
