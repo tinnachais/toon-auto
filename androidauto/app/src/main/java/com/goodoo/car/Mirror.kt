@@ -1,6 +1,7 @@
 package com.goodoo.car
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -19,6 +20,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.Display
 import android.view.Surface
 import android.widget.Toast
 
@@ -100,8 +102,16 @@ object Mirror {
 
     /** Opens the phone's "start screen sharing?" prompt. */
     fun requestStart(ctx: Context) {
+        // The car page's context belongs to the car's virtual display; launching from it targets
+        // that display and Android refuses ("Permission Denial ... launchDisplayId=N"). The
+        // permission prompt must open on the phone's own screen.
+        val app = ctx.applicationContext
+        val opts = ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY)
         try {
-            ctx.startActivity(Intent(ctx, MirrorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            app.startActivity(
+                Intent(app, MirrorActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                opts.toBundle()
+            )
         } catch (_: Exception) { }
     }
 
