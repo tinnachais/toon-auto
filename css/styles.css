@@ -922,3 +922,33 @@ body.driving .player-wrap { display: none !important; }
   .tabbar { padding-left: 22%; padding-right: 22%; }
   .now-playing { left: 32px; right: 32px; }
 }
+
+/* ===================== Car screen (Android Auto: /app?car=1) =====================
+   The car screen is short and wide: keep the app tiles above the fold. The search box is moved
+   into the top bar by app.js and shown there only on the "browser" tab. */
+html.car { --tabbar-h: 48px; }
+html.car .topbar { padding: 6px 14px 4px; gap: 10px; }
+html.car .tb-brand { gap: 8px; flex-shrink: 0; }
+html.car .tb-logo { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }
+html.car .tb-eyebrow { display: none; }
+html.car .tb-titles h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+html.car .tb-actions { gap: 6px; }
+html.car .tb-bell { width: 34px; height: 34px; }
+html.car .tb-bell svg { width: 18px; height: 18px; }
+html.car .clock { font-size: 14px; padding: 4px 9px; }
+html.car .topbar .url-bar { flex: 1; min-width: 0; padding: 1px 3px 1px 10px; box-shadow: none; }
+html.car .topbar .url-bar input { font-size: 14px; padding-top: 6px; padding-bottom: 6px; }
+html.car .topbar .url-reload { width: 30px; height: 30px; }
+html.car .topbar .url-ic, html.car .topbar .url-ic svg { width: 16px; height: 16px; }
+html.car[data-view]:not([data-view="browser"]) .topbar .url-bar { display: none; }
+html.car .hello, html.car .sort-hint { display: none; }
+html.car .scroll { padding: 4px 14px calc(var(--tabbar-h) + 8px); }
+html.car .sec-head { margin: 6px 2px 8px; }
+html.car .service-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+html.car .svc { min-height: 46px; padding: 6px 22px 6px 8px; gap: 8px; }
+html.car .svc-ic { width: 30px; height: 30px; border-radius: 7px; }
+html.car .svc-name { font-size: 13px; }
+html.car .tabbar { padding-left: 8px; padding-right: 8px; }
+html.car .tab-btn { padding: 5px 4px 4px; gap: 1px; font-size: 11px; }
+html.car .tab-btn .ti { width: 20px; height: 20px; }
+html.car .tab-btn .ti svg { width: 19px; height: 19px; }

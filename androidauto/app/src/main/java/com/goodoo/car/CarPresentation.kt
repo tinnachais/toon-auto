@@ -65,7 +65,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             settings.loadWithOverviewMode = true
             webChromeClient = FsChromeClient(content)
             webViewClient = WebViewClient()
-            loadUrl(Config.webUrl(ctx))
+            loadUrl(Config.CAR_URL)   // ?car=1 → the web app's compact car layout
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
         webHolder = ZoomFrame().apply { addView(webView) }

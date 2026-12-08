@@ -9,6 +9,8 @@ object Config {
     /** Locked web URL — the app always opens this, no in-app configuration.
      *  /app = the GooDoo web app behind LINE login + mobile OTP. */
     const val WEB_URL = "https://goodoo.tv/app"
+    /** The car screen's page: same app, compact layout for the short, wide car display. */
+    const val CAR_URL = "$WEB_URL?car=1"
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 

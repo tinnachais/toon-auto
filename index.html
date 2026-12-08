@@ -12,6 +12,12 @@
     var inApp = !!window.GooDooNative ||
       (!social && (/; wv\)/.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua))));
     if (!inApp && h !== "localhost" && h !== "127.0.0.1") location.replace("/" + location.search + location.hash);
+  })();
+  /* Car screen (Android Auto loads /app?car=1): compact layout, see html.car in styles.css. */
+  (function () {
+    var car = /[?&]car=1\b/.test(location.search);
+    try { if (car) sessionStorage.setItem("gd-car", "1"); else car = sessionStorage.getItem("gd-car") === "1"; } catch (e) {}
+    if (car) document.documentElement.classList.add("car");
   })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#08080a" />

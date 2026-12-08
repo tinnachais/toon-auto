@@ -203,6 +203,12 @@ function injectIcons() {
   if (typeof npFav !== "undefined" && npFav) npFav.innerHTML = ICON.star;
 }
 
+/* ---------- Car screen: the search box moves up into the top bar to free a whole row ---------- */
+if (document.documentElement.classList.contains("car")) {
+  const ub = $('.view[data-view="browser"] .url-bar');
+  if (ub) $(".topbar").insertBefore(ub, $(".tb-actions"));
+}
+
 /* ---------- Views ---------- */
 function switchView(name) {
   $$(".tab-btn[data-view]").forEach((t) => t.classList.toggle("is-active", t.dataset.view === name));
@@ -211,6 +217,7 @@ function switchView(name) {
   vt.dataset.i18n = "tab_" + name;          // keeps the title right after a language switch
   vt.textContent = t("tab_" + name);
   state.view = name;
+  document.documentElement.dataset.view = name;   // car layout shows the top-bar search only on "browser"
   $(".scroll").scrollTop = 0;
   if (name === "listen" && !thaiLoaded) loadThaiStations();
   if (name === "watch") renderLocalMovies();
@@ -519,8 +526,8 @@ function initMirror() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v33"). */
-const WEB_BUILD = 33;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v34"). */
+const WEB_BUILD = 34;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
