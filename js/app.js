@@ -526,8 +526,8 @@ function initMirror() {
 }
 
 /* Version line at the bottom of Settings: web build + native app, if any.
-   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v35"). */
-const WEB_BUILD = 35;
+   WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v36"). */
+const WEB_BUILD = 36;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -1133,7 +1133,9 @@ async function refreshDonor() {
 }
 // Stripe (card / PromptPay with the donor's name recorded) is web-only: store rules don't allow
 // a developer tip jar with outside payments inside the Android/iOS app.
-const IN_NATIVE_APP = !!window.GooDooNative;
+// The car screen (Android Auto) is part of the app too, but its WebView has no GooDooNative bridge.
+const ON_CAR = document.documentElement.classList.contains("car");
+const IN_NATIVE_APP = !!window.GooDooNative || ON_CAR;
 let dnAmount = 0;
 function setDnAmount(v) {
   dnAmount = v;
