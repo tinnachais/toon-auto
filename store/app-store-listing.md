@@ -7,8 +7,8 @@ App Store Connect → Apps → GooDoo → iOS App 1.0 (Prepare for Submission).
 
 | # | What | Why |
 |---|---|---|
-| 1 | **Add Sign in with Apple** (or another login that meets Apple's rules) next to LINE | Guideline 4.8: an app that signs in with a third-party/social login (LINE) must also offer an equivalent private login. This is the most likely rejection. |
-| 2 | **A demo account for App Review** that gets past the SMS OTP (e.g. a fixed test phone number with a fixed code) | Reviewers can't receive our SMS. Without it the app is rejected under 2.1. |
+| 1 | ~~Add Sign in with Apple next to LINE~~ **Done** in build 10 (needs the server deployed) | Guideline 4.8: an app with a social login (LINE) must also offer an equivalent private login. |
+| 2 | ~~Demo account~~ Not needed: reviewers can use Sign in with Apple, which skips the SMS OTP | Reviewers can't receive our SMS (guideline 2.1). |
 | 3 | Keep the PromptPay / Stripe donate UI hidden in the iOS app (it already is: `IN_NATIVE_APP` in `js/app.js`) | Guideline 3.1.1: tips to the developer inside the app must use In-App Purchase. |
 | 4 | Don't put Netflix / Disney+ / YouTube … names or logos in screenshots or text | Guideline 5.2.1 (third-party trademarks). The text below avoids them. Screenshot 2 shows the service tiles: if Apple objects, drop it. |
 
@@ -152,7 +152,7 @@ Answer **None / No** to every content question, except:
 
 ## App Review information
 
-- Sign-in required: **Yes**. User name / password: the demo account from ⚠️ 2.
+- Sign-in required: **No** (untick it): reviewers sign in with their own Apple ID through Sign in with Apple.
 - Contact: your name, phone and email (only reviewers see these).
 - Notes: paste the text below.
 
@@ -175,11 +175,13 @@ GooDoo is a car entertainment app for Thai drivers. It has three parts:
    pick (Files), and online TV from an IPTV (M3U) playlist URL that the user
    adds themselves. The app ships with no playlists and no channels.
 
-Sign-in: LINE Login, then a one-time SMS code to verify the phone number.
-Please use the demo account above; its code is fixed, so no SMS is needed.
+Sign-in: please use "Sign in with Apple" (ลงชื่อเข้าด้วย Apple) on the first
+screen; it needs no extra steps. The other option, LINE Login, also asks for a
+one-time SMS code to a Thai mobile number.
 
 Account deletion: Settings (ตั้งค่า) → "ลบบัญชีและข้อมูลของฉัน"
-(Delete my account and data). It deletes the account and all its data at once.
+(Delete my account and data). It deletes the account and all its data at once,
+and revokes the Sign in with Apple token.
 
 There are no purchases, subscriptions or ads in the app.
 
