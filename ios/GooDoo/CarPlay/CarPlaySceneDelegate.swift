@@ -48,16 +48,44 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         ) { [weak self] _ in self?.reloadLibrary() }
         reloadLibrary()
         loadThaiStations()
+        resumeIfInterrupted()
     }
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
+        rememberIfInterrupted()
         self.interfaceController = nil
         thaiTemplate = nil
         recentTemplate = nil
         favoriteTemplate = nil
         if let o = libraryObserver { NotificationCenter.default.removeObserver(o) }
         libraryObserver = nil
+    }
+
+    // MARK: - Resume on connect
+
+    /// Set when the car disconnected while a station was playing.
+    private static let resumeKey = "carResumeOnConnect"
+
+    /// Apple's CarPlay guidelines allow starting audio on our own only to resume audio that was
+    /// interrupted, so this is only for "the car was switched off mid-listen". A pause the
+    /// listener pressed before leaving keeps it quiet next time. Some cars send pause as they
+    /// disconnect, so a pause in the last few seconds still counts as interrupted.
+    private func rememberIfInterrupted() {
+        let player = AudioPlayer.shared
+        let pausedJustNow = player.lastUserPause.map { Date().timeIntervalSince($0) < 5 } ?? false
+        let interrupted = player.current != nil && (player.isPlaying || pausedJustNow)
+        UserDefaults.standard.set(interrupted, forKey: Self.resumeKey)
+    }
+
+    /// Plays the last station again if the previous drive ended while it was playing.
+    private func resumeIfInterrupted() {
+        guard UserDefaults.standard.bool(forKey: Self.resumeKey) else { return }
+        UserDefaults.standard.set(false, forKey: Self.resumeKey)
+        let player = AudioPlayer.shared
+        guard !player.isPlaying, let last = player.current ?? StationLibrary.recents.first else { return }
+        player.play(last)
+        showNowPlaying()
     }
 
     // MARK: - Content

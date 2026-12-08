@@ -9,6 +9,8 @@ final class AudioPlayer {
     private let player = AVPlayer()
     private(set) var current: Station?
     private var statusObservation: NSKeyValueObservation?
+    /// When the listener last pressed pause (on the phone, the car or the lock screen).
+    private(set) var lastUserPause: Date?
 
     private init() {
         let rc = MPRemoteCommandCenter.shared()
@@ -40,8 +42,22 @@ final class AudioPlayer {
         StationLibrary.addRecent(station)
     }
 
-    func resume() { player.play(); updateNowPlaying(playing: true) }
-    func pause() { player.pause(); updateNowPlaying(playing: false) }
+    /// Play pressed (car, steering wheel, lock screen, Siri). With nothing loaded yet, e.g. right
+    /// after launch, plays the most recent station instead of doing nothing.
+    func resume() {
+        guard current != nil, player.currentItem != nil else {
+            if let last = StationLibrary.recents.first { play(last) }
+            return
+        }
+        player.play()
+        updateNowPlaying(playing: true)
+    }
+
+    func pause() {
+        lastUserPause = Date()
+        player.pause()
+        updateNowPlaying(playing: false)
+    }
     func toggle() { isPlaying ? pause() : resume() }
 
     private func updateNowPlaying(playing: Bool) {

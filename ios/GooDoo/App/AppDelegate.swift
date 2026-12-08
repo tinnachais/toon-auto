@@ -8,6 +8,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Keep web/radio audio playing in the background and alongside CarPlay.
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        // Register the play/pause remote commands now, so the car's Play button works even
+        // before anything has been played in this launch (it plays the last station).
+        _ = AudioPlayer.shared
         return true
     }
 
