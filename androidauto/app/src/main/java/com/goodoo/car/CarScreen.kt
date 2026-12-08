@@ -6,6 +6,7 @@ import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
@@ -28,8 +29,11 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
     }
 
+    // GooDoo red (--brand-a in css/styles.css), same in day and night
+    private val brand = CarColor.createCustom(0xFFFF3B3B.toInt(), 0xFFFF3B3B.toInt())
+
     private fun icon(@DrawableRes res: Int) =
-        CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build()
+        CarIcon.Builder(IconCompat.createWithResource(carContext, res)).setTint(brand).build()
 
     private fun iconAction(@DrawableRes res: Int, onClick: () -> Unit) =
         Action.Builder().setIcon(icon(res)).setOnClickListener { onClick() }.build()

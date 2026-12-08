@@ -1,5 +1,7 @@
+<!-- Phone, drawn in the same line style as the app's icons (2px stroke, round caps) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M17,1.01L7,1c-1.1,0 -1.99,0.9 -1.99,2v18c0,1.1 0.89,2 1.99,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M8.5,3h7a2,2 0 0,1 2,2v14a2,2 0 0,1 -2,2h-7a2,2 0 0,1 -2,-2v-14a2,2 0 0,1 2,-2zM11,17.5h2" />
 </vector>

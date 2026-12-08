@@ -927,6 +927,9 @@ body.driving .player-wrap { display: none !important; }
    The car screen is short and wide: keep the app tiles above the fold. The search box is moved
    into the top bar by app.js and shown there only on the "browser" tab. */
 html.car { --tabbar-h: 48px; }
+/* Android Auto's button column on the right: the app passes its width as --car-inset-r so the
+   page background runs to the screen edge while the content stays clear of the buttons. */
+html.car .app { padding-right: var(--car-inset-r, 0px); }
 html.car .topbar { padding: 6px 14px 4px; gap: 10px; }
 html.car .tb-brand { gap: 8px; flex-shrink: 0; }
 html.car .tb-logo { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }

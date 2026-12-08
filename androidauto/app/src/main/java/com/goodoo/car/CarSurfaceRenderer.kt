@@ -27,7 +27,12 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         val surface = container.surface ?: return
         val width = container.width.coerceAtLeast(1)
         val height = container.height.coerceAtLeast(1)
-        val dpi = container.dpi.coerceAtLeast(1)
+        // Render the car page at a higher density than the car reports, so the phone-sized web UI
+        // comes out ~640 dp wide and reads from the driver's seat. Drawing natively at that density
+        // keeps text sharp (scaling a finished view afterwards made it blurry).
+        val carDpi = container.dpi.coerceAtLeast(1)
+        val dpWidth = width / (carDpi / 160f)
+        val dpi = (carDpi * (dpWidth / 640f).coerceIn(1f, 1.6f)).toInt()
 
         val dm = carContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         virtualDisplay = dm.createVirtualDisplay(

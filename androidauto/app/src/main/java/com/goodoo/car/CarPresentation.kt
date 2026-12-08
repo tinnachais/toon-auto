@@ -53,7 +53,6 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         this.root = root
         content = FrameLayout(ctx)
         root.addView(content, LinearLayout.LayoutParams(MATCH, 0, 1f))
-        visibleArea?.let { applyVisibleArea(it) }
 
         CookieManager.getInstance().setAcceptCookie(true)
         webView = WebView(ctx).apply {
@@ -64,14 +63,17 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             webChromeClient = FsChromeClient(content)
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String?) = pushRightInset()
+            }
             loadUrl(Config.CAR_URL)   // ?car=1 → the web app's compact car layout
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-        webHolder = ZoomFrame().apply { addView(webView) }
+        webHolder = FrameLayout(ctx).apply { addView(webView, FrameLayout.LayoutParams(MATCH, MATCH)) }
 
         fileList = ListView(ctx).apply { setBackgroundColor(Color.parseColor("#070A10")) }
         buildMirrorPage()
+        visibleArea?.let { applyVisibleArea(it) }
 
         setContentView(root)
         showWeb()
@@ -150,39 +152,29 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         val w = dm.widthPixels; val h = dm.heightPixels
         if (r.isEmpty || r.right > w || r.bottom > h) return
         // The top inset is only the small reload button, which fades out; reserving a full-width
-        // band for it wasted the top of the page. Side cards (split view), the right-hand button
-        // column and the bottom are kept clear.
-        root?.setPadding(r.left, 0, w - r.right, h - r.bottom)
+        // band for it wasted the top of the page. Side cards (split view) and the bottom are kept
+        // clear here. The right-hand button column is handled per page so the page's own
+        // background runs to the edge under the buttons instead of a black strip.
+        root?.setPadding(r.left, 0, 0, h - r.bottom)
+        rightInset = (w - r.right).coerceAtLeast(0)
+        if (::mirrorPage.isInitialized) mirrorPage.setPadding(0, 0, rightInset, 0)
+        if (::fileList.isInitialized) fileList.setPadding(0, 0, rightInset, 0)
+        pushRightInset()
     }
 
-    /**
-     * Hosts the WebView scaled up as a whole: the page is laid out at width/z and drawn z times
-     * larger, so it reads like a ~640-CSS-px-wide page from the driver's seat. (CSS zoom broke
-     * the page's fixed bottom tabs.) Touches are mapped back through the view transform.
-     */
-    private inner class ZoomFrame : FrameLayout(ctx) {
-        private fun zoom(w: Int): Float {
-            val css = w / resources.displayMetrics.density
-            return (css / 640f).coerceIn(1f, 1.6f)
-        }
-        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
-            val w = MeasureSpec.getSize(widthSpec); val h = MeasureSpec.getSize(heightSpec)
-            setMeasuredDimension(w, h)
-            val z = zoom(w)
-            for (i in 0 until childCount) getChildAt(i).measure(
-                MeasureSpec.makeMeasureSpec((w / z).toInt(), MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec((h / z).toInt(), MeasureSpec.EXACTLY)
-            )
-        }
-        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-            val z = zoom(r - l)
-            for (i in 0 until childCount) getChildAt(i).apply {
-                layout(0, 0, measuredWidth, measuredHeight)
-                pivotX = 0f; pivotY = 0f; scaleX = z; scaleY = z
-            }
-        }
+    private var rightInset = 0
+
+    /** The web app pads its layout by --car-inset-r (css/styles.css, html.car). */
+    private fun pushRightInset() {
+        if (!::webView.isInitialized) return
+        val css = rightInset / context.resources.displayMetrics.density
+        webView.evaluateJavascript(
+            "document.documentElement.style.setProperty('--car-inset-r','${css.toInt()}px')", null
+        )
     }
-    private lateinit var webHolder: ZoomFrame
+
+    // The page is made bigger by the car display's density (CarSurfaceRenderer), not by scaling.
+    private lateinit var webHolder: FrameLayout
 
     /**
      * Push a fresh frame to the car after a page switch. Switches that come from the Android Auto
@@ -210,8 +202,13 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             text = label
             textSize = 17f
             setTextColor(Color.WHITE)
-            setBackgroundColor(Color.parseColor("#1F2C3E"))
-            setPadding(28, 16, 28, 16)
+            isAllCaps = false
+            // GooDoo red pill, like the app's primary buttons
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#FF4A4A"), Color.parseColor("#D5080C"))   // --brand-grad
+            ).apply { cornerRadius = 14 * ctx.resources.displayMetrics.density }
+            setPadding(40, 18, 40, 18)
             val lp = LinearLayout.LayoutParams(WRAP, WRAP)
             lp.rightMargin = 12
             layoutParams = lp
@@ -219,6 +216,10 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         }
 
     fun showWeb() {
+        // Already on the web page but browsed away (e.g. into a streaming site)? Back to GooDoo.
+        if (webHolder.parent != null && !(webView.url ?: "").startsWith(Config.WEB_URL)) {
+            webView.loadUrl(Config.CAR_URL)
+        }
         releasePlayer()
         content.removeAllViews()
         if (webHolder.parent != null) (webHolder.parent as ViewGroup).removeView(webHolder)
@@ -284,11 +285,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
     /** Forward car scroll gestures to whatever view is currently shown. */
     fun scrollContent(dx: Float, dy: Float) {
         val v = content.getChildAt(0) ?: return
-        if (v === webHolder) {
-            // The WebView is drawn scaled; convert screen pixels to its own pixels.
-            val z = webView.scaleX.takeIf { it > 0f } ?: 1f
-            webView.scrollBy((dx / z).toInt(), (dy / z).toInt())
-        } else v.scrollBy(dx.toInt(), dy.toInt())
+        (if (v === webHolder) webView else v).scrollBy(dx.toInt(), dy.toInt())
     }
 
     override fun onStop() {
