@@ -37,6 +37,7 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         val display: Display = virtualDisplay?.display ?: return
 
         presentation = CarPresentation(carContext, display).also {
+            visibleArea?.let { r -> it.setVisibleArea(r) }
             try {
                 it.show()
             } catch (e: Exception) {
@@ -52,6 +53,14 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         virtualDisplay = null
     }
 
+    private var visibleArea: android.graphics.Rect? = null
+
+    /** The part of the car screen not covered by Android Auto's cards and buttons. */
+    override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) {
+        this.visibleArea = android.graphics.Rect(visibleArea)
+        presentation?.run { setVisibleArea(visibleArea); redraw() }
+    }
+
     override fun onClick(x: Float, y: Float) {
         val root = presentation?.window?.decorView ?: return
         val t = SystemClock.uptimeMillis()
@@ -63,10 +72,11 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         presentation?.scrollContent(distanceX, distanceY)
     }
 
-    fun showWeb() = presentation?.showWeb()
-    fun showFiles() = presentation?.showFiles()
-    fun showMirror() = presentation?.showMirror()
-    fun reload() = presentation?.reload()
+    // Action-strip buttons: switch the page, then make sure the car gets the new frame.
+    fun showWeb() = presentation?.run { showWeb(); redraw() }
+    fun showFiles() = presentation?.run { showFiles(); redraw() }
+    fun showMirror() = presentation?.run { showMirror(); redraw() }
+    fun reload() = presentation?.run { reload(); redraw() }
 
     companion object {
         private const val TAG = "ToonAuto"

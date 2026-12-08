@@ -48,19 +48,12 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             layoutParams = ViewGroup.LayoutParams(MATCH, MATCH)
         }
 
-        val bar = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#0D131B"))
-            setPadding(16, 12, 16, 12)
-        }
-        bar.addView(barButton("🌐 เว็บ") { showWeb() })
-        bar.addView(barButton("📁 ไฟล์") { showFiles() })
-        bar.addView(barButton("📱 จอมือถือ") { showMirror() })
-        bar.addView(barButton("⟳") { reload() })
-        root.addView(bar, LinearLayout.LayoutParams(MATCH, WRAP))
-
+        // Page switching lives in Android Auto's own floating buttons (CarScreen's action strip);
+        // the old in-page bar duplicated them and sat underneath them.
+        this.root = root
         content = FrameLayout(ctx)
         root.addView(content, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        visibleArea?.let { applyVisibleArea(it) }
 
         CookieManager.getInstance().setAcceptCookie(true)
         webView = WebView(ctx).apply {
@@ -75,6 +68,7 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             loadUrl(Config.webUrl(ctx))
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+        webHolder = ZoomFrame().apply { addView(webView) }
 
         fileList = ListView(ctx).apply { setBackgroundColor(Color.parseColor("#070A10")) }
         buildMirrorPage()
@@ -141,6 +135,65 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         mirrorStop.visibility = if (Mirror.active) android.view.View.VISIBLE else android.view.View.GONE
     }
 
+    /* ---------- keep our content out from under Android Auto's own UI ---------- */
+    private var root: ViewGroup? = null
+    private var visibleArea: android.graphics.Rect? = null
+
+    /** Android Auto reports the part of the car screen its cards/buttons don't cover. */
+    fun setVisibleArea(r: android.graphics.Rect) {
+        visibleArea = android.graphics.Rect(r)
+        if (root != null) applyVisibleArea(r)
+    }
+
+    private fun applyVisibleArea(r: android.graphics.Rect) {
+        val dm = context.resources.displayMetrics
+        val w = dm.widthPixels; val h = dm.heightPixels
+        if (r.isEmpty || r.right > w || r.bottom > h) return
+        root?.setPadding(r.left, r.top, w - r.right, h - r.bottom)
+    }
+
+    /**
+     * Hosts the WebView scaled up as a whole: the page is laid out at width/z and drawn z times
+     * larger, so it reads like a ~640-CSS-px-wide page from the driver's seat. (CSS zoom broke
+     * the page's fixed bottom tabs.) Touches are mapped back through the view transform.
+     */
+    private inner class ZoomFrame : FrameLayout(ctx) {
+        private fun zoom(w: Int): Float {
+            val css = w / resources.displayMetrics.density
+            return (css / 640f).coerceIn(1f, 1.6f)
+        }
+        override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+            val w = MeasureSpec.getSize(widthSpec); val h = MeasureSpec.getSize(heightSpec)
+            setMeasuredDimension(w, h)
+            val z = zoom(w)
+            for (i in 0 until childCount) getChildAt(i).measure(
+                MeasureSpec.makeMeasureSpec((w / z).toInt(), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((h / z).toInt(), MeasureSpec.EXACTLY)
+            )
+        }
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val z = zoom(r - l)
+            for (i in 0 until childCount) getChildAt(i).apply {
+                layout(0, 0, measuredWidth, measuredHeight)
+                pivotX = 0f; pivotY = 0f; scaleX = z; scaleY = z
+            }
+        }
+    }
+    private lateinit var webHolder: ZoomFrame
+
+    /**
+     * Push a fresh frame to the car after a page switch. Switches that come from the Android Auto
+     * action strip (not a touch on our own views) otherwise stay on the old frame until the
+     * next touch, so the floating buttons looked dead.
+     */
+    fun redraw() {
+        val d = window?.decorView ?: return
+        d.requestLayout()
+        d.invalidate()
+        d.postDelayed({ d.invalidate() }, 80)
+        d.postDelayed({ d.invalidate() }, 300)
+    }
+
     fun showMirror() {
         releasePlayer()
         content.removeAllViews()
@@ -165,8 +218,8 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
     fun showWeb() {
         releasePlayer()
         content.removeAllViews()
-        if (webView.parent != null) (webView.parent as ViewGroup).removeView(webView)
-        content.addView(webView)
+        if (webHolder.parent != null) (webHolder.parent as ViewGroup).removeView(webHolder)
+        content.addView(webHolder)
     }
 
     fun showFiles() {
@@ -222,12 +275,17 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
     }
 
     fun reload() {
-        if (webView.parent != null) webView.reload()
+        if (webHolder.parent != null) webView.reload()
     }
 
     /** Forward car scroll gestures to whatever view is currently shown. */
     fun scrollContent(dx: Float, dy: Float) {
-        content.getChildAt(0)?.scrollBy(dx.toInt(), dy.toInt())
+        val v = content.getChildAt(0) ?: return
+        if (v === webHolder) {
+            // The WebView is drawn scaled; convert screen pixels to its own pixels.
+            val z = webView.scaleX.takeIf { it > 0f } ?: 1f
+            webView.scrollBy((dx / z).toInt(), (dy / z).toInt())
+        } else v.scrollBy(dx.toInt(), dy.toInt())
     }
 
     override fun onStop() {
