@@ -29,8 +29,8 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
     }
 
-    // GooDoo red (--brand-a in css/styles.css), same in day and night
-    private val brand = CarColor.createCustom(0xFFFF3B3B.toInt(), 0xFFFF3B3B.toInt())
+    // GooDoo red. Android Auto ignores custom colours on these buttons, so use its own red.
+    private val brand = CarColor.RED
 
     private fun icon(@DrawableRes res: Int) =
         CarIcon.Builder(IconCompat.createWithResource(carContext, res)).setTint(brand).build()
