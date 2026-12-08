@@ -41,7 +41,8 @@ Run แอปบน iPhone Simulator → เมนู **I/O → External Display
 แอป CarPlay ต้องได้ entitlement จาก Apple ก่อนลงเครื่องจริง/ส่ง App Store:
 
 - ขอที่ <https://developer.apple.com/contact/carplay/> → เลือกหมวด **Audio**
-- ระหว่างรออนุมัติ ถ้าจะลง **iPhone จริง** ให้ลบ `com.apple.developer.carplay-audio` ออกจาก `project.yml` ชั่วคราวแล้ว `xcodegen generate` ใหม่ (ส่วนมือถือใช้ได้ปกติ แค่ไม่มี CarPlay)
+- **ทีม 3A6U29Y482 ได้รับอนุมัติแล้ว (ธ.ค. 2026)** และเปิด **CarPlay Audio App** ไว้ที่ App ID `tv.goodoo.app` แล้ว (Identifiers → Additional Capabilities) — อย่าติ๊ก CarPlay Video คู่กัน แอปเดียวใช้ทั้งสองแบบไม่ได้
+- ถ้า build ขึ้น `Entitlement com.apple.developer.carplay-audio not found` แปลว่า App ID ไม่ได้เปิด Audio ไว้ หรือ Xcode ใช้โปรไฟล์เก่าที่แคชไว้ใน `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` (ลบแล้ว build ใหม่ด้วย `-allowProvisioningUpdates`)
 - หมวด Audio อนุญาตเฉพาะเทมเพลตเสียง (รายการ/แท็บ/Now Playing) — **วิดีโอ/เบราว์เซอร์บนจอ CarPlay ไม่อยู่ในหมวดนี้** จึงทำเป็นวิทยุ/เสียงบนจอรถ ส่วนดูวิดีโอใช้บนมือถือ
 
 ## หมายเหตุ App Store
@@ -64,13 +65,13 @@ Run แอปบน iPhone Simulator → เมนู **I/O → External Display
 
 ## ขึ้น TestFlight
 
-ระหว่างที่ Apple ยังไม่อนุมัติ CarPlay ต้อง build โดย**ไม่ใส่ entitlement** (`CODE_SIGN_ENTITLEMENTS=`) และเพิ่มเลข build ทุกครั้งที่อัปโหลด:
+เพิ่มเลข build ทุกครั้งที่อัปโหลด (build ล่าสุดที่อัปโหลดคือเลขใน `CURRENT_PROJECT_VERSION` ของ `project.yml`):
 
 ```bash
 cd ios && xcodegen generate
 xcodebuild -project GooDoo.xcodeproj -scheme GooDoo -configuration Release \
   -destination 'generic/platform=iOS' -archivePath build/GooDoo.xcarchive \
-  -allowProvisioningUpdates CODE_SIGN_ENTITLEMENTS= CURRENT_PROJECT_VERSION=<เลข build ถัดไป> archive
+  -allowProvisioningUpdates CURRENT_PROJECT_VERSION=<เลข build ถัดไป> archive
 xcodebuild -exportArchive -archivePath build/GooDoo.xcarchive -exportPath build/export \
   -exportOptionsPlist ExportOptions.plist -allowProvisioningUpdates
 ```
