@@ -37,6 +37,7 @@ final class AudioPlayer {
         player.play()
         current = station
         updateNowPlaying(playing: true)
+        StationLibrary.addRecent(station)
     }
 
     func resume() { player.play(); updateNowPlaying(playing: true) }

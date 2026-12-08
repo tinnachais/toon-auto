@@ -1,13 +1,16 @@
 import CarPlay
 import UIKit
 
-/// CarPlay audio app: Thai radio + international stations -> Now Playing.
+/// CarPlay audio app: Thai radio, international, recent and favourite stations -> Now Playing.
 /// Uses only audio-app templates (tab bar, list, now playing), as Apple requires
 /// for the com.apple.developer.carplay-audio entitlement.
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
 
     private var interfaceController: CPInterfaceController?
     private var thaiTemplate: CPListTemplate?
+    private var recentTemplate: CPListTemplate?
+    private var favoriteTemplate: CPListTemplate?
+    private var libraryObserver: NSObjectProtocol?
 
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController) {
@@ -22,9 +25,28 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         intl.tabTitle = "ต่างประเทศ"
         intl.tabImage = UIImage(systemName: "globe")
 
-        let tabs = CPTabBarTemplate(templates: [thai, intl])
+        let recent = CPListTemplate(title: "ล่าสุด", sections: [])
+        recent.tabTitle = "ล่าสุด"
+        recent.tabImage = UIImage(systemName: "clock")
+        recent.emptyViewTitleVariants = ["ยังไม่มีสถานีที่ฟัง"]
+        recent.emptyViewSubtitleVariants = ["สถานีที่เปิดฟังจะขึ้นที่นี่"]
+        recentTemplate = recent
+
+        let favorite = CPListTemplate(title: "โปรด", sections: [])
+        favorite.tabTitle = "โปรด"
+        favorite.tabImage = UIImage(systemName: "star")
+        favorite.emptyViewTitleVariants = ["ยังไม่มีสถานีโปรด"]
+        favorite.emptyViewSubtitleVariants = ["แตะ ☆ ในหน้ากำลังเล่นเพื่อเพิ่ม"]
+        favoriteTemplate = favorite
+
+        // CarPlay audio apps get at most 4 tabs (CPTabBarTemplate.maximumTabCount).
+        let tabs = CPTabBarTemplate(templates: [thai, intl, recent, favorite])
         interfaceController.setRootTemplate(tabs, animated: true, completion: nil)
 
+        libraryObserver = NotificationCenter.default.addObserver(
+            forName: StationLibrary.didChange, object: nil, queue: .main
+        ) { [weak self] _ in self?.reloadLibrary() }
+        reloadLibrary()
         loadThaiStations()
     }
 
@@ -32,6 +54,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                                   didDisconnectInterfaceController interfaceController: CPInterfaceController) {
         self.interfaceController = nil
         thaiTemplate = nil
+        recentTemplate = nil
+        favoriteTemplate = nil
+        if let o = libraryObserver { NotificationCenter.default.removeObserver(o) }
+        libraryObserver = nil
     }
 
     // MARK: - Content
@@ -54,6 +80,26 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 }
             }
         }
+    }
+
+    /// Refreshes the ล่าสุด / โปรด tabs and the Now Playing star.
+    private func reloadLibrary() {
+        let recents = StationLibrary.recents, favorites = StationLibrary.favorites
+        recentTemplate?.updateSections(recents.isEmpty ? [] : [section(for: recents)])
+        favoriteTemplate?.updateSections(favorites.isEmpty ? [] : [section(for: favorites)])
+        updateFavoriteButton()
+    }
+
+    /// ☆ / ★ on the Now Playing screen: adds or removes the playing station from โปรด.
+    private func updateFavoriteButton() {
+        guard interfaceController != nil else { return }
+        let on = AudioPlayer.shared.current.map(StationLibrary.isFavorite) ?? false
+        let image = UIImage(systemName: on ? "star.fill" : "star") ?? UIImage()
+        let star = CPNowPlayingImageButton(image: image) { _ in
+            guard let station = AudioPlayer.shared.current else { return }
+            StationLibrary.toggleFavorite(station)
+        }
+        CPNowPlayingTemplate.shared.updateNowPlayingButtons([star])
     }
 
     private func loadingSection() -> CPListSection {

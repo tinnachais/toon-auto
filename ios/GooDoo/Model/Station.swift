@@ -1,6 +1,6 @@
 import Foundation
 
-struct Station: Hashable {
+struct Station: Hashable, Codable {
     let name: String
     let url: URL
     let subtitle: String?
