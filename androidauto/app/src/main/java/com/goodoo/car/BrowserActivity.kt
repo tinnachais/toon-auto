@@ -34,7 +34,7 @@ class BrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra(EXTRA_URL) ?: "https://www.google.com"
-        WebCompat.appFor(url)?.let { WebCompat.openInApp(this, url, it); finish(); return }
+        WebCompat.appFor(this, url)?.let { WebCompat.openInApp(this, url, it); finish(); return }
         // ตั้งค่า → เปิดเว็บแบบเดสก์ท็อป
         val baseUa = if (Config.desktopWeb(this)) WebCompat.DESKTOP_UA else WebCompat.MOBILE_UA
 
@@ -62,7 +62,7 @@ class BrowserActivity : Activity() {
                     // Keep web navigation inside the WebView; swallow everything that would
                     // hand off to a native app.
                     if (!(scheme == "http" || scheme == "https")) return true
-                    if (req.isForMainFrame) WebCompat.appFor(req.url.toString())?.let {
+                    if (req.isForMainFrame) WebCompat.appFor(this@BrowserActivity, req.url.toString())?.let {
                         WebCompat.openInApp(this@BrowserActivity, req.url.toString(), it); return true
                     }
                     return req.isForMainFrame && WebCompat.switchUaFor(v, req.url.toString(), baseUa)

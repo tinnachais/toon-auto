@@ -70,12 +70,14 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
                 // desktop one, and the WebView default back for everything else.
                 override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                     if (!req.isForMainFrame) return false
-                    if (WebCompat.appFor(req.url.toString()) != null) { blockAppOnly(req.url.toString()); return true }
-                    return WebCompat.switchUaFor(view, req.url.toString(), null)
+                    if (WebCompat.appFor(ctx, req.url.toString()) != null) { blockAppOnly(req.url.toString()); return true }
+                    // เปิดเว็บแบบเดสก์ท็อป applies on the car too; otherwise the WebView default.
+                    val base = if (Config.desktopWeb(ctx)) WebCompat.DESKTOP_UA else null
+                    return WebCompat.switchUaFor(view, req.url.toString(), base)
                 }
                 // Backup for navigations that skip shouldOverrideUrlLoading (e.g. window.open).
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
-                    if (WebCompat.appFor(url) != null) {
+                    if (WebCompat.appFor(ctx, url) != null) {
                         view.stopLoading()
                         if (view.canGoBack()) view.goBack() else view.loadUrl(Config.CAR_URL)
                         blockAppOnly(url)

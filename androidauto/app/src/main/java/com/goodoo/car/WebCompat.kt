@@ -33,8 +33,13 @@ object WebCompat {
     private fun host(url: String?) = url?.let { Uri.parse(it).host?.lowercase() }
     private fun matches(host: String, site: String) = host == site || host.endsWith(".$site")
 
-    /** The app package for a site that only plays in its own app, else null. */
-    fun appFor(url: String?): String? {
+    /**
+     * The app package for a site that only plays in its own app, else null.
+     * With ตั้งค่า → เปิดเว็บแบบเดสก์ท็อป on, the user asked for the computer site, so it's null
+     * and the site opens in our WebView (its player may still refuse, see the note above).
+     */
+    fun appFor(ctx: Context, url: String?): String? {
+        if (Config.desktopWeb(ctx)) return null
         val h = host(url) ?: return null
         return APP_ONLY.entries.firstOrNull { matches(h, it.key) }?.value
     }

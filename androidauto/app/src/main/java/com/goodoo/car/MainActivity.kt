@@ -98,7 +98,7 @@ class MainActivity : Activity() {
     }
 
     private fun openInBrowser(url: String) {
-        WebCompat.appFor(url)?.let { WebCompat.openInApp(this, url, it); return }
+        WebCompat.appFor(this, url)?.let { WebCompat.openInApp(this, url, it); return }
         startActivity(Intent(this, BrowserActivity::class.java).putExtra(BrowserActivity.EXTRA_URL, url))
     }
 
