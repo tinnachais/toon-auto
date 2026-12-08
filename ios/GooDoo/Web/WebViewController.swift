@@ -1,6 +1,5 @@
 import UIKit
 import WebKit
-import SafariServices
 
 /// Hosts the GooDoo web app. Login (LINE + SMS OTP) happens inside the web app;
 /// cookies persist in the default website data store.
@@ -59,8 +58,8 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         sender.endRefreshing()
     }
 
-    // window.open / target=_blank (the streaming-service tiles) -> Safari view,
-    // which shares Safari's logins so Netflix/YouTube sign-ins are remembered.
+    // window.open / target=_blank (the streaming-service tiles) -> the in-app browser,
+    // which keeps them out of the YouTube/Netflix apps and hides their "Open app" buttons.
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = navigationAction.request.url { openExternally(url) }
@@ -103,9 +102,6 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
             UIApplication.shared.open(url)
             return
         }
-        let safari = SFSafariViewController(url: url)
-        safari.preferredControlTintColor = .systemRed
-        safari.preferredBarTintColor = background
-        present(safari, animated: true)
+        present(BrowserViewController(url: url), animated: true)
     }
 }

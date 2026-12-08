@@ -1,0 +1,145 @@
+import UIKit
+import WebKit
+
+/// In-app full-screen browser for the streaming tiles and other outside links, as in the
+/// Android app's BrowserActivity:
+///  - web pages stay in here; links that would hand off to a native app (youtube://, app
+///    universal links) are swallowed, so YouTube/Netflix apps are never opened
+///  - sites' "Open app" / "เปิดแอป" buttons and app banners are hidden, since they can't work
+///  - a mobile Safari user agent, so sites serve their normal mobile pages and Google sign-in works
+///  - cookies persist (default data store), so logins are remembered
+final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+
+    private let startURL: URL
+    private var webView: WKWebView!
+
+    init(url: URL) {
+        startURL = url
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .fullScreen
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func loadView() {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.preferences.isElementFullscreenEnabled = true
+        config.userContentController.addUserScript(
+            WKUserScript(source: Self.hideOpenAppJS, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
+        webView = WKWebView(frame: .zero, configuration: config)
+        webView.customUserAgent = Self.safariUA
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+
+        let root = UIView()
+        root.backgroundColor = .black
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(webView)
+
+        var cfg = UIButton.Configuration.filled()
+        cfg.title = "✕"
+        cfg.baseForegroundColor = .white
+        cfg.baseBackgroundColor = UIColor(red: 0x1F / 255, green: 0x2C / 255, blue: 0x3E / 255, alpha: 0.8)
+        cfg.cornerStyle = .capsule
+        let close = UIButton(configuration: cfg, primaryAction: UIAction { [weak self] _ in
+            self?.dismiss(animated: true)
+        })
+        close.accessibilityLabel = "ปิด"
+        close.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(close)
+
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            webView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            webView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            close.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 10),
+            close.leadingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.leadingAnchor, constant: 10),
+        ])
+        view = root
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        webView.load(URLRequest(url: startURL))
+    }
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    // MARK: - Navigation
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        let scheme = navigationAction.request.url?.scheme?.lowercased() ?? ""
+        guard ["http", "https", "about", "blob", "data"].contains(scheme) else {
+            decisionHandler(.cancel)   // youtube://, intent:// … would open another app
+            return
+        }
+        // allow + 2 is WebKit's "allow without trying app links": a tap on a link that a native
+        // app claims as a universal link (youtube.com, netflix.com …) stays in this web view
+        // instead of switching apps. Older WebKit treats an unknown value as plain allow.
+        decisionHandler(WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow)
+    }
+
+    // target=_blank / window.open: open in this same view (no pop-up windows).
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ตกลง", style: .default) { _ in completionHandler() })
+        present(alert, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "ยกเลิก", style: .cancel) { _ in completionHandler(false) })
+        alert.addAction(UIAlertAction(title: "ตกลง", style: .default) { _ in completionHandler(true) })
+        present(alert, animated: true)
+    }
+
+    // MARK: - Scripts
+
+    private static let safariUA =
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+    /// Same as HIDE_OPEN_APP_JS in the Android BrowserActivity: hides "Open app" style buttons and
+    /// app-install banners now and whenever the page redraws (YouTube is a single-page site).
+    /// Only short clickable labels are matched, so normal page content is left alone.
+    private static let hideOpenAppJS = """
+    (function () {
+      if (window.__gdNoOpenApp) return; window.__gdNoOpenApp = true;
+      var css = document.createElement('style');
+      css.textContent = '[class*="open-app" i],[class*="openapp" i],[class*="open_app" i],[class*="app-banner" i],' +
+        '[class*="smartbanner" i],[class*="smart-banner" i],[id*="smartbanner" i],[class*="app-promo" i],' +
+        'ytm-open-app-button,ytm-open-app-banner-renderer,.mobile-topbar-header-open-app-button{display:none!important}';
+      (document.head || document.documentElement).appendChild(css);
+      var RE = /^(open( the)? app|open in( the)? app|use( the)? app|get( the)? app|continue in( the)? app|switch to( the)? app|เปิดแอ[ปพ].*|เปิดในแอ[ปพ].*|ใช้แอ[ปพ].*|ดาวน์โหลดแอ[ปพ].*|ดูในแอ[ปพ].*|打开\\s*app|在\\s*app\\s*中打开)$/i;
+      function sweep() {
+        var els = document.querySelectorAll('a,button,[role="button"],[role="link"]');
+        for (var i = 0; i < els.length; i++) {
+          var e = els[i];
+          if (e.dataset.gdHidden) continue;
+          var t = (e.innerText || e.getAttribute('aria-label') || '').replace(/\\s+/g, ' ').trim();
+          if (t && t.length <= 40 && RE.test(t)) { e.style.setProperty('display', 'none', 'important'); e.dataset.gdHidden = '1'; }
+        }
+      }
+      sweep();
+      var pending = false;
+      new MutationObserver(function () {
+        if (pending) return; pending = true;
+        setTimeout(function () { pending = false; sweep(); }, 300);
+      }).observe(document.documentElement, { childList: true, subtree: true });
+    })();
+    """
+}
