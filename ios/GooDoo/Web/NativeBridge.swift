@@ -73,6 +73,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
             hasMediaFolder: function () { return !!s.hasFolder; },
             listMovies: function () { return JSON.stringify(s.movies || []); },
             pickMediaFolder: function () { post({ cmd: "pickMediaFolder" }); },
+            setDesktopWeb: function (on) { post({ cmd: "setDesktopWeb", on: !!on }); },
             playMovie: function (uri, title) { post({ cmd: "playMovie", uri: String(uri), title: String(title || "") }); }
           };
           window.__goodooSetMedia = function (n) {
@@ -93,6 +94,9 @@ final class NativeBridge: NSObject, WKScriptMessageHandler, UIDocumentPickerDele
         switch cmd {
         case "pickMediaFolder":
             pickFolder()
+        case "setDesktopWeb":
+            // Settings → เปิดเว็บแบบเดสก์ท็อป: used by the in-app browser (BrowserViewController).
+            WebCompat.desktopWeb = body["on"] as? Bool ?? false
         case "playMovie":
             guard let s = body["uri"] as? String, let url = URL(string: s), url.isFileURL,
                   LocalMedia.isInsideFolder(url) else { return }

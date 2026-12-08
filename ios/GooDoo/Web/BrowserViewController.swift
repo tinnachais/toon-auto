@@ -92,21 +92,15 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        setDesktop(Self.wantsDesktop(startURL))
+        setDesktop(WebCompat.wantsDesktop(startURL))
         webView.load(URLRequest(url: startURL))
     }
 
     // MARK: - Desktop sites
 
-    /// Sites that refuse to play in a phone browser ("get the app") get the desktop site instead,
-    /// like Safari's "Request Desktop Website". Netflix only, for now.
-    private static let desktopHosts = ["netflix.com"]
+    /// Desktop or phone version of sites: Settings → เปิดเว็บแบบเดสก์ท็อป, or a site that
+    /// needs it (WebCompat). Pinch-zoom works on desktop pages as usual.
     private var isDesktop = false
-
-    private static func wantsDesktop(_ url: URL?) -> Bool {
-        guard let host = url?.host?.lowercased() else { return false }
-        return desktopHosts.contains { host == $0 || host.hasSuffix("." + $0) }
-    }
 
     private func setDesktop(_ on: Bool) {
         isDesktop = on
@@ -129,7 +123,7 @@ final class BrowserViewController: UIViewController, WKNavigationDelegate, WKUID
         // Moving between a desktop site and a mobile one: the user agent is fixed when a load
         // starts, so switch it and load the same request again.
         if navigationAction.targetFrame?.isMainFrame == true, ["http", "https"].contains(scheme),
-           Self.wantsDesktop(url) != isDesktop {
+           WebCompat.wantsDesktop(url) != isDesktop {
             setDesktop(!isDesktop)
             decisionHandler(.cancel, preferences)
             webView.load(navigationAction.request)
