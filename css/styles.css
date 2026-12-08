@@ -952,3 +952,25 @@ html.car .tabbar { padding-left: 8px; padding-right: 8px; }
 html.car .tab-btn { padding: 5px 4px 4px; gap: 1px; font-size: 11px; }
 html.car .tab-btn .ti { width: 20px; height: 20px; }
 html.car .tab-btn .ti svg { width: 19px; height: 19px; }
+/* other tabs: section titles, inputs and cards all tighter; typing on the car is rare, so the
+   "paste a link" bars are slimmer and the long how-to text is hidden */
+html.car .section-title { margin: 10px 2px 8px; font-size: 12px; }
+html.car .view > .url-bar, html.car .url-bar--sm { padding: 2px 3px 2px 12px; margin-bottom: 8px; }
+html.car .view .url-bar input { font-size: 14px; padding-top: 5px; padding-bottom: 5px; }
+html.car .view .btn-primary { padding: 7px 16px; font-size: 14px; }
+html.car .iptv-empty { margin-top: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+html.car .ie-ic { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; }
+html.car .ie-ic svg { width: 20px; height: 20px; }
+html.car .ie-title { margin-top: 0; font-size: 15px; }
+html.car .ie-steps { display: none; }
+html.car .station-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+html.car .s-card { min-height: 46px; padding: 6px 22px 6px 9px; gap: 8px; }
+html.car .s-ic { width: 30px; height: 30px; border-radius: 7px; }
+html.car .s-ic svg { width: 18px; height: 18px; }
+html.car .s-name { font-size: 13px; }
+html.car .s-sub { font-size: 11px; margin-top: 1px; }
+html.car .chip-row { gap: 8px; margin-bottom: 8px; }
+html.car .set-card { margin-bottom: 8px; }
+html.car .set-row { padding: 9px 14px; gap: 10px; }
+html.car .sr-label { font-size: 15px; }
+html.car .sr-note { font-size: 12px; margin-top: 1px; }

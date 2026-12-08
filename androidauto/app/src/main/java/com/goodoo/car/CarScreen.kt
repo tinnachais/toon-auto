@@ -1,18 +1,25 @@
 package com.goodoo.car
 
+import androidx.annotation.DrawableRes
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Template
+import androidx.car.app.navigation.model.MapActionStrip
 import androidx.car.app.navigation.model.NavigationTemplate
+import androidx.core.graphics.drawable.IconCompat
 
 /**
  * Shows a NavigationTemplate — the only template type that grants a drawing Surface
  * on the car screen. Our WebView / media player is rendered onto that Surface via a
- * VirtualDisplay (see CarSurfaceRenderer). The action strip gives tap controls that
- * work with the car's rotary/touch input.
+ * VirtualDisplay (see CarSurfaceRenderer).
+ *
+ * Page buttons are icons in the map action strip, a column on the right edge, so they don't
+ * take a band across the top of the page. The template requires a (top) action strip as well;
+ * it carries only "reload". Hosts older than Car API 2 get every button in the top strip.
  */
 class CarScreen(carContext: CarContext) : Screen(carContext) {
 
@@ -22,36 +29,29 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
     }
 
+    private fun icon(@DrawableRes res: Int) =
+        CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build()
+
+    private fun iconAction(@DrawableRes res: Int, onClick: () -> Unit) =
+        Action.Builder().setIcon(icon(res)).setOnClickListener { onClick() }.build()
+
     override fun onGetTemplate(): Template {
-        val web = Action.Builder()
-            .setTitle("เว็บ")
-            .setOnClickListener { renderer.showWeb() }
-            .build()
+        val web = iconAction(R.drawable.ic_car_web) { renderer.showWeb() }
+        val files = iconAction(R.drawable.ic_car_files) { renderer.showFiles() }
+        val mirror = iconAction(R.drawable.ic_car_phone) { renderer.showMirror() }
+        val reload = iconAction(R.drawable.ic_car_reload) { renderer.reload() }
 
-        val files = Action.Builder()
-            .setTitle("ไฟล์")
-            .setOnClickListener { renderer.showFiles() }
-            .build()
-
-        val mirror = Action.Builder()
-            .setTitle("จอมือถือ")
-            .setOnClickListener { renderer.showMirror() }
-            .build()
-
-        val reload = Action.Builder()
-            .setTitle("⟳")
-            .setOnClickListener { renderer.reload() }
-            .build()
-
-        val strip = ActionStrip.Builder()
-            .addAction(web)
-            .addAction(files)
-            .addAction(mirror)
-            .addAction(reload)
-            .build()
-
-        return NavigationTemplate.Builder()
-            .setActionStrip(strip)
-            .build()
+        val b = NavigationTemplate.Builder()
+        if (carContext.carAppApiLevel >= 2) {
+            b.setMapActionStrip(
+                MapActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).build()
+            )
+            b.setActionStrip(ActionStrip.Builder().addAction(reload).build())
+        } else {
+            b.setActionStrip(
+                ActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).addAction(reload).build()
+            )
+        }
+        return b.build()
     }
 }

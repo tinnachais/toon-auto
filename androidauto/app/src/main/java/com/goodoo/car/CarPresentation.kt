@@ -149,7 +149,10 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         val dm = context.resources.displayMetrics
         val w = dm.widthPixels; val h = dm.heightPixels
         if (r.isEmpty || r.right > w || r.bottom > h) return
-        root?.setPadding(r.left, r.top, w - r.right, h - r.bottom)
+        // The top inset is only the small reload button, which fades out; reserving a full-width
+        // band for it wasted the top of the page. Side cards (split view), the right-hand button
+        // column and the bottom are kept clear.
+        root?.setPadding(r.left, 0, w - r.right, h - r.bottom)
     }
 
     /**
