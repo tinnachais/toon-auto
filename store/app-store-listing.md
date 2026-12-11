@@ -52,6 +52,11 @@ GooDoo (กูดู) รวมวิทยุไทย ทีวีออนไ
 • ต่อรถแล้วเล่นสถานีที่ฟังค้างไว้ต่อให้เอง
 • เพิ่มสถานีเอง และฟังพอดแคสต์จากลิงก์ RSS
 
+นำทาง
+• ค้นหาปลายทาง แล้วให้ GooDoo บอกทางทีละจุด
+• เสียงบอกทางภาษาไทยและอังกฤษ บอกระยะก่อนถึงทางเลี้ยว
+• ออกนอกเส้นทาง แอปหาเส้นทางใหม่ให้เอง
+
 ดูในแอพ
 • เปิดบริการสตรีมมิ่งและเว็บที่คุณใช้ ด้วยบัญชีของคุณเอง ในเบราว์เซอร์ของแอป
 • ค้นหาเว็บหรือพิมพ์ลิงก์ได้จากช่องเดียว
@@ -81,6 +86,11 @@ Listen in the car
 • Recent and Favorites tabs on the car screen; tap the star to keep a station
 • Connect to the car and the station you were listening to carries on
 • Add your own stations and podcasts (RSS)
+
+Navigate
+• Search for a destination and get turn-by-turn directions
+• Spoken guidance in Thai and English before each turn
+• Leave the route and GooDoo finds a new one
 
 Watch in the app
 • Open the streaming services and websites you use, with your own accounts, in the app's browser
@@ -139,7 +149,8 @@ Tracking: **No**. Data is not used for ads and not shared with data brokers.
 | Contact Info → Phone Number | Yes (SMS OTP) | Yes | App Functionality |
 | Identifiers → User ID | Yes (LINE user ID) | Yes | App Functionality |
 | Usage Data → Product Interaction | Yes (tabs, services opened, channels, stations, listening time) | Yes | Analytics |
-| Location, Contacts, Photos, Financial, Health, Browsing History, Search History, Diagnostics | No | — | — |
+| Location | No: used on the iPhone only for directions (MapKit); never sent to the GooDoo server | — | — |
+| Contacts, Photos, Financial, Health, Browsing History, Search History, Diagnostics | No | — | — |
 
 (Same facts as the Play Store Data safety answers in `store/play-listing.md`.)
 
@@ -182,6 +193,13 @@ one-time SMS code to a Thai mobile number.
 Account deletion: Settings (ตั้งค่า) → "ลบบัญชีและข้อมูลของฉัน"
 (Delete my account and data). It deletes the account and all its data at once,
 and revokes the Sign in with Apple token.
+
+Navigation (นำทาง tab on the phone, build 12+): destination search and driving
+directions with MapKit, a turn-by-turn card and spoken prompts
+(AVSpeechSynthesizer). Location is used only while that screen is open or
+while guidance is running; the "location" background mode keeps spoken
+guidance going when the screen locks during active guidance, and is switched
+off when guidance stops. Location is not sent to our server.
 
 There are no purchases, subscriptions or ads in the app.
 
