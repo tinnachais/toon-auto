@@ -5,9 +5,8 @@ import WebKit
 /// (CarPresentation.kt): ดูในแอพ / ดูในรถ / ฟังในรถ in the compact car layout (`/app?car=1`),
 /// with a slim bar for back, forward, home, reload and the map (นำทาง).
 ///
-/// Shown inside CarScreenController, which CarPlay hosts either in a navigation app's window
-/// (CPWindow, com.apple.developer.carplay-maps) or in a CarPlay window scene
-/// (CarWindowSceneDelegate). See ios/README.md.
+/// Shown inside CarScreenController, which CarPlay hosts in a navigation app's window
+/// (CPWindow, com.apple.developer.carplay-maps). See ios/README.md.
 ///
 /// Video only while parked (CarDriving): while the car moves, every <video> on the page and in
 /// its frames is made invisible and taken out of full screen, but keeps playing, so music,

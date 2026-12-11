@@ -4,8 +4,8 @@ import UIKit
 /// navigation map (RouteMapView), with a button on each to switch. The map comes up by itself
 /// when guidance starts.
 ///
-/// Hosted by CarWindowSceneDelegate (CarPlay window scene) or by CarPlaySceneDelegate in a
-/// navigation app's CPWindow.
+/// Hosted by CarPlaySceneDelegate in a navigation app's CPWindow (com.apple.developer.carplay-maps,
+/// Simulator only for now).
 final class CarScreenController: UIViewController {
 
     private let web = CarWebViewController()

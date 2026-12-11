@@ -17,11 +17,6 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
-        if connectingSceneSession.role == CarWindowSceneDelegate.role {
-            let config = UISceneConfiguration(name: "CarScreen", sessionRole: connectingSceneSession.role)
-            config.delegateClass = CarWindowSceneDelegate.self
-            return config
-        }
         if connectingSceneSession.role == .carTemplateApplication {
             let config = UISceneConfiguration(name: "CarPlay", sessionRole: connectingSceneSession.role)
             config.delegateClass = CarPlaySceneDelegate.self
