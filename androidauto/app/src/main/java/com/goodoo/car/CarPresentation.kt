@@ -4,6 +4,9 @@ import android.app.Presentation
 import android.content.Context
 import android.graphics.Color
 import android.graphics.SurfaceTexture
+import android.graphics.drawable.GradientDrawable
+import android.view.View
+import android.widget.ImageView
 import android.net.Uri
 import android.view.Surface
 import android.view.TextureView
@@ -48,16 +51,17 @@ class CarPresentation(
         super.onCreate(savedInstanceState)
 
         val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(Color.parseColor("#070A10"))
             layoutParams = ViewGroup.LayoutParams(MATCH, MATCH)
         }
 
-        // Page switching lives in Android Auto's own floating buttons (CarScreen's action strip);
-        // the old in-page bar duplicated them and sat underneath them.
+        // The main menu is drawn here, outside the WebView, so it stays on screen whatever is
+        // open: GooDoo's own pages, YouTube/Netflix, local files or the phone mirror.
         this.root = root
+        root.addView(buildRail(), LinearLayout.LayoutParams(dp(RAIL_DP), MATCH))
         content = FrameLayout(ctx)
-        root.addView(content, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.addView(content, LinearLayout.LayoutParams(0, MATCH, 1f))
 
         CookieManager.getInstance().setAcceptCookie(true)
         webView = WebView(ctx).apply {
@@ -91,7 +95,98 @@ class CarPresentation(
         visibleArea?.let { applyVisibleArea(it) }
 
         setContentView(root)
-        showWeb()
+        attachWeb()
+        setActive("browser")
+    }
+
+    /* ---------- main menu (left rail) ---------- */
+    private class RailItem(val key: String, val label: String, val icon: Int)
+
+    private val railItems = listOf(
+        RailItem("browser", "ดูในแอพ", R.drawable.ic_car_web),
+        RailItem("watch", "ดูในรถ", R.drawable.ic_car_car),
+        RailItem("listen", "ฟังในรถ", R.drawable.ic_car_music),
+        RailItem("files", "ไฟล์", R.drawable.ic_car_files),
+        RailItem("mirror", "จอมือถือ", R.drawable.ic_car_phone),
+        RailItem("settings", "ตั้งค่า", R.drawable.ic_car_settings),
+    )
+    private val railButtons = mutableMapOf<String, LinearLayout>()
+    private var activeKey = ""
+
+    private fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
+
+    private fun buildRail(): View {
+        val rail = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(Color.parseColor("#0B0E14"))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+        }
+        // ย้อนกลับ: back inside whatever site is open (Android Auto has no back button for us)
+        rail.addView(railButton("back", "ย้อนกลับ", R.drawable.ic_car_back, small = true) { goBack() },
+            LinearLayout.LayoutParams(MATCH, 0, 0.8f).apply { bottomMargin = dp(6) })
+        railItems.forEach { item ->
+            val b = railButton(item.key, item.label, item.icon) { open(item.key) }
+            railButtons[item.key] = b
+            rail.addView(b, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { bottomMargin = dp(4) })
+        }
+        return rail
+    }
+
+    private fun railButton(key: String, label: String, icon: Int, small: Boolean = false, onClick: () -> Unit) =
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            tag = key
+            isClickable = true
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(Color.TRANSPARENT) }
+            addView(ImageView(ctx).apply {
+                setImageResource(icon)
+                setColorFilter(Color.parseColor("#8E98A8"))
+            }, LinearLayout.LayoutParams(dp(if (small) 26 else 34), dp(if (small) 26 else 34)))
+            addView(TextView(ctx).apply {
+                text = label
+                textSize = if (small) 13f else 16f
+                setTextColor(Color.parseColor("#8E98A8"))
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                maxLines = 1
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(3) })
+            setOnClickListener { onClick() }
+        }
+
+    private fun setActive(key: String) {
+        activeKey = key
+        railButtons.forEach { (k, b) ->
+            val on = k == key
+            (b.background as GradientDrawable).setColor(if (on) Color.parseColor("#272730") else Color.TRANSPARENT)
+            val c = if (on) Color.parseColor("#FF4A4A") else Color.parseColor("#8E98A8")
+            (b.getChildAt(0) as ImageView).setColorFilter(c)
+            (b.getChildAt(1) as TextView).setTextColor(if (on) Color.WHITE else Color.parseColor("#8E98A8"))
+        }
+        redraw()
+    }
+
+    private fun onGooDoo() = (webView.url ?: "").startsWith(Config.WEB_URL)
+
+    /** A menu button: GooDoo's own tabs go through the web app; files and mirror are native pages. */
+    private fun open(key: String) {
+        when (key) {
+            "files" -> showFiles()
+            "mirror" -> showMirror()
+            else -> {
+                attachWeb()
+                if (onGooDoo()) webView.evaluateJavascript("window.goodooView&&goodooView('$key')", null)
+                else webView.loadUrl(if (key == "browser") Config.CAR_URL else "${Config.CAR_URL}&view=$key")
+            }
+        }
+        setActive(key)
+    }
+
+    /** Back inside the open site; from files or the mirror, back to the web page as it was. */
+    private fun goBack() {
+        if (webHolder.parent == null) { attachWeb(); setActive("browser"); return }
+        if (webView.canGoBack()) webView.goBack()
     }
 
     /* ---------- "จอมือถือ": the phone's screen mirrored onto the car (view only) ---------- */
@@ -142,10 +237,6 @@ class CarPresentation(
         mirrorStop = barButton("■ หยุด") { Mirror.requestStop(ctx) }
         mirrorPage.addView(mirrorStop, FrameLayout.LayoutParams(WRAP, WRAP).apply {
             gravity = Gravity.TOP or Gravity.END; topMargin = 12; rightMargin = 12
-        })
-        // Back to the GooDoo page (same as the web button in Android Auto's side column).
-        mirrorPage.addView(barButton("◀ กลับ") { showWeb(); redraw() }, FrameLayout.LayoutParams(WRAP, WRAP).apply {
-            gravity = Gravity.TOP or Gravity.START; topMargin = 12; leftMargin = 12
         })
         Mirror.addListener(mirrorChanged)
         updateMirrorUi()
@@ -233,11 +324,8 @@ class CarPresentation(
             setOnClickListener { onClick() }
         }
 
-    fun showWeb() {
-        // Already on the web page but browsed away (e.g. into a streaming site)? Back to GooDoo.
-        if (webHolder.parent != null && !(webView.url ?: "").startsWith(Config.WEB_URL)) {
-            webView.loadUrl(Config.CAR_URL)
-        }
+    private fun attachWeb() {
+        if (webHolder.parent === content && content.childCount == 1) return
         releasePlayer()
         content.removeAllViews()
         if (webHolder.parent != null) (webHolder.parent as ViewGroup).removeView(webHolder)
@@ -309,10 +397,21 @@ class CarPresentation(
             webView.post { onKeyboard(value.orEmpty(), hint.orEmpty()) }
         }
 
-        /** The web app's "จอมือถือ" tab. */
+        /** The web app's "จอมือถือ" tab (web pages from before the app had its own menu). */
         @android.webkit.JavascriptInterface
         fun showMirror() {
-            webView.post { showMirror(); redraw() }
+            webView.post { open("mirror") }
+        }
+
+        /** The app draws the main menu itself, so the page hides its own tab rail. */
+        @android.webkit.JavascriptInterface
+        fun hasRail(): Boolean = true
+
+        /** The page switched tabs on its own (or was opened with ?view=): light up the same one. */
+        @android.webkit.JavascriptInterface
+        fun viewChanged(view: String?) {
+            val v = view.orEmpty()
+            webView.post { if (webHolder.parent != null && railButtons.containsKey(v)) setActive(v) }
         }
     }
 
@@ -337,6 +436,7 @@ class CarPresentation(
     companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+        private const val RAIL_DP = 116
 
         /** On focus of a text box: remember it, drop focus, ask the app for Android Auto's keyboard. */
         private val KEYBOARD_JS = """

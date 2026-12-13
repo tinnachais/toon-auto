@@ -965,6 +965,11 @@ html.car .tab-btn {
 html.car .tab-btn.is-active { background: var(--surface-hi); box-shadow: inset 4px 0 0 var(--brand-a); }
 html.car .tab-btn .ti { width: 46px; height: 46px; }
 html.car .tab-btn .ti svg { width: 44px; height: 44px; }
+/* car app 1.13+ draws the menu itself, outside the page, so it stays on every page */
+html.car.nrail { --rail-w: 0px; }
+html.car.nrail .app { grid-template-columns: minmax(0, 1fr); }
+html.car.nrail .tabbar { display: none; }
+html.car.nrail .topbar, html.car.nrail .drive-banner, html.car.nrail .scroll { grid-column: 1; }
 html.car .now-playing { left: calc(var(--rail-w) + 14px); right: calc(var(--car-inset-r, 0px) + 14px); bottom: 10px; }
 html.car .topbar { padding: 8px 16px 6px; gap: 12px; }
 html.car .tb-brand { gap: 8px; flex-shrink: 0; }

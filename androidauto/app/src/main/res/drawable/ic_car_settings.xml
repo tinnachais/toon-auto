@@ -1,0 +1,8 @@
+<!-- Sliders (ตั้งค่า), same line style as the web app's icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M4,7h10M18,7h2M4,12h2M10,12h10M4,17h8M16,17h4" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M13.9,7a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0M5.9,12a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0M11.9,17a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+</vector>

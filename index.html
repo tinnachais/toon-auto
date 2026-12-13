@@ -18,6 +18,8 @@
     var car = /[?&]car=1\b/.test(location.search);
     try { if (car) sessionStorage.setItem("gd-car", "1"); else car = sessionStorage.getItem("gd-car") === "1"; } catch (e) {}
     if (car) document.documentElement.classList.add("car");
+    // Car app 1.13+ draws the main menu itself (on every page), so the page hides its own rail.
+    try { if (car && window.GooDooCar && GooDooCar.hasRail && GooDooCar.hasRail()) document.documentElement.classList.add("nrail"); } catch (e) {}
   })();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#08080a" />

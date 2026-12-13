@@ -225,6 +225,13 @@ function switchView(name) {
   if (name === "listen" && !thaiLoaded) loadThaiStations();
   if (name === "watch") renderLocalMovies();
   track("view", { view: name });
+  try { if (window.GooDooCar && GooDooCar.viewChanged) GooDooCar.viewChanged(name); } catch (_) {}
+}
+/* The car app's own menu (1.13+) switches tabs through this, or opens the page with ?view=. */
+window.goodooView = (name) => { if ($(`.view[data-view="${name}"]`)) switchView(name); };
+{
+  const qv = new URLSearchParams(location.search).get("view");
+  if (qv && qv !== "browser") setTimeout(() => window.goodooView(qv), 0);   // after the rest of app.js has set up
 }
 $("#tabs").addEventListener("click", (e) => {
   const b = e.target.closest(".tab-btn[data-view]");
@@ -564,7 +571,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 46;
+const WEB_BUILD = 47;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");

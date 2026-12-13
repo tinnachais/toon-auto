@@ -77,10 +77,7 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         presentation?.scrollContent(distanceX, distanceY)
     }
 
-    // Action-strip buttons: switch the page, then make sure the car gets the new frame.
-    fun showWeb() = presentation?.run { showWeb(); redraw() }
-    fun showFiles() = presentation?.run { showFiles(); redraw() }
-    fun showMirror() = presentation?.run { showMirror(); redraw() }
+    // Android Auto's reload button; page switching is the menu inside the page (CarPresentation).
     fun reload() = presentation?.run { reload(); redraw() }
 
     /** Called when a text box in the page is tapped: (current text, hint). */

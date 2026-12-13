@@ -1,0 +1,8 @@
+<!-- Music note (ฟังในรถ), same line style as the web app's icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M9,17.5V5.8l10,-2v10" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3.6,17.5a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0M13.6,15.3a2.7,2.7 0 1,0 5.4,0a2.7,2.7 0 1,0 -5.4,0" />
+</vector>

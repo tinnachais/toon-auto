@@ -17,9 +17,8 @@ import androidx.core.graphics.drawable.IconCompat
  * on the car screen. Our WebView / media player is rendered onto that Surface via a
  * VirtualDisplay (see CarSurfaceRenderer).
  *
- * Page buttons are icons in the map action strip, a column on the right edge, so they don't
- * take a band across the top of the page. The template requires a (top) action strip as well;
- * it carries only "reload". Hosts older than Car API 2 get every button in the top strip.
+ * The main menu is drawn by CarPresentation down the left of the page; the template's required
+ * action strip carries only "reload".
  */
 class CarScreen(carContext: CarContext) : Screen(carContext) {
 
@@ -43,22 +42,11 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
         Action.Builder().setIcon(icon(res)).setOnClickListener { onClick() }.build()
 
     override fun onGetTemplate(): Template {
-        val web = iconAction(R.drawable.ic_car_web) { renderer.showWeb() }
-        val files = iconAction(R.drawable.ic_car_files) { renderer.showFiles() }
-        val mirror = iconAction(R.drawable.ic_car_phone) { renderer.showMirror() }
+        // Page switching is GooDoo's own menu down the left of the page (CarPresentation), which
+        // stays on screen on every page; the template's required action strip carries only reload.
         val reload = iconAction(R.drawable.ic_car_reload) { renderer.reload() }
-
-        val b = NavigationTemplate.Builder()
-        if (carContext.carAppApiLevel >= 2) {
-            b.setMapActionStrip(
-                ActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).build()
-            )
-            b.setActionStrip(ActionStrip.Builder().addAction(reload).build())
-        } else {
-            b.setActionStrip(
-                ActionStrip.Builder().addAction(web).addAction(files).addAction(mirror).addAction(reload).build()
-            )
-        }
-        return b.build()
+        return NavigationTemplate.Builder()
+            .setActionStrip(ActionStrip.Builder().addAction(reload).build())
+            .build()
     }
 }

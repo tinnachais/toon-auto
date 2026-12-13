@@ -1,0 +1,8 @@
+<!-- Car (ดูในรถ), same line style as the web app's icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:fillColor="#00000000"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3.5,12.5l1.6,-4.3A3,3 0 0,1 8,6.3h8a3,3 0 0,1 2.9,1.9l1.6,4.3V17a1,1 0 0,1 -1,1H18a1,1 0 0,1 -1,-1v-0.6H7V17a1,1 0 0,1 -1,1H4.5a1,1 0 0,1 -1,-1zM3.8,12.5h16.4" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6.45,14.4a1.15,1.15 0 1,0 2.3,0a1.15,1.15 0 1,0 -2.3,0M15.25,14.4a1.15,1.15 0 1,0 2.3,0a1.15,1.15 0 1,0 -2.3,0" />
+</vector>
