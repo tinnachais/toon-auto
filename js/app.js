@@ -210,6 +210,13 @@ function injectIcons() {
 if (document.documentElement.classList.contains("car")) {
   const ub = $('.view[data-view="browser"] .url-bar');
   if (ub) $(".topbar").insertBefore(ub, $(".tb-actions"));
+  // Android Auto delivers press and release together, so :active never shows; flash what was hit.
+  document.addEventListener("pointerdown", (e) => {
+    const b = e.target.closest("button, a, .svc, .s-card, .set-row, .local-item");
+    if (!b) return;
+    b.classList.add("tapped");
+    setTimeout(() => b.classList.remove("tapped"), 220);
+  }, true);
 }
 
 /* ---------- Views ---------- */
@@ -571,7 +578,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 47;
+const WEB_BUILD = 48;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");

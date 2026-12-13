@@ -965,6 +965,13 @@ html.car .tab-btn {
 html.car .tab-btn.is-active { background: var(--surface-hi); box-shadow: inset 4px 0 0 var(--brand-a); }
 html.car .tab-btn .ti { width: 46px; height: 46px; }
 html.car .tab-btn .ti svg { width: 44px; height: 44px; }
+/* The car screen is a video stream of a virtual display: fades, slides and blurs each cost
+   frames there and made switching feel sluggish, so the car layout changes instantly. Taps get a
+   short highlight instead (app.js adds .tapped), since Android Auto sends press and release
+   together and :active never shows. */
+html.car *, html.car *::before, html.car *::after { transition: none !important; backdrop-filter: none !important; }
+html.car .view.is-active, html.car .player-wrap { animation: none; }
+html.car .tapped { filter: brightness(1.45); }
 /* car app 1.13+ draws the menu itself, outside the page, so it stays on every page */
 html.car.nrail { --rail-w: 0px; }
 html.car.nrail .app { grid-template-columns: minmax(0, 1fr); }
