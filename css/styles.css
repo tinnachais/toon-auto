@@ -936,10 +936,36 @@ body.driving .player-wrap { display: none !important; }
 /* ===================== Car screen (Android Auto: /app?car=1) =====================
    The car screen is short and wide: keep the app tiles above the fold. The search box is moved
    into the top bar by app.js and shown there only on the "browser" tab. */
-html.car { --tabbar-h: 48px; }
+/* The tabs are a rail of big buttons down the left edge: the bottom bar was small and sat right
+   on top of the car's own dock, so switching pages was fiddly while parked or as a passenger. */
+html.car { --tabbar-h: 0px; --rail-w: 104px; }
 /* Android Auto's button column on the right: the app passes its width as --car-inset-r so the
    page background runs to the screen edge while the content stays clear of the buttons. */
-html.car .app { padding-right: var(--car-inset-r, 0px); }
+html.car .app {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  padding-right: var(--car-inset-r, 0px);
+}
+html.car .topbar { grid-column: 2; grid-row: 1; }
+html.car .drive-banner { grid-column: 2; grid-row: 2; }
+html.car .scroll { grid-column: 2; grid-row: 3; }
+html.car .tabbar {
+  grid-column: 1; grid-row: 1 / 4;
+  flex-direction: column; justify-content: center; gap: 10px;
+  padding: 10px 10px;
+  border-top: 0; border-right: 2px solid var(--line);
+}
+html.car .tab-btn {
+  flex: 0 0 auto; min-height: 84px;
+  margin: 0; border-top: 0; border-radius: 16px;
+  padding: 10px 4px; gap: 6px;
+  font-size: 15px;
+}
+html.car .tab-btn.is-active { background: var(--surface-hi); box-shadow: inset 4px 0 0 var(--brand-a); }
+html.car .tab-btn .ti { width: 34px; height: 34px; }
+html.car .tab-btn .ti svg { width: 32px; height: 32px; }
+html.car .now-playing { left: calc(var(--rail-w) + 14px); right: calc(var(--car-inset-r, 0px) + 14px); bottom: 10px; }
 html.car .topbar { padding: 6px 14px 4px; gap: 10px; }
 html.car .tb-brand { gap: 8px; flex-shrink: 0; }
 html.car .tb-logo { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }
@@ -963,10 +989,6 @@ html.car .service-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 
 html.car .svc { min-height: 46px; padding: 6px 22px 6px 8px; gap: 8px; }
 html.car .svc-ic { width: 30px; height: 30px; border-radius: 7px; }
 html.car .svc-name { font-size: 13px; }
-html.car .tabbar { padding-left: 8px; padding-right: 8px; }
-html.car .tab-btn { padding: 5px 4px 4px; gap: 1px; font-size: 11px; }
-html.car .tab-btn .ti { width: 20px; height: 20px; }
-html.car .tab-btn .ti svg { width: 19px; height: 19px; }
 /* other tabs: section titles, inputs and cards all tighter; typing on the car is rare, so the
    "paste a link" bars are slimmer and the long how-to text is hidden */
 html.car .section-title { margin: 10px 2px 8px; font-size: 12px; }
