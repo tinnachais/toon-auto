@@ -89,6 +89,7 @@ class CarPresentation(
                     req.isForMainFrame && WebCompat.switchUaFor(view, req.url.toString(), null)
             }
             addJavascriptInterface(KeyboardBridge(), "GooDooCar")
+            WebCompat.setup(this)
             // The keyboard hook in every frame (search boxes inside embedded players too) and
             // before the page's own scripts, so a tap on a slow-loading page still gets it.
             if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {

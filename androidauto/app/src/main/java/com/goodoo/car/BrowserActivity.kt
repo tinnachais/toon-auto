@@ -46,8 +46,8 @@ class BrowserActivity : Activity() {
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.setSupportMultipleWindows(false)
-            settings.userAgentString =
-                if (WebCompat.wantsDesktop(this@BrowserActivity, url)) WebCompat.DESKTOP_UA else WebCompat.MOBILE_UA
+            WebCompat.setup(this)
+            WebCompat.applyUa(this, WebCompat.wantsDesktop(this@BrowserActivity, url), WebCompat.MOBILE_UA)
             // Pinch-zoom for computer-version pages (no on-screen +/- buttons).
             settings.setSupportZoom(true)
             settings.builtInZoomControls = true
