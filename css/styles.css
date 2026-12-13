@@ -1018,4 +1018,26 @@ html.car .chip-row { gap: 8px; margin-bottom: 8px; }
 html.car .set-card { margin-bottom: 8px; }
 html.car .set-row { padding: 16px 18px; gap: 14px; min-height: 80px; }
 html.car .sr-label { font-size: 21px; }
+/* settings on the wide car screen: every row is its own tile in a 2–3 column grid instead of
+   full-width rows stretched across the screen; group titles and links span the whole width */
+html.car .view[data-view="settings"].is-active {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 12px; align-items: stretch;
+}
+html.car .view[data-view="settings"] .set-card { display: contents; }
+html.car .view[data-view="settings"] .set-row {
+  background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--r-md);
+}
+html.car .view[data-view="settings"] .set-group,
+html.car .view[data-view="settings"] .acc-links,
+html.car .view[data-view="settings"] .app-ver { grid-column: 1 / -1; }
+html.car .view[data-view="settings"] .set-group { margin: 10px 2px 0; font-size: 15px; }
+html.car .view[data-view="settings"] .acc-links { margin-top: 8px; font-size: 16px; }
+html.car .sr-ic { width: 34px; height: 34px; }
+html.car .sr-ic svg { width: 30px; height: 30px; }
+html.car .sr-note { font-size: 15px; }
+html.car .segment button { font-size: 18px; padding: 14px 16px; }
+html.car .switch { width: 68px; height: 40px; }
+html.car .switch .knob { width: 34px; height: 34px; }
+html.car .switch.is-on .knob { transform: translateX(28px); }
 html.car .sr-note { font-size: 12px; margin-top: 1px; }
