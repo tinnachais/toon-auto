@@ -2,7 +2,7 @@ import UIKit
 import WebKit
 
 /// The GooDoo web app full screen on the CarPlay display, like the Android Auto car screen
-/// (CarPresentation.kt): ดูในแอพ / ดูในรถ / ฟังในรถ in the compact car layout (`/app?car=1`),
+/// (CarPresentation.kt): แอพในรถ / ดูในรถ / ฟังในรถ in the compact car layout (`/app?car=1`),
 /// with the same main menu down the left: ย้อนกลับ, the web app's tabs, นำทาง (the map), ตั้งค่า.
 ///
 /// Shown inside CarScreenController, which CarPlay hosts in a navigation app's window
@@ -129,7 +129,7 @@ final class CarWebViewController: UIViewController, WKNavigationDelegate, WKUIDe
     private struct RailItem { let key, label, symbol: String }
     /// GooDoo's own pages (the web app's tabs) and the map. Same order and names as Android Auto.
     private static let railItems = [
-        RailItem(key: "browser", label: "ดูในแอพ", symbol: "globe"),
+        RailItem(key: "browser", label: "แอพในรถ", symbol: "globe"),
         RailItem(key: "watch", label: "ดูในรถ", symbol: "car.fill"),
         RailItem(key: "listen", label: "ฟังในรถ", symbol: "music.note"),
         RailItem(key: "map", label: "นำทาง", symbol: "location.north.line.fill"),

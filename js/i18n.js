@@ -2,7 +2,7 @@
 (function () {
   const I18N = {
     th: {
-      tab_browser: "ดูในแอพ", tab_watch: "ดูในรถ", tab_listen: "ฟังในรถ", tab_nav: "นำทาง", tab_mirror: "จอมือถือ", tab_settings: "ตั้งค่า",
+      tab_browser: "แอพในรถ", tab_watch: "ดูในรถ", tab_listen: "ฟังในรถ", tab_nav: "นำทาง", tab_mirror: "จอมือถือ", tab_settings: "ตั้งค่า",
       nf_title: "Netflix ดูในกูดูไม่ได้", nf_msg: "Netflix ไม่อนุญาตให้เล่นในแอปอื่นบน Android และไม่ขึ้นบนจอรถ ดูได้ในแอป Netflix บนมือถือ", ok_got_it: "เข้าใจแล้ว",
       hello_late: "ดึกแล้ว ขับขี่ปลอดภัยนะ", hello_morning: "สวัสดีตอนเช้า", hello_afternoon: "สวัสดีตอนบ่าย", hello_evening: "สวัสดีตอนเย็น",
       hello_q: "วันนี้จะดูอะไรดี?",

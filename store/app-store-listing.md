@@ -57,7 +57,7 @@ GooDoo (กูดู) รวมวิทยุไทย ทีวีออนไ
 • เสียงบอกทางภาษาไทยและอังกฤษ บอกระยะก่อนถึงทางเลี้ยว
 • ออกนอกเส้นทาง แอปหาเส้นทางใหม่ให้เอง
 
-ดูในแอพ
+แอพในรถ
 • เปิดบริการสตรีมมิ่งและเว็บที่คุณใช้ ด้วยบัญชีของคุณเอง ในเบราว์เซอร์ของแอป
 • ค้นหาเว็บหรือพิมพ์ลิงก์ได้จากช่องเดียว
 • จัดเรียงไอคอนเองได้ กดค้างแล้วลาก
@@ -132,7 +132,7 @@ iPhone 6.9" display (1320 × 2868), taken on the iPhone 17 Pro Max simulator. Th
 | Order | File | Shows |
 |---|---|---|
 | 1 | `store/ios/iphone-1-listen.png` | ฟังในรถ: Thai radio stations |
-| 2 | `store/ios/iphone-2-browser.png` | ดูในแอพ: streaming tiles (see ⚠️ 4) |
+| 2 | `store/ios/iphone-2-browser.png` | แอพในรถ: streaming tiles (see ⚠️ 4) |
 | 3 | `store/ios/iphone-3-watch.png` | ดูในรถ: movies and IPTV |
 | 4 | `store/ios/iphone-4-settings.png` | ตั้งค่า: language, theme, desktop sites, driving mode |
 

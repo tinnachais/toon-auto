@@ -115,7 +115,7 @@ class CarPresentation(
     private class RailItem(val key: String, val label: String, val icon: Int)
 
     private val railItems = listOf(
-        RailItem("browser", "ดูในแอพ", R.drawable.ic_car_web),
+        RailItem("browser", "แอพในรถ", R.drawable.ic_car_web),
         RailItem("watch", "ดูในรถ", R.drawable.ic_car_car),
         RailItem("listen", "ฟังในรถ", R.drawable.ic_car_music),
         RailItem("files", "ไฟล์", R.drawable.ic_car_files),
