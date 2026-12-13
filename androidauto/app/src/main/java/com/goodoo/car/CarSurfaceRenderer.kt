@@ -41,7 +41,7 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
         )
         val display: Display = virtualDisplay?.display ?: return
 
-        presentation = CarPresentation(carContext, display).also {
+        presentation = CarPresentation(carContext, display) { value, hint -> onKeyboard?.invoke(value, hint) }.also {
             visibleArea?.let { r -> it.setVisibleArea(r) }
             try {
                 it.show()
@@ -82,6 +82,11 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
     fun showFiles() = presentation?.run { showFiles(); redraw() }
     fun showMirror() = presentation?.run { showMirror(); redraw() }
     fun reload() = presentation?.run { reload(); redraw() }
+
+    /** Called when a text box in the page is tapped: (current text, hint). */
+    var onKeyboard: ((String, String) -> Unit)? = null
+    /** Puts text typed on Android Auto's keyboard into that text box and presses Enter. */
+    fun typeText(text: String) = presentation?.run { typeText(text); redraw() }
 
     companion object {
         private const val TAG = "ToonAuto"

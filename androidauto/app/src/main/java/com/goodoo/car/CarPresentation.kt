@@ -33,7 +33,11 @@ import androidx.media3.ui.PlayerView
  *  - "ไฟล์" : a list of local media files; tapping one plays it with ExoPlayer
  *  - "จอมือถือ": the phone's screen mirrored here (see Mirror.kt)
  */
-class CarPresentation(private val ctx: Context, display: Display) : Presentation(ctx, display) {
+class CarPresentation(
+    private val ctx: Context,
+    display: Display,
+    private val onKeyboard: (value: String, hint: String) -> Unit,
+) : Presentation(ctx, display) {
 
     private lateinit var content: FrameLayout
     private lateinit var webView: WebView
@@ -65,12 +69,16 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
             settings.loadWithOverviewMode = true
             webChromeClient = FsChromeClient(content)
             webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String?) = pushRightInset()
+                override fun onPageFinished(view: WebView, url: String?) {
+                    pushRightInset()
+                    view.evaluateJavascript(KEYBOARD_JS, null)
+                }
                 // Netflix/Disney+/Prime/Max/Apple TV+ (or every site with เปิดเว็บแบบเดสก์ท็อป on)
                 // get a desktop user-agent, everything else the WebView default.
                 override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean =
                     req.isForMainFrame && WebCompat.switchUaFor(view, req.url.toString(), null)
             }
+            addJavascriptInterface(KeyboardBridge(), "GooDooCar")
             loadUrl(Config.CAR_URL)   // ?car=1 → the web app's compact car layout
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -288,6 +296,20 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
         if (webHolder.parent != null) webView.reload()
     }
 
+    /* ---------- typing: Android's keyboard can't show on the car's VirtualDisplay ---------- */
+    /** Called from the page (any site) when a text box is tapped; runs on a WebView thread. */
+    private inner class KeyboardBridge {
+        @android.webkit.JavascriptInterface
+        fun keyboard(value: String?, hint: String?) {
+            webView.post { onKeyboard(value.orEmpty(), hint.orEmpty()) }
+        }
+    }
+
+    /** Fill the text box that was tapped, tell the page it changed, then press Enter. */
+    fun typeText(text: String) {
+        webView.evaluateJavascript("($TYPE_JS)(${org.json.JSONObject.quote(text)})", null)
+    }
+
     /** Forward car scroll gestures to whatever view is currently shown. */
     fun scrollContent(dx: Float, dy: Float) {
         val v = content.getChildAt(0) ?: return
@@ -304,6 +326,37 @@ class CarPresentation(private val ctx: Context, display: Display) : Presentation
     companion object {
         private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
+
+        /** On focus of a text box: remember it, drop focus, ask the app for Android Auto's keyboard. */
+        private val KEYBOARD_JS = """
+            (function(){
+              if (window.__gdKb || !window.GooDooCar) return; window.__gdKb = 1;
+              var skip = /^(range|checkbox|radio|button|submit|reset|file|color|hidden|image|date|time|datetime-local|month|week)$/i;
+              document.addEventListener('focusin', function(e){
+                var el = e.target;
+                if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !skip.test(el.type)))) return;
+                if (el.readOnly || el.disabled) return;
+                window.__gdKbEl = el; el.blur();
+                GooDooCar.keyboard(el.value || '', el.placeholder || el.getAttribute('aria-label') || '');
+              }, true);
+            })();
+        """.trimIndent()
+
+        /** Sets the value through the native setter (so React-style pages see it), then Enter. */
+        private val TYPE_JS = """
+            function(t){
+              var el = window.__gdKbEl; if (!el || !el.isConnected) return;
+              var d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+              if (d && d.set) d.set.call(el, t); else el.value = t;
+              el.dispatchEvent(new Event('input', {bubbles: true}));
+              el.dispatchEvent(new Event('change', {bubbles: true}));
+              if (el.tagName === 'TEXTAREA') return;
+              var k = {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true};
+              var go = el.dispatchEvent(new KeyboardEvent('keydown', k));
+              el.dispatchEvent(new KeyboardEvent('keyup', k));
+              if (go && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
+            }
+        """.trimIndent()
         private val MEDIA_EXT = listOf(
             ".mp4", ".mkv", ".webm", ".mov", ".m4v",
             ".mp3", ".m4a", ".aac", ".flac", ".wav", ".ogg"

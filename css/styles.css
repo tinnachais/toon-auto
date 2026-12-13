@@ -938,7 +938,7 @@ body.driving .player-wrap { display: none !important; }
    into the top bar by app.js and shown there only on the "browser" tab. */
 /* The tabs are a rail of big buttons down the left edge: the bottom bar was small and sat right
    on top of the car's own dock, so switching pages was fiddly while parked or as a passenger. */
-html.car { --tabbar-h: 0px; --rail-w: 104px; }
+html.car { --tabbar-h: 0px; --rail-w: 132px; }
 /* Android Auto's button column on the right: the app passes its width as --car-inset-r so the
    page background runs to the screen edge while the content stays clear of the buttons. */
 html.car .app {
@@ -957,44 +957,44 @@ html.car .tabbar {
   border-top: 0; border-right: 2px solid var(--line);
 }
 html.car .tab-btn {
-  flex: 0 0 auto; min-height: 84px;
+  flex: 0 0 auto; min-height: 108px;
   margin: 0; border-top: 0; border-radius: 16px;
-  padding: 10px 4px; gap: 6px;
-  font-size: 15px;
+  padding: 12px 4px; gap: 8px;
+  font-size: 19px;
 }
 html.car .tab-btn.is-active { background: var(--surface-hi); box-shadow: inset 4px 0 0 var(--brand-a); }
-html.car .tab-btn .ti { width: 34px; height: 34px; }
-html.car .tab-btn .ti svg { width: 32px; height: 32px; }
+html.car .tab-btn .ti { width: 46px; height: 46px; }
+html.car .tab-btn .ti svg { width: 44px; height: 44px; }
 html.car .now-playing { left: calc(var(--rail-w) + 14px); right: calc(var(--car-inset-r, 0px) + 14px); bottom: 10px; }
-html.car .topbar { padding: 6px 14px 4px; gap: 10px; }
+html.car .topbar { padding: 8px 16px 6px; gap: 12px; }
 html.car .tb-brand { gap: 8px; flex-shrink: 0; }
-html.car .tb-logo { width: 30px; height: 30px; border-radius: 8px; box-shadow: none; }
+html.car .tb-logo { width: 40px; height: 40px; border-radius: 10px; box-shadow: none; }
 html.car .tb-eyebrow { display: none; }
-html.car .tb-titles h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+html.car .tb-titles h1 { font-size: 23px; margin: 0; white-space: nowrap; }
 html.car .tb-actions { gap: 6px; }
-html.car .tb-bell { width: 44px; height: 44px; }
-html.car .tb-bell svg { width: 22px; height: 22px; }
-html.car .clock { font-size: 14px; padding: 4px 9px; }
+html.car .tb-bell { width: 56px; height: 56px; }
+html.car .tb-bell svg { width: 28px; height: 28px; }
+html.car .clock { font-size: 19px; padding: 8px 12px; }
 html.car .topbar .url-bar { flex: 1; min-width: 0; padding: 1px 3px 1px 10px; box-shadow: none; }
-html.car .topbar .url-bar input { font-size: 16px; padding-top: 9px; padding-bottom: 9px; }
-html.car .topbar .url-reload { width: 40px; height: 40px; }
-html.car .topbar .url-ic, html.car .topbar .url-ic svg { width: 16px; height: 16px; }
+html.car .topbar .url-bar input { font-size: 20px; padding-top: 13px; padding-bottom: 13px; }
+html.car .topbar .url-reload { width: 52px; height: 52px; }
+html.car .topbar .url-ic, html.car .topbar .url-ic svg { width: 22px; height: 22px; }
 html.car[data-view]:not([data-view="browser"]) .topbar .url-bar { display: none; }
 html.car .hello, html.car .sort-hint { display: none; }
 /* no donation and no "open website" link on the car screen (store rules; nothing to open there) */
 html.car #donateBtn, html.car #donateCard, html.car #siteCard { display: none !important; }
 html.car .scroll { padding: 4px 14px calc(var(--tabbar-h) + 8px); }
-html.car .sec-head { margin: 6px 2px 8px; }
+html.car .sec-head { margin: 8px 2px 10px; }
 /* tiles are big touch targets (Android Auto asks for 76dp+); the star gets its own corner */
-html.car .service-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-html.car .svc { min-height: 76px; padding: 10px 40px 10px 12px; gap: 12px; }
-html.car .svc-ic { width: 48px; height: 48px; border-radius: 11px; }
-html.car .svc-name { font-size: 17px; }
-html.car .svc-star { top: 4px; right: 2px; width: 36px; height: 36px; }
-html.car .svc-star svg { width: 19px; height: 19px; }
+html.car .service-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+html.car .svc { min-height: 104px; padding: 12px 48px 12px 14px; gap: 16px; }
+html.car .svc-ic { width: 72px; height: 72px; border-radius: 16px; }
+html.car .svc-name { font-size: 22px; }
+html.car .svc-star { top: 4px; right: 2px; width: 46px; height: 46px; }
+html.car .svc-star svg { width: 24px; height: 24px; }
 /* other tabs: section titles, inputs and cards all tighter; typing on the car is rare, so the
    "paste a link" bars are slimmer and the long how-to text is hidden */
-html.car .section-title { margin: 10px 2px 8px; font-size: 12px; }
+html.car .section-title { margin: 12px 2px 10px; font-size: 15px; }
 html.car .view > .url-bar, html.car .url-bar--sm { padding: 2px 3px 2px 12px; margin-bottom: 8px; }
 html.car .view .url-bar input { font-size: 14px; padding-top: 5px; padding-bottom: 5px; }
 html.car .view .btn-primary { padding: 11px 20px; font-size: 16px; }
@@ -1003,19 +1003,19 @@ html.car .ie-ic { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0
 html.car .ie-ic svg { width: 20px; height: 20px; }
 html.car .ie-title { margin-top: 0; font-size: 15px; }
 html.car .ie-steps { display: none; }
-html.car .station-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-html.car .s-card { min-height: 76px; padding: 10px 40px 10px 12px; gap: 12px; }
-html.car .s-ic { width: 48px; height: 48px; border-radius: 11px; }
-html.car .s-ic svg { width: 26px; height: 26px; }
-html.car .s-name { font-size: 17px; }
-html.car .s-sub { font-size: 13px; margin-top: 2px; }
-html.car .s-card .fav-btn { top: 4px; right: 2px; width: 36px; height: 36px; }
-html.car .s-card .fav-btn svg { width: 19px; height: 19px; }
-html.car .np-btn { width: 60px; height: 60px; }
-html.car .np-btn svg { width: 26px; height: 26px; }
-html.car .np-btn--main svg { width: 30px; height: 30px; }
+html.car .station-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+html.car .s-card { min-height: 104px; padding: 12px 48px 12px 14px; gap: 16px; }
+html.car .s-ic { width: 72px; height: 72px; border-radius: 16px; }
+html.car .s-ic svg { width: 38px; height: 38px; }
+html.car .s-name { font-size: 22px; }
+html.car .s-sub { font-size: 16px; margin-top: 3px; }
+html.car .s-card .fav-btn { top: 4px; right: 2px; width: 46px; height: 46px; }
+html.car .s-card .fav-btn svg { width: 24px; height: 24px; }
+html.car .np-btn { width: 76px; height: 76px; }
+html.car .np-btn svg { width: 32px; height: 32px; }
+html.car .np-btn--main svg { width: 38px; height: 38px; }
 html.car .chip-row { gap: 8px; margin-bottom: 8px; }
 html.car .set-card { margin-bottom: 8px; }
-html.car .set-row { padding: 14px 16px; gap: 12px; min-height: 64px; }
-html.car .sr-label { font-size: 17px; }
+html.car .set-row { padding: 16px 18px; gap: 14px; min-height: 80px; }
+html.car .sr-label { font-size: 21px; }
 html.car .sr-note { font-size: 12px; margin-top: 1px; }

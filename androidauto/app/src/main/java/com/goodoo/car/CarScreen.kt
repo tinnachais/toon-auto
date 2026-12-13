@@ -27,6 +27,10 @@ class CarScreen(carContext: CarContext) : Screen(carContext) {
 
     init {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
+        // A text box tapped in the page → Android Auto's keyboard; the result goes back into it.
+        renderer.onKeyboard = { value, hint ->
+            screenManager.push(KeyboardScreen(carContext, value, hint) { renderer.typeText(it) })
+        }
     }
 
     // GooDoo red. Android Auto ignores custom colours on these buttons, so use its own red.
