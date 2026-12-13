@@ -35,6 +35,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
         // A navigation app's root template must be a map template; it only carries buttons here.
         let map = CPMapTemplate()
+        // CarPlay asks the map's delegate about route sharing (iOS 26.4+) as the map loads; with
+        // no delegate the CarPlay host crashes on it, so answer it here (no sharing).
+        map.mapDelegate = self
         map.automaticallyHidesNavigationBar = false
         let radio = CPBarButton(title: "วิทยุ") { [weak self] _ in self?.showRadioList() }
         map.trailingNavigationBarButtons = [radio]
@@ -252,4 +255,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             ic.pushTemplate(nowPlaying, animated: true, completion: nil)
         }
     }
+}
+
+extension CarPlaySceneDelegate: CPMapTemplateDelegate {
+    func mapTemplateShouldProvideRouteSharing(_ mapTemplate: CPMapTemplate) -> Bool { false }
+    func mapTemplateShouldProvideNavigationMetadata(_ mapTemplate: CPMapTemplate) -> Bool { false }
 }
