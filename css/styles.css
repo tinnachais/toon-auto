@@ -957,7 +957,7 @@ html.car .tabbar {
   border-top: 0; border-right: 2px solid var(--line);
 }
 html.car .tab-btn {
-  flex: 0 0 auto; min-height: 108px;
+  flex: 0 1 108px; min-height: 76px;   /* shrinks a little when a 5th tab (จอมือถือ) is shown */
   margin: 0; border-top: 0; border-radius: 16px;
   padding: 12px 4px; gap: 8px;
   font-size: 19px;

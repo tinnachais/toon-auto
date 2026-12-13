@@ -143,6 +143,10 @@ class CarPresentation(
         mirrorPage.addView(mirrorStop, FrameLayout.LayoutParams(WRAP, WRAP).apply {
             gravity = Gravity.TOP or Gravity.END; topMargin = 12; rightMargin = 12
         })
+        // Back to the GooDoo page (same as the web button in Android Auto's side column).
+        mirrorPage.addView(barButton("◀ กลับ") { showWeb(); redraw() }, FrameLayout.LayoutParams(WRAP, WRAP).apply {
+            gravity = Gravity.TOP or Gravity.START; topMargin = 12; leftMargin = 12
+        })
         Mirror.addListener(mirrorChanged)
         updateMirrorUi()
     }
@@ -297,11 +301,18 @@ class CarPresentation(
     }
 
     /* ---------- typing: Android's keyboard can't show on the car's VirtualDisplay ---------- */
-    /** Called from the page (any site) when a text box is tapped; runs on a WebView thread. */
+    /** window.GooDooCar in the car page (any site). Calls arrive on a WebView thread. */
     private inner class KeyboardBridge {
+        /** A text box was tapped. */
         @android.webkit.JavascriptInterface
         fun keyboard(value: String?, hint: String?) {
             webView.post { onKeyboard(value.orEmpty(), hint.orEmpty()) }
+        }
+
+        /** The web app's "จอมือถือ" tab. */
+        @android.webkit.JavascriptInterface
+        fun showMirror() {
+            webView.post { showMirror(); redraw() }
         }
     }
 
