@@ -761,6 +761,8 @@ body.driving .player-wrap { display: none !important; }
 }
 .modal-card h3 { margin: 0 0 18px; font-size: 20px; font-weight: 800; }
 .modal-field { margin-bottom: 14px; }
+.modal-note { margin: 0 0 6px; font-size: 16px; line-height: 1.6; color: var(--muted); }
+html.car .modal-note { font-size: 20px; }
 .modal-field label { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
 .modal-field input {
   width: 100%; background: var(--bg-1); border: 1px solid var(--line);

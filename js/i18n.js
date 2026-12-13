@@ -3,6 +3,7 @@
   const I18N = {
     th: {
       tab_browser: "ดูในแอพ", tab_watch: "ดูในรถ", tab_listen: "ฟังในรถ", tab_nav: "นำทาง", tab_mirror: "จอมือถือ", tab_settings: "ตั้งค่า",
+      nf_title: "Netflix ดูในกูดูไม่ได้", nf_msg: "Netflix ไม่อนุญาตให้เล่นในแอปอื่นบน Android และไม่ขึ้นบนจอรถ ดูได้ในแอป Netflix บนมือถือ", ok_got_it: "เข้าใจแล้ว",
       hello_late: "ดึกแล้ว ขับขี่ปลอดภัยนะ", hello_morning: "สวัสดีตอนเช้า", hello_afternoon: "สวัสดีตอนบ่าย", hello_evening: "สวัสดีตอนเย็น",
       hello_q: "วันนี้จะดูอะไรดี?",
       bell_title: "ข่าวสารจากทีมงาน", inbox_empty: "ยังไม่มีข่าวสาร",
@@ -68,6 +69,7 @@
     },
     en: {
       tab_browser: "Browse", tab_watch: "Watch", tab_listen: "Listen", tab_nav: "Navigate", tab_mirror: "Phone", tab_settings: "Settings",
+      nf_title: "Netflix can't play in GooDoo", nf_msg: "Netflix doesn't allow playback inside other apps on Android, and it can't show on the car screen. Watch it in the Netflix app on your phone.", ok_got_it: "Got it",
       hello_late: "It's late — drive safe", hello_morning: "Good morning", hello_afternoon: "Good afternoon", hello_evening: "Good evening",
       hello_q: "What are we watching today?",
       bell_title: "News from the team", inbox_empty: "No news yet",
@@ -133,6 +135,7 @@
     },
     zh: {
       tab_browser: "浏览", tab_watch: "观看", tab_listen: "收听", tab_nav: "导航", tab_mirror: "手机屏幕", tab_settings: "设置",
+      nf_title: "无法在 GooDoo 中观看 Netflix", nf_msg: "Netflix 不允许在 Android 的其他应用中播放，也无法显示在车机屏幕上。请在手机上的 Netflix 应用中观看。", ok_got_it: "知道了",
       hello_late: "夜深了，注意驾驶安全", hello_morning: "早上好", hello_afternoon: "下午好", hello_evening: "晚上好",
       hello_q: "今天看点什么？",
       bell_title: "团队消息", inbox_empty: "暂无消息",

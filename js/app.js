@@ -272,7 +272,23 @@ $("#tabs").addEventListener("click", (e) => {
 }
 
 /* ---------- Browser tab ---------- */
+/* Netflix refuses to play inside an Android WebView (M7702 / M7111, tested with every desktop
+   identity in app 1.16), so in the Android app and on the car screen say so instead of opening
+   a page that ends in an error. Nothing is handed to the Netflix app. */
+function isAndroidApp() {
+  const nat = window.GooDooNative;
+  return !!window.GooDooCar || !!(nat && typeof nat.platform !== "function");
+}
+function isNetflix(url) {
+  try { const h = new URL(url).hostname.toLowerCase(); return h === "netflix.com" || h.endsWith(".netflix.com"); }
+  catch (_) { return false; }
+}
 function openService(url, meta) {
+  if (isAndroidApp() && isNetflix(url)) {
+    track("open_service_blocked", { name: "Netflix" });
+    openNotice(t("nf_title"), t("nf_msg"));
+    return;
+  }
   pushRecentSite(url, meta);
   track("open_service", { name: (meta && meta.name) || hostName(url), url: String(url).slice(0, 300) });
   window.open(url, "_blank", "noopener");
@@ -578,7 +594,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 50;
+const WEB_BUILD = 51;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
@@ -649,7 +665,20 @@ function openModal(title, fields, onOk) {
   modalOk = onOk; modal.hidden = false;
   setTimeout(() => $("#mf_" + fields[0].key)?.focus(), 50);
 }
-function closeModal() { modal.hidden = true; modalOk = null; }
+/* The same dialog as a plain message with one button. */
+function openNotice(title, msg) {
+  $("#modalTitle").textContent = title;
+  const box = $("#modalFields"); box.innerHTML = "";
+  box.append(el("p", { class: "modal-note" }, msg));
+  $("#modalCancel").hidden = true;
+  $("#modalOk").textContent = t("ok_got_it");
+  modalOk = () => true; modal.hidden = false;
+}
+function closeModal() {
+  modal.hidden = true; modalOk = null;
+  $("#modalCancel").hidden = false;
+  $("#modalOk").textContent = t("save");
+}
 $("#modalCancel").addEventListener("click", closeModal);
 modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 $("#modalOk").addEventListener("click", () => {
