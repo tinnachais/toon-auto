@@ -75,7 +75,11 @@ class CarPresentation(
             settings.loadWithOverviewMode = true
             webChromeClient = FsChromeClient(content)
             webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    applyTopInset(url)
+                }
                 override fun onPageFinished(view: WebView, url: String?) {
+                    applyTopInset(url)
                     pushRightInset()
                     view.evaluateJavascript(KEYBOARD_JS, null)
                 }
@@ -281,12 +285,35 @@ class CarPresentation(
 
     private var rightInset = 0
 
+    /* Android Auto's reload button sits at the top right, over the page. GooDoo's own pages only
+       move their top-bar buttons out from under it (--car-inset-t); every other page (other
+       sites, files, the phone mirror) starts below it. */
+    private var topInset = 0
+
+    fun setStableArea(r: android.graphics.Rect) {
+        val h = context.resources.displayMetrics.heightPixels
+        if (r.isEmpty || r.bottom > h) return
+        topInset = r.top.coerceIn(0, h / 4)
+        if (root != null) applyTopInset(null)
+    }
+
+    private fun applyTopInset(url: String?) {
+        if (!::content.isInitialized || !::webHolder.isInitialized) return
+        val onWeb = webHolder.parent === content
+        val own = (url ?: webView.url ?: "").startsWith(Config.WEB_URL)
+        val pad = if (onWeb && own) 0 else topInset
+        if (content.paddingTop != pad) content.setPadding(0, pad, 0, 0)
+        pushRightInset()
+    }
+
     /** The web app pads its layout by --car-inset-r (css/styles.css, html.car). */
     private fun pushRightInset() {
         if (!::webView.isInitialized) return
-        val css = rightInset / context.resources.displayMetrics.density
+        val d = context.resources.displayMetrics.density
+        val r = (rightInset / d).toInt(); val t = (topInset / d).toInt()
         webView.evaluateJavascript(
-            "document.documentElement.style.setProperty('--car-inset-r','${css.toInt()}px')", null
+            "var s=document.documentElement.style;s.setProperty('--car-inset-r','${r}px');" +
+                "s.setProperty('--car-inset-t','${t}px')", null
         )
     }
 
@@ -310,6 +337,7 @@ class CarPresentation(
         content.removeAllViews()
         if (mirrorPage.parent != null) (mirrorPage.parent as ViewGroup).removeView(mirrorPage)
         content.addView(mirrorPage)
+        applyTopInset(null)
         updateMirrorUi()
     }
 
@@ -337,11 +365,13 @@ class CarPresentation(
         content.removeAllViews()
         if (webHolder.parent != null) (webHolder.parent as ViewGroup).removeView(webHolder)
         content.addView(webHolder)
+        applyTopInset(null)
     }
 
     fun showFiles() {
         releasePlayer()
         content.removeAllViews()
+        applyTopInset(null)
 
         val files = loadMediaFiles()
         if (files.isEmpty()) {

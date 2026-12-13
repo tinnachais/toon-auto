@@ -43,6 +43,7 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
 
         presentation = CarPresentation(carContext, display) { value, hint -> onKeyboard?.invoke(value, hint) }.also {
             visibleArea?.let { r -> it.setVisibleArea(r) }
+            stableArea?.let { r -> it.setStableArea(r) }
             try {
                 it.show()
             } catch (e: Exception) {
@@ -64,6 +65,14 @@ class CarSurfaceRenderer(private val carContext: CarContext) : SurfaceCallback {
     override fun onVisibleAreaChanged(visibleArea: android.graphics.Rect) {
         this.visibleArea = android.graphics.Rect(visibleArea)
         presentation?.run { setVisibleArea(visibleArea); redraw() }
+    }
+
+    private var stableArea: android.graphics.Rect? = null
+
+    /** Like the visible area, but it doesn't change when the reload button fades in and out. */
+    override fun onStableAreaChanged(stableArea: android.graphics.Rect) {
+        this.stableArea = android.graphics.Rect(stableArea)
+        presentation?.run { setStableArea(stableArea); redraw() }
     }
 
     override fun onClick(x: Float, y: Float) {

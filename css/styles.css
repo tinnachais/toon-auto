@@ -978,6 +978,13 @@ html.car.nrail .tabbar { display: none; }
 html.car.nrail .topbar, html.car.nrail .drive-banner, html.car.nrail .scroll { grid-column: 1; }
 html.car .now-playing { left: calc(var(--rail-w) + 14px); right: calc(var(--car-inset-r, 0px) + 14px); bottom: 10px; }
 html.car .topbar { padding: 8px 16px 6px; gap: 12px; }
+/* Android Auto's reload button floats at the top right: the app passes its height as
+   --car-inset-t, and the top bar keeps a square of that size free so the bell and clock sit
+   beside it instead of under it (the page below starts under the top bar anyway). */
+html.car .topbar {
+  padding-right: calc(16px + var(--car-inset-t, 0px));
+  min-height: var(--car-inset-t, 0px); box-sizing: border-box;
+}
 html.car .tb-brand { gap: 8px; flex-shrink: 0; }
 html.car .tb-logo { width: 40px; height: 40px; border-radius: 10px; box-shadow: none; }
 html.car .tb-eyebrow { display: none; }
