@@ -293,25 +293,24 @@ body.np-open .scroll { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inse
 .sec-link .sl-star svg { width: 14px; height: 14px; }
 .sec-link.is-on { color: #fff; background: var(--brand-a); border-color: var(--brand-a); }
 
-/* ===================== Service tiles: wide rows with a brand-colour edge ===================== */
+/* ===================== Service tiles: launcher style, big icon on top, name underneath ===================== */
 .service-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
 }
 .svc {
   --brand: var(--line);
   position: relative;
-  display: flex; flex-direction: row; align-items: center; gap: 10px;
-  min-height: 62px;
-  padding: 10px 24px 10px 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  min-height: 124px;
+  padding: 18px 8px 14px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
-  border-left: 4px solid var(--brand);
-  border-radius: var(--r-sm);
+  border-radius: 22px;
   cursor: pointer;
   color: var(--text);
-  text-align: left;
+  text-align: center;
   font-family: inherit;
   transition: background .2s var(--ease), border-color .2s var(--ease);
 }
@@ -331,25 +330,25 @@ body.np-open .scroll { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inse
 .del-acc { background: none; border: none; padding: 0; font: inherit; color: var(--danger, #e5484d); text-decoration: underline; cursor: pointer; }
 .app-ver { margin: 18px 0 6px; text-align: center; font-size: 12px; color: var(--faint); }
 .svc-ic {
-  width: 38px; height: 38px; flex-shrink: 0;
-  border-radius: 9px;
+  width: 60px; height: 60px; flex-shrink: 0;
+  border-radius: 15px;
   display: grid; place-items: center;
   overflow: hidden;
 }
 .svc-ic svg { width: 100%; height: 100%; display: block; }
 .svc-name {
-  flex: 1; min-width: 0;
-  font-size: calc(14px * var(--ui-scale)); font-weight: 800; line-height: 1.2;
+  max-width: 100%;
+  font-size: calc(15px * var(--ui-scale)); font-weight: 800; line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .svc-star {
-  position: absolute; top: 3px; right: 1px;
-  width: 26px; height: 26px;
+  position: absolute; top: 4px; right: 4px;
+  width: 32px; height: 32px;
   display: grid; place-items: center;
   background: transparent; border: none;
   color: var(--faint); cursor: pointer;
 }
-.svc-star svg { width: 15px; height: 15px; }
+.svc-star svg { width: 17px; height: 17px; }
 .svc-star.is-fav { color: var(--star); }
 .svc-del {
   position: absolute; top: -7px; right: -7px;
