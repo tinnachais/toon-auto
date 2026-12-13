@@ -5,6 +5,8 @@ import UIKit
 /// Native audio player used by CarPlay. Publishes Now Playing info + remote controls.
 final class AudioPlayer {
     static let shared = AudioPlayer()
+    /// Posted on the main queue when a different station starts (CarPlay's playing indicator).
+    static let didChangeStation = Notification.Name("AudioPlayerDidChangeStation")
 
     private let player = AVPlayer()
     private(set) var current: Station?
@@ -40,6 +42,15 @@ final class AudioPlayer {
         current = station
         updateNowPlaying(playing: true)
         StationLibrary.addRecent(station)
+        NotificationCenter.default.post(name: Self.didChangeStation, object: nil)
+        // Swap the badge for the station's logo once it loads.
+        Task { [weak self] in
+            guard await StationArt.load(station) != nil else { return }
+            await MainActor.run {
+                guard let self, self.current == station else { return }
+                self.updateNowPlaying(playing: self.player.timeControlStatus == .playing)
+            }
+        }
     }
 
     /// Play pressed (car, steering wheel, lock screen, Siri). With nothing loaded yet, e.g. right
@@ -69,9 +80,8 @@ final class AudioPlayer {
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: 0.0,
         ]
-        if let logo = UIImage(systemName: "dot.radiowaves.left.and.right") {
-            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: logo.size) { _ in logo }
-        }
+        let art = StationArt.image(for: s)
+        info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: art.size) { _ in art }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 }

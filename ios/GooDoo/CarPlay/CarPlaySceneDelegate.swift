@@ -13,9 +13,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private var interfaceController: CPInterfaceController?
     private var thaiTemplate: CPListTemplate?
+    private var intlTemplate: CPListTemplate?
     private var recentTemplate: CPListTemplate?
     private var favoriteTemplate: CPListTemplate?
     private var libraryObserver: NSObjectProtocol?
+    private var playerObserver: NSObjectProtocol?
+    /// Every station row on screen, to move the playing indicator when the station changes.
+    private let stationItems = NSHashTable<CPListItem>.weakObjects()
     private var carWindow: CPWindow?
     private var carScreen: CarScreenController?
 
@@ -67,9 +71,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         thai.tabImage = UIImage(systemName: "dot.radiowaves.left.and.right")
         thaiTemplate = thai
 
-        let intl = CPListTemplate(title: "ต่างประเทศ", sections: [section(for: Config.intlStations)])
+        let intl = CPListTemplate(title: "ต่างประเทศ", sections: [loadingSection()])
         intl.tabTitle = "ต่างประเทศ"
         intl.tabImage = UIImage(systemName: "globe")
+        intlTemplate = intl
 
         let recent = CPListTemplate(title: "ล่าสุด", sections: [])
         recent.tabTitle = "ล่าสุด"
@@ -92,8 +97,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         libraryObserver = NotificationCenter.default.addObserver(
             forName: StationLibrary.didChange, object: nil, queue: .main
         ) { [weak self] _ in self?.reloadLibrary() }
+        playerObserver = NotificationCenter.default.addObserver(
+            forName: AudioPlayer.didChangeStation, object: nil, queue: .main
+        ) { [weak self] _ in self?.updatePlayingIndicators() }
         reloadLibrary()
         loadThaiStations()
+        loadIntlStations()
         resumeIfInterrupted()
     }
 
@@ -102,10 +111,12 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         rememberIfInterrupted()
         self.interfaceController = nil
         thaiTemplate = nil
+        intlTemplate = nil
         recentTemplate = nil
         favoriteTemplate = nil
-        if let o = libraryObserver { NotificationCenter.default.removeObserver(o) }
+        for o in [libraryObserver, playerObserver].compactMap({ $0 }) { NotificationCenter.default.removeObserver(o) }
         libraryObserver = nil
+        playerObserver = nil
     }
 
     // MARK: - Resume on connect
@@ -138,10 +149,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func loadThaiStations() {
         Task {
-            let stations = await RadioBrowser.thaiStations()
+            let sections = await RadioBrowser.thaiSections()
             await MainActor.run {
                 guard let thai = self.thaiTemplate else { return }
-                if stations.isEmpty {
+                if sections.isEmpty {
                     let retry = CPListItem(text: "โหลดสถานีไม่สำเร็จ", detailText: "แตะเพื่อลองใหม่")
                     retry.handler = { [weak self] _, done in
                         self?.thaiTemplate?.updateSections([self?.loadingSection() ?? CPListSection(items: [])])
@@ -150,10 +161,30 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                     }
                     thai.updateSections([CPListSection(items: [retry])])
                 } else {
-                    thai.updateSections([self.section(for: stations)])
+                    thai.updateSections(self.listSections(sections))
                 }
             }
         }
+    }
+
+    /// SomaFM by style; its own fallback list if the channel list can't be loaded.
+    private func loadIntlStations() {
+        Task {
+            let sections = await SomaFM.sections()
+            await MainActor.run { self.intlTemplate?.updateSections(self.listSections(sections)) }
+        }
+    }
+
+    /// Titled sections, cut to what the car allows (CarPlay caps sections and rows per list).
+    private func listSections(_ sections: [StationSection]) -> [CPListSection] {
+        var rowsLeft = Int(CPListTemplate.maximumItemCount)
+        var out: [CPListSection] = []
+        for s in sections.prefix(Int(CPListTemplate.maximumSectionCount)) where rowsLeft > 0 {
+            let stations = Array(s.stations.prefix(rowsLeft))
+            rowsLeft -= stations.count
+            out.append(section(for: stations, title: s.title))
+        }
+        return out
     }
 
     /// Refreshes the ล่าสุด / โปรด tabs and the Now Playing star.
@@ -180,17 +211,38 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         CPListSection(items: [CPListItem(text: "กำลังโหลดสถานี…", detailText: nil)])
     }
 
-    private func section(for stations: [Station]) -> CPListSection {
+    private func section(for stations: [Station], title: String? = nil) -> CPListSection {
+        let playing = AudioPlayer.shared.current?.url
         let items: [CPListItem] = stations.map { station in
-            let item = CPListItem(text: station.name, detailText: station.subtitle)
+            let item = CPListItem(text: station.name, detailText: station.subtitle,
+                                  image: StationArt.image(for: station))
+            item.userInfo = station.url
+            item.playingIndicatorLocation = .trailing
+            item.isPlaying = station.url == playing
             item.handler = { [weak self] _, completion in
                 AudioPlayer.shared.play(station)
                 self?.showNowPlaying()
                 completion()
             }
+            stationItems.add(item)
+            if station.favicon != nil {
+                Task { [weak item] in
+                    guard let logo = await StationArt.load(station) else { return }
+                    await MainActor.run { item?.setImage(logo) }
+                }
+            }
             return item
         }
-        return CPListSection(items: items)
+        return CPListSection(items: items, header: title, sectionIndexTitle: nil)
+    }
+
+    /// Moves the playing indicator to the station that just started, in every tab.
+    private func updatePlayingIndicators() {
+        let playing = AudioPlayer.shared.current?.url
+        for item in stationItems.allObjects {
+            item.isPlaying = (item.userInfo as? URL) == playing
+        }
+        updateFavoriteButton()
     }
 
     private func showNowPlaying() {
