@@ -26,6 +26,8 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import androidx.documentfile.provider.DocumentFile
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -83,6 +85,11 @@ class CarPresentation(
                     req.isForMainFrame && WebCompat.switchUaFor(view, req.url.toString(), null)
             }
             addJavascriptInterface(KeyboardBridge(), "GooDooCar")
+            // The keyboard hook in every frame (search boxes inside embedded players too) and
+            // before the page's own scripts, so a tap on a slow-loading page still gets it.
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                WebViewCompat.addDocumentStartJavaScript(this, KEYBOARD_JS, setOf("*"))
+            }
             loadUrl(Config.CAR_URL)   // ?car=1 → the web app's compact car layout
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -391,10 +398,17 @@ class CarPresentation(
     /* ---------- typing: Android's keyboard can't show on the car's VirtualDisplay ---------- */
     /** window.GooDooCar in the car page (any site). Calls arrive on a WebView thread. */
     private inner class KeyboardBridge {
-        /** A text box was tapped. */
+        /** A text box was tapped (older pages: no frame token). */
         @android.webkit.JavascriptInterface
-        fun keyboard(value: String?, hint: String?) {
-            webView.post { onKeyboard(value.orEmpty(), hint.orEmpty()) }
+        fun keyboard(value: String?, hint: String?) = keyboardIn(value, hint, "")
+
+        /** A text box was tapped in some frame; [token] routes the typed text back to it. */
+        @android.webkit.JavascriptInterface
+        fun keyboardIn(value: String?, hint: String?, token: String?) {
+            webView.post {
+                kbToken = token.orEmpty()
+                onKeyboard(value.orEmpty(), hint.orEmpty())
+            }
         }
 
         /** The web app's "จอมือถือ" tab (web pages from before the app had its own menu). */
@@ -415,9 +429,12 @@ class CarPresentation(
         }
     }
 
-    /** Fill the text box that was tapped, tell the page it changed, then press Enter. */
+    private var kbToken = ""
+
+    /** Fill the text box that was tapped (whichever frame it is in), then press Enter. */
     fun typeText(text: String) {
-        webView.evaluateJavascript("($TYPE_JS)(${org.json.JSONObject.quote(text)})", null)
+        val q = org.json.JSONObject::quote
+        webView.evaluateJavascript("($TYPE_JS)(${q(text)},${q(kbToken)})", null)
     }
 
     /** Forward car scroll gestures to whatever view is currently shown. */
@@ -438,34 +455,98 @@ class CarPresentation(
         private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
         private const val RAIL_DP = 116
 
-        /** On focus of a text box: remember it, drop focus, ask the app for Android Auto's keyboard. */
+        /**
+         * Any text box, search box or editable area: when the user taps it (or the page focuses
+         * it right after a tap), ask the app for Android Auto's keyboard. Runs in every frame.
+         * A box that is already focused opens it again on the next tap. The typed text comes
+         * back as a message carrying this frame's token, so it lands in the box that was tapped.
+         */
         private val KEYBOARD_JS = """
             (function(){
               if (window.__gdKb || !window.GooDooCar) return; window.__gdKb = 1;
               var skip = /^(range|checkbox|radio|button|submit|reset|file|color|hidden|image|date|time|datetime-local|month|week)$/i;
+              var lastTap = 0, openedAt = 0, typing = false, cur = null, tok = '';
+              function isField(el){ return el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT'); }
+              function editable(el){
+                if (!el || el.nodeType !== 1 || el.disabled || el.readOnly) return false;
+                if (el.tagName === 'TEXTAREA') return true;
+                if (el.tagName === 'INPUT') return !skip.test(el.type || 'text');
+                return !!el.isContentEditable;
+              }
+              function target(e){
+                var p = e.composedPath ? e.composedPath() : null, el = (p && p[0]) || e.target;
+                return el && el.nodeType === 3 ? el.parentElement : el;
+              }
+              function valueOf(el){ return isField(el) ? (el.value || '') : (el.innerText || ''); }
+              function hintOf(el){
+                return el.placeholder || el.getAttribute('aria-label') || el.getAttribute('title') || '';
+              }
+              function open(el){
+                var now = Date.now();
+                if (typing || now - openedAt < 700) return;
+                openedAt = now; cur = el; window.__gdKbEl = el;
+                tok = Math.random().toString(36).slice(2);
+                try { el.blur(); } catch (_) {}
+                if (GooDooCar.keyboardIn) GooDooCar.keyboardIn(valueOf(el), hintOf(el), tok);
+                else GooDooCar.keyboard(valueOf(el), hintOf(el));
+              }
+              ['pointerdown', 'touchstart', 'mousedown'].forEach(function(t){
+                document.addEventListener(t, function(){ lastTap = Date.now(); }, true);
+              });
               document.addEventListener('focusin', function(e){
-                var el = e.target;
-                if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !skip.test(el.type)))) return;
-                if (el.readOnly || el.disabled) return;
-                window.__gdKbEl = el; el.blur();
-                GooDooCar.keyboard(el.value || '', el.placeholder || el.getAttribute('aria-label') || '');
+                var el = target(e);
+                if (editable(el) && Date.now() - lastTap < 1500) open(el);   // not autofocus on load
               }, true);
+              document.addEventListener('click', function(e){
+                var el = target(e); if (editable(el)) open(el);
+              }, true);
+              function enter(el, type){
+                var ev = new KeyboardEvent(type, {key: 'Enter', code: 'Enter', bubbles: true, cancelable: true, composed: true});
+                try { Object.defineProperty(ev, 'keyCode', {get: function(){ return 13; }});
+                      Object.defineProperty(ev, 'which', {get: function(){ return 13; }}); } catch (_) {}
+                return el.dispatchEvent(ev);
+              }
+              function type(t){
+                var el = cur; if (!el || !el.isConnected) return;
+                typing = true;
+                try { el.focus(); } catch (_) {}
+                var ok = false;
+                try {
+                  if (isField(el)) el.select();
+                  else { var r = document.createRange(); r.selectNodeContents(el);
+                         var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+                  ok = document.execCommand('insertText', false, t);
+                } catch (_) {}
+                if (!ok || (isField(el) && el.value !== t)) {
+                  if (isField(el)) {
+                    var d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
+                    if (d && d.set) d.set.call(el, t); else el.value = t;
+                  } else el.textContent = t;
+                  el.dispatchEvent(new Event('input', {bubbles: true}));
+                }
+                el.dispatchEvent(new Event('change', {bubbles: true}));
+                var go = enter(el, 'keydown'); enter(el, 'keypress'); enter(el, 'keyup');
+                if (go && el.tagName === 'INPUT' && el.form) {
+                  if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit();
+                }
+                setTimeout(function(){ typing = false; try { if (el.isConnected) el.blur(); } catch (_) {} }, 300);
+              }
+              window.addEventListener('message', function(e){
+                var d = e.data;
+                if (d && typeof d === 'object' && '__gdType' in d && tok && d.tok === tok) {
+                  tok = ''; type(String(d.__gdType));
+                }
+              });
             })();
         """.trimIndent()
 
-        /** Sets the value through the native setter (so React-style pages see it), then Enter. */
+        /** Hands the typed text to every frame; only the one holding [k] uses it. */
         private val TYPE_JS = """
-            function(t){
-              var el = window.__gdKbEl; if (!el || !el.isConnected) return;
-              var d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value');
-              if (d && d.set) d.set.call(el, t); else el.value = t;
-              el.dispatchEvent(new Event('input', {bubbles: true}));
-              el.dispatchEvent(new Event('change', {bubbles: true}));
-              if (el.tagName === 'TEXTAREA') return;
-              var k = {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true};
-              var go = el.dispatchEvent(new KeyboardEvent('keydown', k));
-              el.dispatchEvent(new KeyboardEvent('keyup', k));
-              if (go && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); }
+            function(t, k){
+              (function send(w){
+                try { w.postMessage({__gdType: t, tok: k}, '*'); } catch (_) {}
+                try { for (var i = 0; i < w.frames.length; i++) send(w.frames[i]); } catch (_) {}
+              })(window);
             }
         """.trimIndent()
         private val MEDIA_EXT = listOf(
