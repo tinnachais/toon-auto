@@ -7,7 +7,7 @@
     else if (window.GooDooNative) location.replace("/app" + location.search);</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>GooDoo — ดูทีวี ฟังวิทยุ บนจอรถ</title>
-  <meta name="description" content="GooDoo (กูดู) ศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto และ CarPlay — เปิดบริการสตรีมมิ่ง ดูทีวีออนไลน์ IPTV ฟังวิทยุ ใช้ฟรีทั้งหมด" />
+  <meta name="description" content="GooDoo (กูดู) ศูนย์รวมความบันเทิงสำหรับจอรถ Android Auto — เปิดบริการสตรีมมิ่ง ดูทีวีออนไลน์ IPTV ฟังวิทยุ ใช้ฟรีทั้งหมด" />
   <meta name="theme-color" content="#fff7f6" />
   <meta property="og:title" content="GooDoo — ดูทีวี ฟังวิทยุ บนจอรถ" />
   <meta property="og:description" content="สตรีมมิ่ง + ทีวีออนไลน์ + วิทยุ สำหรับจอรถ ใช้ฟรี" />
@@ -193,6 +193,9 @@
        tall the badge is 54px, the same height as Apple's */
     .store-badge--play img{height:70px;margin:-8px 0}
     .store-badge.is-soon{cursor:default}
+    /* iPhone / CarPlay stays off the page until the App Store approves the app; delete this
+       rule (and put the CarPlay wording back in the texts) once it is live */
+    .ios-only{display:none !important}
     .store-badge:not(.is-soon):hover{opacity:.85}
 
     footer{padding:40px 0 48px;border-top:1px solid var(--line);margin-top:24px}
@@ -231,11 +234,11 @@
         <p class="lede">GooDoo รวมบริการสตรีมมิ่งที่คุณใช้ ทีวีออนไลน์ และวิทยุไทยไว้ในแอปเดียว — ปุ่มใหญ่ ตัวอักษรชัด ออกแบบมาให้แตะง่ายบนจอรถ</p>
         <div class="badges">
           <a class="store-badge store-badge--play" data-store="play" aria-label="Google Play"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/th_badge_web_generic.png" alt="ดาวน์โหลดได้ที่ Google Play" /></a>
-          <a class="store-badge store-badge--apple" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
+          <a class="store-badge store-badge--apple ios-only" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
         </div>
         <div class="hero-meta">
           <span><img class="mlogo" src="img/android-auto.png" width="22" height="22" alt="" />Android Auto</span>
-          <span><img class="mlogo" src="img/carplay.svg" width="22" height="22" alt="" />CarPlay</span>
+          <span class="ios-only"><img class="mlogo" src="img/carplay.svg" width="22" height="22" alt="" />CarPlay</span>
           <span><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>ไทย · English · 中文</span>
         </div>
 
@@ -318,7 +321,7 @@
               <li>แอพในรถ: เปิดบริการสตรีมมิ่งและเว็บ</li>
               <li>ดูในรถ: ทีวีออนไลน์ (IPTV) และวิดีโอ</li>
               <li>ฟังในรถ: วิทยุไทยและต่างประเทศ พอดแคสต์</li>
-              <li>บนจอรถ Android Auto และ CarPlay</li>
+              <li>บนจอรถ Android Auto</li>
             </ul>
           </div>
           <div class="pc is-mem donate rise">
@@ -349,9 +352,9 @@
           <h2>เริ่มใช้ได้ใน 3 ขั้นตอน</h2>
         </div>
         <div class="steps">
-          <div class="step rise"><div class="n">1</div><h3>ติดตั้งแอป</h3><p>ดาวน์โหลด GooDoo จาก Google Play หรือ App Store</p></div>
+          <div class="step rise"><div class="n">1</div><h3>ติดตั้งแอป</h3><p>ดาวน์โหลด GooDoo จาก Google Play</p></div>
           <div class="step rise"><div class="n">2</div><h3>เข้าสู่ระบบด้วย LINE</h3><p>แล้วยืนยันเบอร์มือถือด้วยรหัส OTP ทาง SMS ครั้งเดียว</p></div>
-          <div class="step rise"><div class="n">3</div><h3>เชื่อมต่อรถ แล้วเปิดบนจอรถ</h3><p>เชื่อมต่อ Android Auto หรือ CarPlay แล้วเลือก GooDoo</p></div>
+          <div class="step rise"><div class="n">3</div><h3>เชื่อมต่อรถ แล้วเปิดบนจอรถ</h3><p>เชื่อมต่อ Android Auto แล้วเลือก GooDoo</p></div>
         </div>
       </div>
     </section>
@@ -365,12 +368,12 @@
             <p>ติดตั้งบนมือถือ แล้วใช้งานบนจอรถได้เลย ฟรีทุกฟีเจอร์</p>
             <div class="badges">
               <a class="store-badge store-badge--play" data-store="play" aria-label="Google Play"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/th_badge_web_generic.png" alt="ดาวน์โหลดได้ที่ Google Play" /></a>
-              <a class="store-badge store-badge--apple" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
+              <a class="store-badge store-badge--apple ios-only" data-store="appstore" aria-label="App Store"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/th-th?size=250x83" alt="ดาวน์โหลดบน App Store" /></a>
             </div>
           </div>
           <div class="dl-side">
             <div class="plat"><img class="plogo" src="img/android-auto.png" width="56" height="56" alt="Android Auto" /><div><b>Android · Android Auto</b><span>ดู ฟัง และเปิดเว็บบนจอรถ</span></div></div>
-            <div class="plat"><img class="plogo" src="img/carplay.svg" width="56" height="56" alt="Apple CarPlay" /><div><b>iPhone · CarPlay</b><span>ฟังวิทยุบนจอรถผ่าน CarPlay</span></div></div>
+            <div class="plat ios-only"><img class="plogo" src="img/carplay.svg" width="56" height="56" alt="Apple CarPlay" /><div><b>iPhone · CarPlay</b><span>ฟังวิทยุบนจอรถผ่าน CarPlay</span></div></div>
           </div>
         </div>
       </div>
@@ -386,7 +389,7 @@
           <details><summary>ใช้ฟรีจริงไหม</summary><p>ฟรีทุกฟีเจอร์ ไม่มีแพ็กเกจและไม่มีค่าสมาชิก ถ้าอยากช่วยให้ GooDoo เปิดต่อไป สนับสนุนผ่าน QR พร้อมเพย์ได้ตามสะดวก ส่วนบริการสตรีมมิ่งแต่ละเจ้าใช้บัญชีของคุณเองตามปกติ</p></details>
           <details><summary>ทำไมต้องเข้าสู่ระบบด้วย LINE และยืนยันเบอร์</summary><p>เพื่อป้องกันบัญชีปลอม และให้ทีมงานส่งข่าวสารถึงคุณได้ ยืนยันเบอร์ครั้งเดียวด้วยรหัส OTP</p></details>
           <details><summary>ดูวิดีโอระหว่างขับได้ไหม</summary><p>เพื่อความปลอดภัย เปิดโหมดขับขี่เพื่อซ่อนวิดีโอและเล่นเฉพาะเสียงระหว่างขับ ดูวิดีโอเมื่อจอดรถ</p></details>
-          <details><summary>ใช้กับรถรุ่นไหนได้บ้าง</summary><p>รถที่รองรับ Android Auto (มือถือ Android) หรือ Apple CarPlay (iPhone)</p></details>
+          <details><summary>ใช้กับรถรุ่นไหนได้บ้าง</summary><p>รถที่รองรับ Android Auto ใช้คู่กับมือถือ Android</p></details>
         </div>
       </div>
     </section>
