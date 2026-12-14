@@ -189,7 +189,9 @@
     .store-badge{display:inline-flex;align-items:center;height:54px}
     .store-badge[hidden]{display:none}
     .store-badge img{display:block;height:54px;width:auto}
-    .store-badge--play img{height:80px;margin:-13px}   /* Google's PNG has built-in padding */
+    /* Google's PNG (646x250) has 29px of empty space above and below the badge itself; at 70px
+       tall the badge is 54px, the same height as Apple's */
+    .store-badge--play img{height:70px;margin:-8px 0}
     .store-badge.is-soon{cursor:default}
     .store-badge:not(.is-soon):hover{opacity:.85}
 
