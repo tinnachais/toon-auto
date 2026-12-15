@@ -212,7 +212,12 @@ final class CarWebViewController: UIViewController, WKNavigationDelegate, WKUIDe
 
     /// GooDooCar for the web app's car layout: hasRail() hides its own tab rail (html.nrail),
     /// viewChanged(name) keeps ours in step. Same names as the Android app's bridge.
+    /// `GooDooNative` is left empty: the car screen has no phone bridge, but the page's gate
+    /// (index.html) sends any browser without one, or without a WebView user agent, to the
+    /// landing page, and this WebView sends Safari's user agent. The web app checks each
+    /// GooDooNative function before using it, so an empty object turns nothing else on.
     private static let bridgeJS = """
+    window.GooDooNative = window.GooDooNative || {};
     window.GooDooCar = window.GooDooCar || {
       hasRail: function () { return true; },
       viewChanged: function (name) {

@@ -44,7 +44,35 @@ final class WebViewController: UIViewController, WKUIDelegate, WKNavigationDeleg
         // Files may have been added to the media folder while the app was away.
         NotificationCenter.default.addObserver(self, selector: #selector(didBecomeActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        #if DEBUG
+        addCarPreviewButton()
+        #endif
     }
+
+    #if DEBUG
+    /// Debug builds only: opens the car screen on the phone (CarPreviewController).
+    private func addCarPreviewButton() {
+        var c = UIButton.Configuration.filled()
+        c.cornerStyle = .capsule
+        c.baseBackgroundColor = UIColor(red: 1, green: 0.29, blue: 0.29, alpha: 0.9)
+        c.baseForegroundColor = .white
+        c.image = UIImage(systemName: "car.fill")
+        c.title = "จอรถ"
+        c.imagePadding = 4
+        c.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 10, bottom: 6, trailing: 10)
+        let b = UIButton(configuration: c, primaryAction: UIAction { [weak self] _ in
+            let vc = CarPreviewController()
+            vc.modalPresentationStyle = .fullScreen
+            self?.present(vc, animated: true)
+        })
+        b.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(b)
+        NSLayoutConstraint.activate([
+            b.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+            b.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -90),
+        ])
+    }
+    #endif
 
     @objc private func didBecomeActive() {
         bridge.installScript()
