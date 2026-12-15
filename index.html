@@ -71,11 +71,11 @@
           <div class="hello-k" id="helloTime">สวัสดี</div>
           <div class="hello-q" data-i18n="hello_q">วันนี้จะดูอะไรดี?</div>
         </div>
-        <div class="url-bar">
+        <form class="url-bar" id="webForm" action="#" role="search">
           <span class="url-ic" id="urlIcon"></span>
-          <input id="webInput" type="text" inputmode="search" data-i18n-ph="web_ph" placeholder="ค้นหาเว็บ Google หรือป้อน URL" />
-          <button id="webReload" class="url-reload" data-i18n-title="go" title="ไปต่อ"></button>
-        </div>
+          <input id="webInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" data-i18n-ph="web_ph" placeholder="ค้นหาเว็บ Google หรือป้อน URL" />
+          <button id="webReload" type="submit" class="url-reload" data-i18n-title="go" title="ไปต่อ"></button>
+        </form>
 
         <div class="sec-head">
           <span class="sec-k" data-i18n="streaming">สตรีมมิ่ง</span>

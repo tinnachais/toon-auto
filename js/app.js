@@ -291,7 +291,14 @@ function openService(url, meta) {
   }
   pushRecentSite(url, meta);
   track("open_service", { name: (meta && meta.name) || hostName(url), url: String(url).slice(0, 300) });
-  window.open(url, "_blank", "noopener");
+  openPage(url);
+}
+/* On the car screen everything opens in the car's one WebView anyway. That WebView blocks
+   window.open() unless a tap started it, and a search typed on Android Auto's keyboard arrives
+   seconds after the tap, so the search box did nothing there. Navigate directly instead. */
+function openPage(url) {
+  if (window.GooDooCar) location.assign(url);
+  else window.open(url, "_blank", "noopener");
 }
 function hostName(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return url; }
@@ -331,8 +338,12 @@ function openWeb() {
   else url = "https://www.google.com/search?q=" + encodeURIComponent(v);
   openService(url);
 }
-$("#webReload").addEventListener("click", openWeb);
-$("#webInput").addEventListener("keydown", (e) => { if (e.key === "Enter") openWeb(); });
+/* A form, so the phone keyboard's search key, the ไปต่อ button and the car keyboard's Enter
+   (which submits the form) all end up here. */
+$("#webForm").addEventListener("submit", (e) => { e.preventDefault(); openWeb(); });
+$("#webInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.keyCode === 13) { e.preventDefault(); openWeb(); }
+});
 
 let svcFavOnly = false;
 $("#favFilter").addEventListener("click", () => {
@@ -594,7 +605,7 @@ function initMirror() {
 
 /* Version line at the bottom of Settings: web build + native app, if any.
    WEB_BUILD moves in step with the service-worker cache name in sw.js ("goodoo-v37"). */
-const WEB_BUILD = 52;
+const WEB_BUILD = 53;
 /* ---------- หนังในรถ: movies in the folder picked on the phone (Android and iOS apps) ---------- */
 const NATIVE = window.GooDooNative;
 const hasLocalMovies = () => !!(NATIVE && typeof NATIVE.listMovies === "function");
